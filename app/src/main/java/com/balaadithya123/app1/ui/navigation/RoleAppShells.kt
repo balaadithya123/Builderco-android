@@ -13,6 +13,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import com.balaadithya123.app1.ui.*
 import com.balaadithya123.app1.ui.components.AgencyBottomNavBar
 import com.balaadithya123.app1.ui.components.BuildercoSnackbarHost
@@ -123,7 +126,11 @@ fun WorkerAppShell(
             ) {
                 NavHost(
                     navController = navController,
-                    startDestination = AppRoute.WorkerDashboard
+                    startDestination = AppRoute.WorkerDashboard,
+                    enterTransition = { fadeIn(animationSpec = tween(150)) },
+                    exitTransition = { fadeOut(animationSpec = tween(120)) },
+                    popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+                    popExitTransition = { fadeOut(animationSpec = tween(120)) }
                 ) {
                     composable<AppRoute.WorkerDashboard> {
                         WorkerDashboardScreen(
@@ -166,7 +173,6 @@ fun WorkerAppShell(
                         WorkerAccountScreen(
                             state = state,
                             onSaveProfile = vm::saveWorkerProfile,
-                            onSyncNow = vm::reconcileProfileNow,
                             onToggleTheme = vm::toggleDarkMode,
                             onSignOut = vm::signOut,
                             onNavigate = { route -> navController.navigate(route) }
@@ -304,7 +310,11 @@ fun AgencyAppShell(
             ) {
                 NavHost(
                     navController = navController,
-                    startDestination = AppRoute.AgencyDashboard
+                    startDestination = AppRoute.AgencyDashboard,
+                    enterTransition = { fadeIn(animationSpec = tween(150)) },
+                    exitTransition = { fadeOut(animationSpec = tween(120)) },
+                    popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+                    popExitTransition = { fadeOut(animationSpec = tween(120)) }
                 ) {
                     composable<AppRoute.AgencyDashboard> {
                         AgencyDashboardScreen(
@@ -339,7 +349,6 @@ fun AgencyAppShell(
                             onRefresh = vm::refreshAgencyDashboard,
                             onUpdateCallbackStatus = vm::updateAgencyCallbackStatus,
                             onSaveAgencyProfile = vm::saveAgencyProfile,
-                            onSyncNow = vm::reconcileProfileNow,
                             onToggleTheme = vm::toggleDarkMode,
                             onSignOut = vm::signOut
                         )

@@ -86,10 +86,12 @@ fun HomeScreen(
     }
 
     val isDark = MaterialTheme.colorScheme.background == DarkBackground
-    val heroGradient = if (isDark) {
-        Brush.verticalGradient(listOf(DarkBackground, DarkBackground))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFFFDF8F4), Color(0xFFF9F1EB), LightBackground))
+    val heroGradient = remember(isDark) {
+        if (isDark) {
+            Brush.verticalGradient(listOf(DarkBackground, DarkBackground))
+        } else {
+            Brush.verticalGradient(listOf(Color(0xFFFDF8F4), Color(0xFFF9F1EB), LightBackground))
+        }
     }
 
     val featuredPros = remember(data.workers, data.selectedLocation) {
@@ -109,7 +111,7 @@ fun HomeScreen(
             .background(heroGradient),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
-        item {
+        item(key = "home_hero", contentType = "hero") {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -345,7 +347,7 @@ fun HomeScreen(
             }
         }
 
-        item {
+        item(key = "home_categories", contentType = "categories") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -387,8 +389,8 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                val row1 = listOf("Electrician", "Plumber", "Cleaning")
-                val row2 = listOf("Painting", "Carpenter", "More")
+                val row1 = remember { listOf("Electrician", "Plumber", "Cleaning") }
+                val row2 = remember { listOf("Painting", "Carpenter", "More") }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -423,7 +425,7 @@ fun HomeScreen(
             }
         }
 
-        item {
+        item(key = "home_pros_header", contentType = "section_header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -462,7 +464,7 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        items(featuredPros, key = { it.id }) { worker ->
+        items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
             FeaturedProfessionalCard(
                 worker = worker,
                 onClick = { onOpenWorkerProfile(worker.id) },
@@ -471,7 +473,7 @@ fun HomeScreen(
             )
         }
 
-        item {
+        item(key = "home_trusted_banner", contentType = "banner") {
             Spacer(modifier = Modifier.height(10.dp))
             TrustedVerifiedBanner(
                 onClick = onOpenTrustedPortal,

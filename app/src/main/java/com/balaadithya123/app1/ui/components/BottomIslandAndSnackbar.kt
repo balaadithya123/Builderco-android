@@ -1,9 +1,9 @@
 package com.balaadithya123.app1.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,10 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -45,30 +44,33 @@ data class FloatingIslandTab(
     val onClick: () -> Unit
 )
 
+private val IslandShape = RoundedCornerShape(30.dp)
+private val TabPillShape = RoundedCornerShape(22.dp)
+
 @Composable
 fun FloatingNavIsland(
     tabs: List<FloatingIslandTab>,
     modifier: Modifier = Modifier
 ) {
     val isDark = MaterialTheme.colorScheme.background == DarkBackground || isSystemInDarkTheme()
-    val islandShape = RoundedCornerShape(30.dp)
+    val outlineColor = MaterialTheme.colorScheme.outline
 
-    val containerBrush = if (isDark) {
-        Brush.verticalGradient(
-            colors = listOf(Color(0xFF1F1F26), Color(0xFF121216))
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(Color(0xFFFFFFFF), Color(0xFFFDF5EE))
-        )
+    val containerBrush = remember(isDark) {
+        if (isDark) {
+            Brush.verticalGradient(listOf(Color(0xFF1F1F26), Color(0xFF121216)))
+        } else {
+            Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFFDF5EE)))
+        }
     }
 
-    val borderBrush = Brush.verticalGradient(
-        colors = listOf(
-            BrandOrange.copy(alpha = if (isDark) 0.42f else 0.30f),
-            MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.7f else 0.9f)
+    val borderBrush = remember(isDark, outlineColor) {
+        Brush.verticalGradient(
+            colors = listOf(
+                BrandOrange.copy(alpha = if (isDark) 0.42f else 0.30f),
+                outlineColor.copy(alpha = if (isDark) 0.7f else 0.9f)
+            )
         )
-    )
+    }
 
     Box(
         modifier = modifier
@@ -77,30 +79,31 @@ fun FloatingNavIsland(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Box(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 520.dp)
-                .shadow(
-                    elevation = 18.dp,
-                    shape = islandShape,
-                    ambientColor = BrandOrange.copy(alpha = 0.25f),
-                    spotColor = BrandOrange.copy(alpha = 0.25f)
-                )
-                .clip(islandShape)
-                .background(containerBrush)
-                .border(BorderStroke(1.dp, borderBrush), islandShape)
-                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .widthIn(max = 520.dp),
+            shape = IslandShape,
+            color = Color.Transparent,
+            shadowElevation = 8.dp
         ) {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(containerBrush)
+                    .border(BorderStroke(1.dp, borderBrush), IslandShape)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
             ) {
-                tabs.forEach { tab ->
-                    FloatingIslandTabItem(tab = tab, isDark = isDark)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tabs.forEach { tab ->
+                        FloatingIslandTabItem(tab = tab, isDark = isDark)
+                    }
                 }
             }
         }
@@ -117,39 +120,27 @@ private fun RowScope.FloatingIslandTabItem(
 
     val tint by animateColorAsState(
         targetValue = if (tab.selected) activeAccent else inactiveAccent,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
         label = "tab_tint"
     )
-    val pillAlpha by animateFloatAsState(
-        targetValue = if (tab.selected) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "tab_pill_alpha"
-    )
     val iconScale by animateFloatAsState(
-        targetValue = if (tab.selected) 1.1f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        targetValue = if (tab.selected) 1.08f else 1.0f,
+        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
         label = "tab_icon_scale"
     )
-
-    val pillShape = RoundedCornerShape(22.dp)
-    val activePillBg = Brush.horizontalGradient(
-        colors = listOf(
-            BrandOrange.copy(alpha = (if (isDark) 0.24f else 0.14f) * pillAlpha),
-            BrandCoral.copy(alpha = (if (isDark) 0.16f else 0.08f) * pillAlpha)
-        )
-    )
+    val pillAlpha = if (tab.selected) (if (isDark) 0.22f else 0.13f) else 0f
 
     Box(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(pillShape)
-            .background(activePillBg)
+            .clip(TabPillShape)
+            .background(activeAccent.copy(alpha = pillAlpha))
             .then(
                 if (tab.selected) {
                     Modifier.border(
                         BorderStroke(1.dp, activeAccent.copy(alpha = if (isDark) 0.36f else 0.24f)),
-                        pillShape
+                        TabPillShape
                     )
                 } else Modifier
             )
@@ -173,7 +164,10 @@ private fun RowScope.FloatingIslandTabItem(
                     tint = tint,
                     modifier = Modifier
                         .size(22.dp)
-                        .scale(iconScale)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
                 )
                 if (tab.badgeCount > 0) {
                     Surface(

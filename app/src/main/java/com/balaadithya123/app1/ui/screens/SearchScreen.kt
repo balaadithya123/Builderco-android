@@ -133,7 +133,7 @@ fun SearchScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Search Box
-            item {
+            item(key = "search_box", contentType = "search_box") {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -161,7 +161,7 @@ fun SearchScreen(
             }
 
             // Category Pills
-            item {
+            item(key = "category_chips", contentType = "category_chips") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -185,7 +185,7 @@ fun SearchScreen(
             }
 
             // Availability / Verified / Rating Toggles + Workers vs Agencies Switch
-            item {
+            item(key = "filter_bar", contentType = "filter_bar") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier
@@ -251,7 +251,7 @@ fun SearchScreen(
                         )
                     }
                 } else {
-                    items(rankedWorkers, key = { it.worker.id }) { ranked ->
+                    items(rankedWorkers, key = { it.worker.id }, contentType = { "worker_card" }) { ranked ->
                         RankedWorkerResultCard(
                             ranked = ranked,
                             onOpenProfile = { onOpenWorkerProfile(ranked.worker.id) },
@@ -341,7 +341,7 @@ fun SearchScreen(
                         }
                     }
                 } else {
-                    items(filteredAgencies, key = { it.id }) { agency ->
+                    items(filteredAgencies, key = { it.id }, contentType = { "agency_card" }) { agency ->
                         AgencySearchCard(
                             agency = agency,
                             onCall = { IntentActions.dialWorker(context, agency.phone) },

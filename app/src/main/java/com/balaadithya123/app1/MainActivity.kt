@@ -32,9 +32,11 @@ import com.balaadithya123.app1.data.LocalFallbackAiRepository
 import com.balaadithya123.app1.data.LocalStoreRepository
 import com.balaadithya123.app1.data.SupabaseRepository
 import com.balaadithya123.app1.data.UserRole
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.AppViewModel
-import com.balaadithya123.app1.ui.reconcileProfileNow
 import com.balaadithya123.app1.ui.saveCustomerProfile
 import com.balaadithya123.app1.ui.components.BuildercoBrandLogo
 import com.balaadithya123.app1.ui.components.BuildercoSnackbarHost
@@ -331,7 +333,11 @@ private fun CustomerAppShell(
             ) {
                 NavHost(
                     navController = navController,
-                    startDestination = AppRoute.Home
+                    startDestination = AppRoute.Home,
+                    enterTransition = { fadeIn(animationSpec = tween(150)) },
+                    exitTransition = { fadeOut(animationSpec = tween(120)) },
+                    popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+                    popExitTransition = { fadeOut(animationSpec = tween(120)) }
                 ) {
                     composable<AppRoute.Home> {
                         HomeScreen(
@@ -386,9 +392,7 @@ private fun CustomerAppShell(
                     composable<AppRoute.MoreHub> {
                         MoreHubScreen(
                             data = state.data,
-                            syncStatus = state.syncStatus,
                             onSaveCustomerProfile = vm::saveCustomerProfile,
-                            onSyncNow = vm::reconcileProfileNow,
                             onToggleTheme = vm::toggleDarkMode,
                             onSignOut = vm::signOut,
                             onNavigate = { route -> navController.navigate(route) }

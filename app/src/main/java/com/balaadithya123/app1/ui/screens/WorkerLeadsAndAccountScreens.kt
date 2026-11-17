@@ -230,7 +230,6 @@ fun WorkerLeadsScreen(
 fun WorkerAccountScreen(
     state: AppUiState,
     onSaveProfile: (name: String, phone: String, category: String, locality: String, experience: String, services: String, about: String) -> Unit,
-    onSyncNow: () -> Unit = {},
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
@@ -292,14 +291,7 @@ fun WorkerAccountScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(s.editWorkerProfile, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            SupabaseSyncPill(syncStatus = state.syncStatus, onSyncNow = onSyncNow)
-                        }
+                        Text(s.editWorkerProfile, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text("Updates sync in real time with your Supabase database and Builderco directory.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("worker_edit_name"))

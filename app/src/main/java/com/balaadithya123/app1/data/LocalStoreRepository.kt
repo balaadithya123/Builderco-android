@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -58,28 +61,39 @@ class LocalStoreRepository(private val context: Context) {
     private val stateJsonKey = stringPreferencesKey("persisted_app_data_v1")
     private val userRoleKey = stringPreferencesKey("user_role_preference")
 
-    val dataFlow: Flow<PersistedAppData> = context.appDataStore.data.map { prefs ->
-        val raw = prefs[stateJsonKey]
-        if (raw.isNullOrBlank()) {
-            PersistedAppData()
-        } else {
-            runCatching { json.decodeFromString<PersistedAppData>(raw) }
-                .getOrElse { PersistedAppData() }
-        }
+    @Volatile
+    private var lastRawJson: String? = null
+
+    @Volatile
+    private var lastParsedData: PersistedAppData = PersistedAppData()
+
+    private fun decodeOrCached(raw: String?): PersistedAppData {
+        if (raw.isNullOrBlank()) return PersistedAppData()
+        if (raw == lastRawJson) return lastParsedData
+        val decoded = runCatching { json.decodeFromString<PersistedAppData>(raw) }
+            .getOrElse { PersistedAppData() }
+        lastRawJson = raw
+        lastParsedData = decoded
+        return decoded
     }
 
-    val userRoleFlow: Flow<UserRole> = context.appDataStore.data.map { prefs ->
-        val explicitRole = prefs[userRoleKey]
-        if (!explicitRole.isNullOrBlank()) {
-            parseUserRolePreference(explicitRole)
-        } else {
-            val raw = prefs[stateJsonKey]
-            val parsed = if (!raw.isNullOrBlank()) {
-                runCatching { json.decodeFromString<PersistedAppData>(raw) }.getOrNull()
-            } else null
-            parsed?.authSession?.role ?: parsed?.activeRole ?: UserRole.CUSTOMER
+    val dataFlow: Flow<PersistedAppData> = context.appDataStore.data
+        .map { prefs -> decodeOrCached(prefs[stateJsonKey]) }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+
+    val userRoleFlow: Flow<UserRole> = context.appDataStore.data
+        .map { prefs ->
+            val explicitRole = prefs[userRoleKey]
+            if (!explicitRole.isNullOrBlank()) {
+                parseUserRolePreference(explicitRole)
+            } else {
+                val parsed = decodeOrCached(prefs[stateJsonKey])
+                parsed.authSession?.role ?: parsed.activeRole
+            }
         }
-    }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
 
     suspend fun loadInitial(): PersistedAppData = dataFlow.first()
 
@@ -88,20 +102,25 @@ class LocalStoreRepository(private val context: Context) {
     suspend fun saveUserRole(role: UserRole) {
         context.appDataStore.edit { prefs ->
             prefs[userRoleKey] = role.toPreferenceLabel()
-            val current = prefs[stateJsonKey]?.let {
-                runCatching { json.decodeFromString<PersistedAppData>(it) }.getOrNull()
-            } ?: PersistedAppData()
-            prefs[stateJsonKey] = json.encodeToString(current.copy(activeRole = role))
+            val current = decodeOrCached(prefs[stateJsonKey])
+            if (current.activeRole != role) {
+                val updated = current.copy(activeRole = role)
+                val encoded = json.encodeToString(updated)
+                lastRawJson = encoded
+                lastParsedData = updated
+                prefs[stateJsonKey] = encoded
+            }
         }
     }
 
     suspend fun update(transform: (PersistedAppData) -> PersistedAppData) {
         context.appDataStore.edit { prefs ->
-            val current = prefs[stateJsonKey]?.let {
-                runCatching { json.decodeFromString<PersistedAppData>(it) }.getOrNull()
-            } ?: PersistedAppData()
+            val current = decodeOrCached(prefs[stateJsonKey])
             val updated = transform(current)
-            prefs[stateJsonKey] = json.encodeToString(updated)
+            val encoded = json.encodeToString(updated)
+            lastRawJson = encoded
+            lastParsedData = updated
+            prefs[stateJsonKey] = encoded
             prefs[userRoleKey] = updated.activeRole.toPreferenceLabel()
         }
     }

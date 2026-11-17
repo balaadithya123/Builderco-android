@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LocalWorkerDiscovery"
+rootProject.name = "Builderco"
 include(":app")

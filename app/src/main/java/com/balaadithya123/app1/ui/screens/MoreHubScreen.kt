@@ -23,9 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.balaadithya123.app1.data.AppLanguage
 import com.balaadithya123.app1.data.PersistedAppData
-import com.balaadithya123.app1.data.SupabaseSyncStatus
 import com.balaadithya123.app1.data.UserRole
-import com.balaadithya123.app1.ui.components.SupabaseSyncPill
 import com.balaadithya123.app1.ui.components.VoiceCallLauncherBanner
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
@@ -35,9 +33,7 @@ import com.balaadithya123.app1.ui.theme.*
 @Composable
 fun MoreHubScreen(
     data: PersistedAppData,
-    syncStatus: SupabaseSyncStatus = SupabaseSyncStatus(),
     onSaveCustomerProfile: (name: String, phone: String, location: String) -> Unit = { _, _, _ -> },
-    onSyncNow: () -> Unit = {},
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
@@ -117,16 +113,9 @@ fun MoreHubScreen(
                             Text(s.signInButton, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(session.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text(session.email, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            SupabaseSyncPill(syncStatus = syncStatus, onSyncNow = onSyncNow)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(session.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Text(session.email, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         if (session.role == UserRole.CUSTOMER) {

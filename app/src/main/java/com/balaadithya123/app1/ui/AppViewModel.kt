@@ -76,8 +76,7 @@ data class AppUiState(
     val passbookJobs: List<JobSlip> = emptyList(),
     val passbookRates: List<WorkerRate> = emptyList(),
     val passbookError: String? = null,
-    val activeRolePreference: UserRole = UserRole.CUSTOMER,
-    val syncStatus: SupabaseSyncStatus = SupabaseSyncStatus()
+    val activeRolePreference: UserRole = UserRole.CUSTOMER
 )
 
 class AppViewModel(
@@ -103,11 +102,6 @@ class AppViewModel(
         viewModelScope.launch {
             store.userRoleFlow.collect { prefRole ->
                 _transient.update { it.copy(activeRolePreference = prefRole) }
-            }
-        }
-        viewModelScope.launch {
-            supabaseRepository.syncStatus.collect { status ->
-                _transient.update { it.copy(syncStatus = status) }
             }
         }
         viewModelScope.launch {
@@ -146,53 +140,63 @@ class AppViewModel(
             }
         }
         viewModelScope.launch {
+            // 1. Unblock first frame immediately using cached local DataStore state
             val initial = store.loadInitial()
-            val configuredUrl = VercelApiClient.normalizeBaseUrl(BuildConfig.VERCEL_BASE_URL)
-            if (configuredUrl.isNotBlank()) {
-                val result = VercelApiClient.syncDirectory(configuredUrl)
-                if (result.connected) {
-                    store.update { current ->
-                        val mergedWorkers = if (!result.workers.isNullOrEmpty()) {
-                            val liveIds = result.workers.map { it.id }.toSet()
-                            result.workers + current.workers.filterNot { it.id in liveIds }
-                        } else current.workers
-
-                        val mergedAgencies = if (!result.agencies.isNullOrEmpty()) {
-                            val liveAgIds = result.agencies.map { it.id }.toSet()
-                            result.agencies + current.agencies.filterNot { it.id in liveAgIds }
-                        } else current.agencies
-
-                        current.copy(
-                            vercelBaseUrl = configuredUrl,
-                            workers = mergedWorkers,
-                            agencies = mergedAgencies
-                        )
-                    }
-                }
-            }
-
             val existing = initial.authSession
-            if (existing != null) {
-                val activeSession = supabaseRepository.ensureFreshSession(existing) ?: existing
-
-                store.saveUserRole(activeSession.role)
-                _transient.update { it.copy(activeRolePreference = activeSession.role) }
-                supabaseRepository.startRealtimeSync(viewModelScope, activeSession)
-
-                when (activeSession.role) {
-                    UserRole.WORKER -> {
-                        refreshWorkerDashboard()
-                        refreshWorkerPassbook()
-                    }
-                    UserRole.AGENCY -> refreshAgencyDashboard()
-                    UserRole.CUSTOMER -> supabaseRepository.reconcileFromSupabaseNow(activeSession)
-                }
-            } else {
-                val savedRole = store.getSavedUserRole()
-                _transient.update { it.copy(activeRolePreference = savedRole) }
-                supabaseRepository.startRealtimeSync(viewModelScope, null)
+            val initialRole = existing?.role ?: store.getSavedUserRole()
+            _transient.update {
+                it.copy(
+                    data = initial,
+                    activeRolePreference = initialRole,
+                    sessionInitialized = true
+                )
             }
-            _transient.update { it.copy(sessionInitialized = true) }
+
+            // 2. Sync live directory in background without blocking app startup
+            launch {
+                val configuredUrl = VercelApiClient.normalizeBaseUrl(BuildConfig.VERCEL_BASE_URL)
+                if (configuredUrl.isNotBlank()) {
+                    val result = VercelApiClient.syncDirectory(configuredUrl)
+                    if (result.connected) {
+                        store.update { current ->
+                            val mergedWorkers = if (!result.workers.isNullOrEmpty()) {
+                                val liveIds = result.workers.map { it.id }.toSet()
+                                result.workers + current.workers.filterNot { it.id in liveIds }
+                            } else current.workers
+
+                            val mergedAgencies = if (!result.agencies.isNullOrEmpty()) {
+                                val liveAgIds = result.agencies.map { it.id }.toSet()
+                                result.agencies + current.agencies.filterNot { it.id in liveAgIds }
+                            } else current.agencies
+
+                            current.copy(
+                                vercelBaseUrl = configuredUrl,
+                                workers = mergedWorkers,
+                                agencies = mergedAgencies
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. Only refresh session/dashboard & open realtime WebSocket if user is signed in
+            if (existing != null) {
+                launch {
+                    val activeSession = supabaseRepository.ensureFreshSession(existing) ?: existing
+                    store.saveUserRole(activeSession.role)
+                    _transient.update { it.copy(activeRolePreference = activeSession.role) }
+                    supabaseRepository.startRealtimeSync(viewModelScope, activeSession)
+
+                    when (activeSession.role) {
+                        UserRole.WORKER -> {
+                            launch { refreshWorkerDashboard() }
+                            launch { refreshWorkerPassbook() }
+                        }
+                        UserRole.AGENCY -> refreshAgencyDashboard()
+                        UserRole.CUSTOMER -> supabaseRepository.reconcileFromSupabaseNow(activeSession)
+                    }
+                }
+            }
         }
     }
 

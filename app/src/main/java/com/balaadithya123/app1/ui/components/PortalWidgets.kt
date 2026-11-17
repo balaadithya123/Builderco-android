@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.util.LruCache
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -111,63 +112,6 @@ fun PortalTopAppBar(
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
     )
-}
-
-@Composable
-fun SupabaseSyncPill(
-    syncStatus: com.balaadithya123.app1.data.SupabaseSyncStatus,
-    onSyncNow: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
-) {
-    val isDark = MaterialTheme.colorScheme.background == DarkBackground
-    val (dotColor, label) = when (syncStatus.connectionState) {
-        com.balaadithya123.app1.data.RealtimeConnectionState.LIVE ->
-            (if (isDark) Color(0xFF34D399) else Color(0xFF059669)) to "Supabase Live"
-        com.balaadithya123.app1.data.RealtimeConnectionState.SYNCING ->
-            BrandOrange to "Syncing..."
-        com.balaadithya123.app1.data.RealtimeConnectionState.CONNECTING ->
-            WarningAmber to "Connecting..."
-        com.balaadithya123.app1.data.RealtimeConnectionState.ERROR ->
-            DangerRose to "Reconnecting"
-        com.balaadithya123.app1.data.RealtimeConnectionState.DISCONNECTED ->
-            MaterialTheme.colorScheme.onSurfaceVariant to "Standby"
-    }
-
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(999.dp),
-        color = dotColor.copy(alpha = if (isDark) 0.16f else 0.10f),
-        border = BorderStroke(1.dp, dotColor.copy(alpha = 0.35f)),
-        onClick = { onSyncNow?.invoke() },
-        enabled = onSyncNow != null && syncStatus.connectionState != com.balaadithya123.app1.data.RealtimeConnectionState.SYNCING
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(dotColor)
-            )
-            Text(
-                text = label,
-                color = dotColor,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
-            if (onSyncNow != null) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Sync with Supabase",
-                    tint = dotColor,
-                    modifier = Modifier.size(13.dp)
-                )
-            }
-        }
-    }
 }
 
 data class CompletenessCheckItem(
@@ -327,14 +271,29 @@ fun PortalEmptyCard(title: String, subtitle: String) {
     }
 }
 
+private object PortfolioBitmapCache {
+    private val cache = LruCache<String, ImageBitmap>(24)
+    fun get(key: String): ImageBitmap? = if (key.isBlank()) null else synchronized(cache) { cache.get(key) }
+    fun put(key: String, bmp: ImageBitmap) {
+        if (key.isNotBlank()) synchronized(cache) { cache.put(key, bmp) }
+    }
+}
+
 @Composable
 fun RemotePortfolioThumbnail(
     url: String,
     contentDescription: String,
     modifier: Modifier = Modifier
 ) {
-    val imageBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = url) {
-        value = withContext(Dispatchers.IO) { decodeRemoteOrDataUriBitmap(url) }
+    val cached = PortfolioBitmapCache.get(url)
+    val imageBitmap by produceState<ImageBitmap?>(initialValue = cached, key1 = url) {
+        if (value == null && url.isNotBlank()) {
+            val decoded = withContext(Dispatchers.IO) { decodeRemoteOrDataUriBitmap(url) }
+            if (decoded != null) {
+                PortfolioBitmapCache.put(url, decoded)
+            }
+            value = decoded
+        }
     }
     Box(
         modifier = modifier

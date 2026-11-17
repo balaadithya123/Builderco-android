@@ -29,7 +29,6 @@ import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.PortalEmptyCard
 import com.balaadithya123.app1.ui.components.PortalTopAppBar
-import com.balaadithya123.app1.ui.components.SupabaseSyncPill
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.theme.*
@@ -50,7 +49,6 @@ fun AgencyAccountScreen(
         regNumber: String,
         description: String
     ) -> Unit,
-    onSyncNow: () -> Unit = {},
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
@@ -202,14 +200,7 @@ fun AgencyAccountScreen(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(s.editAgencyProfile, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                SupabaseSyncPill(syncStatus = state.syncStatus, onSyncNow = onSyncNow)
-                            }
+                            Text(s.editAgencyProfile, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                             OutlinedTextField(value = agencyName, onValueChange = { agencyName = it }, label = { Text("Agency Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("agency_edit_name"))
                             OutlinedTextField(value = contactPerson, onValueChange = { contactPerson = it }, label = { Text("Contact Person Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(
