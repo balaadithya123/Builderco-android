@@ -1,0 +1,22 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+captures/
+*.apk
+*.ap_
+*.aab
+local.properties
+*.iml
+.cxx/
+
+# IDE & OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Environment & Local Secrets
+.env
+*.local

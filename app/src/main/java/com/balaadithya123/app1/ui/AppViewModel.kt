@@ -1,0 +1,1127 @@
+package com.balaadithya123.app1.ui
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.balaadithya123.app1.BuildConfig
+import com.balaadithya123.app1.data.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+data class AppUiState(
+    val data: PersistedAppData = PersistedAppData(),
+    val chatMessages: List<ChatMessage> = listOf(
+        ChatMessage(
+            id = "welcome",
+            sender = "assistant",
+            text = "Hi! Tell me what work you need done — e.g. 'AC not cooling in Adyar' or 'Electrician for MCB tripping' — and I'll match trusted pros nearby.",
+            matchedWorkerIds = listOf("w1", "w6"),
+            isFallbackNotice = true
+        )
+    ),
+    val chatLoading: Boolean = false,
+    val extractedVoiceProfile: ExtractedWorkerProfile? = null,
+    val voiceProcessing: Boolean = false,
+    val portfolioQueue: List<PortfolioScreeningItem> = listOf(
+        PortfolioScreeningItem(
+            id = "ps-seed-1",
+            title = "3-Phase Distribution Board Rewire",
+            workerName = "Ramesh Kumar",
+            category = "Electrician",
+            verdict = "approved",
+            suggestedCategory = "Electrician",
+            reasons = listOf("Clear authentic trade work photo", "Proper lighting and visible safety MCB installation"),
+            showsActualWork = true
+        ),
+        PortfolioScreeningItem(
+            id = "ps-seed-2",
+            title = "Bathroom Mixer & Geyser Plumbing",
+            workerName = "Suresh Murthy",
+            category = "Plumber",
+            verdict = "approved",
+            suggestedCategory = "Plumber",
+            reasons = listOf("Matches Plumber category", "Authentic job-site completion shot"),
+            showsActualWork = true
+        ),
+        PortfolioScreeningItem(
+            id = "ps-seed-3",
+            title = "Blurry evening kitchen tile repair",
+            workerName = "Vikram Masonry Works",
+            category = "Mason",
+            verdict = "needs_review",
+            suggestedCategory = "Mason",
+            reasons = listOf("Low lighting detected — verify authentic site completion"),
+            imageQualityIssue = true
+        )
+    ),
+    val portfolioProcessing: Boolean = false,
+    val statusMessage: String? = null,
+    val authLoading: Boolean = false,
+    val authError: String? = null,
+    val workerDashLoading: Boolean = false,
+    val workerStats: WorkerStats? = null,
+    val workerCallbacks: List<CallbackRequest> = emptyList(),
+    val workerAffiliation: WorkerAffiliation? = null,
+    val workerProjects: List<AgencyProject> = emptyList(),
+    val workerPortfolio: List<WorkerPortfolioPhoto> = emptyList(),
+    val agencyDashLoading: Boolean = false,
+    val agencyDashboard: AgencyDashboardPayload = AgencyDashboardPayload(),
+    val dashboardError: String? = null,
+    val sessionInitialized: Boolean = false,
+    val passbookLoading: Boolean = false,
+    val passbookJobs: List<JobSlip> = emptyList(),
+    val passbookRates: List<WorkerRate> = emptyList(),
+    val passbookError: String? = null,
+    val activeRolePreference: UserRole = UserRole.CUSTOMER,
+    val syncStatus: SupabaseSyncStatus = SupabaseSyncStatus()
+)
+
+class AppViewModel(
+    internal val store: LocalStoreRepository,
+    private val aiRepository: AiRepository = LocalFallbackAiRepository(),
+    internal val supabaseRepository: SupabaseRepository = SupabaseRepository(store)
+) : ViewModel() {
+
+    internal val _transient = MutableStateFlow(AppUiState())
+    val uiState: StateFlow<AppUiState> = _transient.asStateFlow()
+
+    internal val vercelUrl: String
+        get() = VercelApiClient.normalizeBaseUrl(
+            _transient.value.data.vercelBaseUrl.ifBlank { BuildConfig.VERCEL_BASE_URL }
+        )
+
+    init {
+        viewModelScope.launch {
+            store.dataFlow.collect { persisted ->
+                _transient.update { it.copy(data = persisted) }
+            }
+        }
+        viewModelScope.launch {
+            store.userRoleFlow.collect { prefRole ->
+                _transient.update { it.copy(activeRolePreference = prefRole) }
+            }
+        }
+        viewModelScope.launch {
+            supabaseRepository.syncStatus.collect { status ->
+                _transient.update { it.copy(syncStatus = status) }
+            }
+        }
+        viewModelScope.launch {
+            supabaseRepository.syncEvents.collect { event ->
+                when (event) {
+                    is SupabaseProfileSyncEvent.WorkerUpdated -> {
+                        _transient.update { state ->
+                            state.copy(
+                                workerStats = (state.workerStats ?: WorkerStats()).copy(
+                                    workerId = event.workerId,
+                                    workerName = event.name,
+                                    phone = event.phone,
+                                    category = event.category,
+                                    locality = event.locality,
+                                    experienceYears = event.experienceYears,
+                                    services = event.servicesCsv,
+                                    about = event.about,
+                                    availableToday = event.availableToday,
+                                    urgentToday = event.urgentToday,
+                                    awayFrom = event.awayFrom ?: state.workerStats?.awayFrom,
+                                    awayUntil = event.awayUntil ?: state.workerStats?.awayUntil
+                                )
+                            )
+                        }
+                    }
+                    is SupabaseProfileSyncEvent.AgencyUpdated -> {
+                        _transient.update { state ->
+                            state.copy(
+                                agencyDashboard = state.agencyDashboard.copy(agency = event.agency)
+                            )
+                        }
+                    }
+                    is SupabaseProfileSyncEvent.DirectoryWorkerUpdated,
+                    is SupabaseProfileSyncEvent.CustomerUpdated -> Unit
+                }
+            }
+        }
+        viewModelScope.launch {
+            val initial = store.loadInitial()
+            val configuredUrl = VercelApiClient.normalizeBaseUrl(BuildConfig.VERCEL_BASE_URL)
+            if (configuredUrl.isNotBlank()) {
+                val result = VercelApiClient.syncDirectory(configuredUrl)
+                if (result.connected) {
+                    store.update { current ->
+                        val mergedWorkers = if (!result.workers.isNullOrEmpty()) {
+                            val liveIds = result.workers.map { it.id }.toSet()
+                            result.workers + current.workers.filterNot { it.id in liveIds }
+                        } else current.workers
+
+                        val mergedAgencies = if (!result.agencies.isNullOrEmpty()) {
+                            val liveAgIds = result.agencies.map { it.id }.toSet()
+                            result.agencies + current.agencies.filterNot { it.id in liveAgIds }
+                        } else current.agencies
+
+                        current.copy(
+                            vercelBaseUrl = configuredUrl,
+                            workers = mergedWorkers,
+                            agencies = mergedAgencies
+                        )
+                    }
+                }
+            }
+
+            val existing = initial.authSession
+            if (existing != null) {
+                val activeSession = supabaseRepository.ensureFreshSession(existing) ?: existing
+
+                store.saveUserRole(activeSession.role)
+                _transient.update { it.copy(activeRolePreference = activeSession.role) }
+                supabaseRepository.startRealtimeSync(viewModelScope, activeSession)
+
+                when (activeSession.role) {
+                    UserRole.WORKER -> {
+                        refreshWorkerDashboard()
+                        refreshWorkerPassbook()
+                    }
+                    UserRole.AGENCY -> refreshAgencyDashboard()
+                    UserRole.CUSTOMER -> supabaseRepository.reconcileFromSupabaseNow(activeSession)
+                }
+            } else {
+                val savedRole = store.getSavedUserRole()
+                _transient.update { it.copy(activeRolePreference = savedRole) }
+                supabaseRepository.startRealtimeSync(viewModelScope, null)
+            }
+            _transient.update { it.copy(sessionInitialized = true) }
+        }
+    }
+
+    fun clearAuthError() {
+        _transient.update { it.copy(authError = null) }
+    }
+
+    fun signIn(email: String, password: String, rememberMe: Boolean, onSuccess: (UserRole) -> Unit) {
+        if (email.isBlank() || password.isBlank()) {
+            _transient.update { it.copy(authError = "Please enter both email and password.") }
+            return
+        }
+        viewModelScope.launch {
+            _transient.update { it.copy(authLoading = true, authError = null) }
+            val res = SupabaseAuthClient.signInWithPassword(email, password)
+            if (res.ok && res.session != null) {
+                val s = res.session
+                // Clear previous user's dashboard state before switching accounts
+                _transient.update {
+                    it.copy(
+                        authLoading = false,
+                        authError = null,
+                        workerStats = null,
+                        workerCallbacks = emptyList(),
+                        workerAffiliation = null,
+                        workerProjects = emptyList(),
+                        workerPortfolio = emptyList(),
+                        agencyDashboard = AgencyDashboardPayload(),
+                        dashboardError = null,
+                        passbookJobs = emptyList(),
+                        passbookRates = emptyList(),
+                        passbookError = null
+                    )
+                }
+                store.saveUserRole(s.role)
+                store.update { current ->
+                    current.copy(
+                        authSession = s,
+                        activeRole = s.role,
+                        userName = s.name,
+                        rememberMe = rememberMe,
+                        rememberedEmail = if (rememberMe) email.trim() else ""
+                    )
+                }
+                when (s.role) {
+                    UserRole.WORKER -> {
+                        refreshWorkerDashboard()
+                        refreshWorkerPassbook()
+                    }
+                    UserRole.AGENCY -> refreshAgencyDashboard()
+                    UserRole.CUSTOMER -> Unit
+                }
+                supabaseRepository.startRealtimeSync(viewModelScope, s)
+                _transient.update { it.copy(activeRolePreference = s.role, statusMessage = "Signed in as ${s.name} (${s.role.toPreferenceLabel()})") }
+                onSuccess(s.role)
+            } else {
+                _transient.update { it.copy(authLoading = false, authError = res.message.ifBlank { "Sign in failed." }) }
+            }
+        }
+    }
+
+    fun signUpCustomer(name: String, phone: String, email: String, password: String, onSuccess: () -> Unit) {
+        if (name.isBlank() || email.isBlank() || password.length < 6) {
+            _transient.update { it.copy(authError = "Enter name, valid email, and password (min 6 chars).") }
+            return
+        }
+        viewModelScope.launch {
+            _transient.update { it.copy(authLoading = true, authError = null) }
+            val res = SupabaseAuthClient.signUp(
+                email = email,
+                password = password,
+                roleKey = "employer",
+                name = name,
+                phone = phone
+            )
+            if (res.ok && res.session != null) {
+                val s = res.session
+                store.saveUserRole(UserRole.CUSTOMER)
+                store.update { it.copy(authSession = s, activeRole = UserRole.CUSTOMER, userName = s.name) }
+                supabaseRepository.startRealtimeSync(viewModelScope, s)
+                _transient.update { it.copy(authLoading = false, activeRolePreference = UserRole.CUSTOMER, statusMessage = "Welcome to Builderco, ${s.name}!") }
+                onSuccess()
+            } else if (res.ok && res.needsEmailConfirmation) {
+                _transient.update { it.copy(authLoading = false, authError = null, statusMessage = res.message) }
+                onSuccess()
+            } else {
+                _transient.update { it.copy(authLoading = false, authError = res.message) }
+            }
+        }
+    }
+
+    fun signOut() {
+        val token = _transient.value.data.authSession?.accessToken.orEmpty()
+        viewModelScope.launch {
+            supabaseRepository.stopRealtimeSync()
+            if (token.isNotBlank()) SupabaseAuthClient.signOut(token)
+            store.saveUserRole(UserRole.CUSTOMER)
+            store.update { current ->
+                current.copy(
+                    authSession = null,
+                    activeRole = UserRole.CUSTOMER,
+                    userName = "Guest User"
+                )
+            }
+            _transient.update {
+                it.copy(
+                    activeRolePreference = UserRole.CUSTOMER,
+                    workerStats = null,
+                    workerCallbacks = emptyList(),
+                    workerAffiliation = null,
+                    workerProjects = emptyList(),
+                    workerPortfolio = emptyList(),
+                    agencyDashboard = AgencyDashboardPayload(),
+                    dashboardError = null,
+                    passbookJobs = emptyList(),
+                    passbookRates = emptyList(),
+                    passbookError = null,
+                    statusMessage = "Signed out"
+                )
+            }
+        }
+    }
+
+    fun refreshWorkerDashboard() {
+        val session = _transient.value.data.authSession ?: return
+        if (session.role != UserRole.WORKER) return
+        viewModelScope.launch {
+            performRefreshWorkerDashboard()
+        }
+    }
+
+    internal suspend fun performRefreshWorkerDashboard() {
+        val session = ensureFreshSession() ?: return
+        if (session.role != UserRole.WORKER) return
+        _transient.update { it.copy(workerDashLoading = true, dashboardError = null) }
+        val res = VercelApiClient.fetchWorkerDashboard(vercelUrl, session.accessToken)
+        res.stats?.workerId?.takeIf { it.isNotBlank() }?.let { wid ->
+            supabaseRepository.updateRealtimeIdentity(workerId = wid, session = session)
+        }
+        _transient.update {
+            it.copy(
+                workerDashLoading = false,
+                workerStats = res.stats ?: it.workerStats,
+                workerCallbacks = res.callbacks,
+                workerAffiliation = res.affiliation,
+                workerProjects = res.projects,
+                workerPortfolio = res.portfolio,
+                dashboardError = res.errorMessage
+            )
+        }
+    }
+
+    fun refreshAgencyDashboard() {
+        val session = _transient.value.data.authSession ?: return
+        if (session.role != UserRole.AGENCY) return
+        viewModelScope.launch {
+            performRefreshAgencyDashboard()
+        }
+    }
+
+    internal suspend fun performRefreshAgencyDashboard() {
+        val session = ensureFreshSession() ?: return
+        if (session.role != UserRole.AGENCY) return
+        _transient.update { it.copy(agencyDashLoading = true, dashboardError = null) }
+        val res = VercelApiClient.fetchAgencyDashboard(vercelUrl, session.accessToken)
+        res.payload.agency?.id?.takeIf { it.isNotBlank() }?.let { agId ->
+            supabaseRepository.updateRealtimeIdentity(agencyId = agId, session = session)
+        }
+        _transient.update {
+            it.copy(
+                agencyDashLoading = false,
+                agencyDashboard = if (res.ok) res.payload else it.agencyDashboard,
+                dashboardError = res.errorMessage
+            )
+        }
+    }
+
+    fun clearStatusMessage() {
+        _transient.update { it.copy(statusMessage = null) }
+    }
+
+    fun setLocation(location: String) {
+        val clean = location.trim().ifBlank { "Chennai" }
+        viewModelScope.launch {
+            store.update { it.copy(selectedLocation = clean) }
+        }
+    }
+
+    fun toggleDarkMode(isDarkSystem: Boolean) {
+        viewModelScope.launch {
+            store.update { current ->
+                val next = !(current.darkMode ?: isDarkSystem)
+                current.copy(darkMode = next)
+            }
+        }
+    }
+
+    fun setAppLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            store.update { current ->
+                current.copy(appLanguageCode = language.code)
+            }
+            _transient.update {
+                it.copy(statusMessage = "${language.nativeLabel} (${language.englishLabel})")
+            }
+        }
+    }
+
+    fun setRole(role: UserRole, userName: String = _transient.value.data.userName) {
+        viewModelScope.launch {
+            store.saveUserRole(role)
+            store.update { it.copy(activeRole = role, userName = userName) }
+            _transient.update { it.copy(activeRolePreference = role) }
+        }
+    }
+
+    fun recordWorkerView(workerId: String) {
+        viewModelScope.launch {
+            store.update { current ->
+                val nextRecent = (listOf(workerId) + current.recentlyViewedIds.filter { it != workerId }).take(10)
+                current.copy(recentlyViewedIds = nextRecent)
+            }
+        }
+    }
+
+    fun toggleSavedWorker(workerId: String) {
+        viewModelScope.launch {
+            store.update { current ->
+                val exists = current.savedWorkers.any { it.workerId == workerId }
+                val updated = if (exists) {
+                    current.savedWorkers.filterNot { it.workerId == workerId }
+                } else {
+                    listOf(SavedWorkerEntry(workerId)) + current.savedWorkers
+                }
+                current.copy(savedWorkers = updated)
+            }
+        }
+    }
+
+    fun updateSavedWorkerNote(workerId: String, note: String) {
+        viewModelScope.launch {
+            store.update { current ->
+                val exists = current.savedWorkers.any { it.workerId == workerId }
+                val updated = if (exists) {
+                    current.savedWorkers.map { if (it.workerId == workerId) it.copy(personalNote = note) else it }
+                } else {
+                    listOf(SavedWorkerEntry(workerId, note)) + current.savedWorkers
+                }
+                current.copy(savedWorkers = updated)
+            }
+            _transient.update { it.copy(statusMessage = "Circle note saved") }
+        }
+    }
+
+    fun registerWorker(
+        name: String,
+        category: String,
+        locality: String,
+        phone: String,
+        experienceYears: Int,
+        dailyRate: Int,
+        agencyCode: String,
+        email: String = "",
+        password: String = ""
+    ) {
+        val cleanPhone = phone.filter { it.isDigit() }.take(10)
+        viewModelScope.launch {
+            var session = _transient.value.data.authSession
+            if (email.isNotBlank() && password.length >= 6) {
+                _transient.update { it.copy(authLoading = true) }
+                val authRes = SupabaseAuthClient.signUp(
+                    email = email,
+                    password = password,
+                    roleKey = "worker",
+                    name = name,
+                    phone = cleanPhone,
+                    extraMeta = mapOf(
+                        "category" to category,
+                        "location" to locality,
+                        "experience" to experienceYears.toString()
+                    )
+                )
+                _transient.update { it.copy(authLoading = false) }
+                if (!authRes.ok) {
+                    _transient.update { it.copy(statusMessage = authRes.message) }
+                    return@launch
+                }
+                if (authRes.needsEmailConfirmation) {
+                    _transient.update { it.copy(statusMessage = "Account created! Confirm your email, then Sign In as a Worker.") }
+                    return@launch
+                }
+                session = authRes.session
+            }
+
+            if (session != null) {
+                val (ok, msg) = VercelApiClient.registerWorkerOnVercel(
+                    vercelUrl,
+                    session.accessToken,
+                    name,
+                    cleanPhone,
+                    category,
+                    locality,
+                    experienceYears
+                )
+                if (ok && agencyCode.isNotBlank()) {
+                    VercelApiClient.joinAgencyByCode(vercelUrl, session.accessToken, "", cleanPhone, agencyCode)
+                }
+                store.saveUserRole(UserRole.WORKER)
+                store.update { it.copy(authSession = session, activeRole = UserRole.WORKER, userName = session.name) }
+                supabaseRepository.startRealtimeSync(viewModelScope, session)
+                refreshWorkerDashboard()
+                refreshWorkerPassbook()
+                _transient.update { it.copy(activeRolePreference = UserRole.WORKER, statusMessage = msg) }
+                return@launch
+            }
+
+            val id = "w-${System.currentTimeMillis()}"
+            val newWorker = Worker(
+                id = id,
+                name = name.trim(),
+                category = category,
+                locality = locality.trim(),
+                experienceYears = experienceYears,
+                rating = 4.8,
+                reviewsCount = 1,
+                verified = false,
+                availableToday = true,
+                urgentToday = true,
+                phone = cleanPhone,
+                dailyRate = dailyRate.coerceAtLeast(300),
+                about = "Registered $category serving $locality with $experienceYears+ years experience.",
+                services = listOf("$category Servicing", "Emergency Repair", "Inspection")
+            )
+            store.update { current ->
+                current.copy(workers = listOf(newWorker) + current.workers)
+            }
+            _transient.update { it.copy(statusMessage = "Draft profile saved. Add email & password to sync with Builderco.") }
+        }
+    }
+
+    fun toggleWorkerAvailability(workerId: String, availableToday: Boolean, urgentToday: Boolean) {
+        val existingSession = _transient.value.data.authSession
+        viewModelScope.launch {
+            _transient.update { state ->
+                state.copy(
+                    workerStats = state.workerStats?.copy(
+                        availableToday = availableToday,
+                        urgentToday = if (availableToday) urgentToday else false
+                    )
+                )
+            }
+            if (existingSession != null && existingSession.role == UserRole.WORKER) {
+                val fresh = ensureFreshSession() ?: existingSession
+                val (ok, msg) = VercelApiClient.updateWorkerAvailability(
+                    vercelUrl,
+                    fresh.accessToken,
+                    availableToday,
+                    urgentToday
+                )
+                if (ok) {
+                    val dir = VercelApiClient.syncDirectory(vercelUrl)
+                    if (dir.connected && !dir.workers.isNullOrEmpty()) {
+                        store.update { current ->
+                            val liveIds = dir.workers.map { it.id }.toSet()
+                            current.copy(workers = dir.workers + current.workers.filterNot { it.id in liveIds })
+                        }
+                    }
+                }
+                _transient.update { it.copy(statusMessage = msg) }
+            } else {
+                store.update { current ->
+                    current.copy(
+                        workers = current.workers.map { w ->
+                            if (w.id == workerId) w.copy(availableToday = availableToday, urgentToday = urgentToday)
+                            else w
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    fun joinAgencyByCode(agencyCode: String) {
+        if (_transient.value.data.authSession == null) return
+        val stats = _transient.value.workerStats
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            val (ok, msg) = VercelApiClient.joinAgencyByCode(
+                vercelUrl,
+                session.accessToken,
+                stats?.workerId.orEmpty(),
+                stats?.phone.orEmpty().ifBlank { session.phone },
+                agencyCode
+            )
+            _transient.update { it.copy(statusMessage = msg) }
+            if (ok) performRefreshWorkerDashboard()
+        }
+    }
+
+    fun leaveCurrentAgency() {
+        if (_transient.value.data.authSession == null) return
+        val stats = _transient.value.workerStats
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            val (ok, msg) = VercelApiClient.leaveAgency(
+                vercelUrl,
+                session.accessToken,
+                stats?.workerId.orEmpty(),
+                stats?.phone.orEmpty().ifBlank { session.phone }
+            )
+            _transient.update { it.copy(statusMessage = msg) }
+            if (ok) performRefreshWorkerDashboard()
+        }
+    }
+
+    fun updateWorkerProjectStatus(projectId: String, status: String) {
+        if (_transient.value.data.authSession == null) return
+        val targetProject = _transient.value.workerProjects.firstOrNull { it.id == projectId } ?: return
+        if (targetProject.status.equals(status, ignoreCase = true)) return
+
+        _transient.update { state ->
+            state.copy(
+                workerProjects = state.workerProjects.map { if (it.id == projectId) it.copy(status = status) else it },
+                statusMessage = if (status.equals("completed", ignoreCase = true)) {
+                    "Project marked completed"
+                } else {
+                    "Project marked ${status.replace("_", " ")}"
+                }
+            )
+        }
+
+        viewModelScope.launch {
+            val session = ensureFreshSession()
+            val ok = if (session != null) {
+                VercelApiClient.updateWorkerProjectStatus(vercelUrl, session.accessToken, projectId, status)
+            } else {
+                false
+            }
+            if (!ok) {
+                _transient.update { state ->
+                    state.copy(
+                        workerProjects = state.workerProjects.map {
+                            if (it.id == projectId) it.copy(status = targetProject.status) else it
+                        },
+                        statusMessage = "Could not update project status"
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteWorkerCallback(callbackId: String) {
+        if (_transient.value.data.authSession == null) return
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            val ok = VercelApiClient.deleteWorkerCallback(vercelUrl, session.accessToken, callbackId)
+            if (ok) {
+                _transient.update { state ->
+                    state.copy(
+                        workerCallbacks = state.workerCallbacks.filterNot { it.id == callbackId },
+                        statusMessage = "Callback removed"
+                    )
+                }
+            } else {
+                _transient.update { it.copy(statusMessage = "Could not delete callback") }
+            }
+        }
+    }
+
+    fun registerAgency(
+        name: String,
+        contactPerson: String,
+        phone: String,
+        email: String,
+        location: String,
+        categories: List<String>,
+        teamSizeBand: String,
+        description: String,
+        password: String = ""
+    ) {
+        val cleanPhone = phone.filter { it.isDigit() }.take(10)
+        viewModelScope.launch {
+            var session = _transient.value.data.authSession
+            if (email.isNotBlank() && password.length >= 6) {
+                _transient.update { it.copy(authLoading = true) }
+                val authRes = SupabaseAuthClient.signUp(
+                    email = email,
+                    password = password,
+                    roleKey = "agency",
+                    name = name,
+                    phone = cleanPhone,
+                    extraMeta = mapOf("location" to location)
+                )
+                _transient.update { it.copy(authLoading = false) }
+                if (!authRes.ok) {
+                    _transient.update { it.copy(statusMessage = authRes.message) }
+                    return@launch
+                }
+                if (authRes.needsEmailConfirmation) {
+                    _transient.update { it.copy(statusMessage = "Agency account created! Confirm email, then Sign In.") }
+                    return@launch
+                }
+                session = authRes.session
+            }
+
+            if (session != null) {
+                val (ok, msg) = VercelApiClient.registerAgencyOnVercel(
+                    vercelUrl,
+                    session.accessToken,
+                    name,
+                    contactPerson,
+                    cleanPhone,
+                    email,
+                    categories.ifEmpty { listOf("Electrician", "Plumber") },
+                    listOf(location.trim()),
+                    teamSizeBand,
+                    description
+                )
+                store.saveUserRole(UserRole.AGENCY)
+                store.update { it.copy(authSession = session, activeRole = UserRole.AGENCY, userName = name.trim()) }
+                supabaseRepository.startRealtimeSync(viewModelScope, session)
+                if (ok) refreshAgencyDashboard()
+                _transient.update { it.copy(activeRolePreference = UserRole.AGENCY, statusMessage = msg) }
+                return@launch
+            }
+
+            val code = "AGN-${(1000..9999).random()}"
+            val agency = Agency(
+                id = "ag-${System.currentTimeMillis()}",
+                name = name.trim(),
+                contactPersonName = contactPerson.trim(),
+                phone = cleanPhone,
+                email = email.trim(),
+                location = location.trim(),
+                categories = categories.ifEmpty { listOf("Electrician") },
+                serviceLocations = listOf(location.trim()),
+                teamSizeBand = teamSizeBand,
+                verified = false,
+                description = description.trim().ifBlank { "Trusted local multi-trade service agency." },
+                agencyCode = code
+            )
+            store.update { current -> current.copy(agencies = listOf(agency) + current.agencies) }
+            _transient.update { it.copy(statusMessage = "Draft agency saved. Add password to register on Builderco.") }
+        }
+    }
+
+    fun createAgencyProject(
+        title: String,
+        clientName: String,
+        clientPhone: String,
+        workerId: String,
+        workerName: String,
+        service: String,
+        location: String,
+        deadline: String
+    ) {
+        if (_transient.value.data.authSession == null) return
+        val agencyId = _transient.value.agencyDashboard.agency?.id.orEmpty()
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            val (ok, msg) = VercelApiClient.createAgencyProject(
+                baseUrlRaw = vercelUrl,
+                accessToken = session.accessToken,
+                agencyId = agencyId.ifBlank { "agency-admin" },
+                title = title,
+                clientName = clientName,
+                clientPhone = clientPhone,
+                workerId = workerId,
+                workerName = workerName,
+                service = service,
+                location = location,
+                deadline = deadline.ifBlank { LocalDate.now().plusDays(7).toString() }
+            )
+            _transient.update { it.copy(statusMessage = msg) }
+            if (ok) performRefreshAgencyDashboard()
+        }
+    }
+
+    fun deleteAgencyProject(projectId: String) {
+        if (_transient.value.data.authSession == null) return
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            val ok = VercelApiClient.deleteAgencyProject(vercelUrl, session.accessToken, projectId)
+            if (ok) {
+                _transient.update { state ->
+                    state.copy(
+                        agencyDashboard = state.agencyDashboard.copy(
+                            projects = state.agencyDashboard.projects.filterNot { it.id == projectId }
+                        ),
+                        statusMessage = "Project deleted"
+                    )
+                }
+            } else {
+                _transient.update { it.copy(statusMessage = "Could not delete project") }
+            }
+        }
+    }
+
+    fun removeWorkerFromAgency(workerId: String, phone: String) {
+        if (_transient.value.data.authSession == null) return
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            val (ok, msg) = VercelApiClient.removeWorkerFromAgency(vercelUrl, session.accessToken, workerId, phone)
+            _transient.update { it.copy(statusMessage = msg) }
+            if (ok) performRefreshAgencyDashboard()
+        }
+    }
+
+    fun updateAgencyCallbackStatus(callbackId: String, status: String) {
+        if (_transient.value.data.authSession == null) return
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            val ok = VercelApiClient.updateAgencyCallbackStatus(vercelUrl, session.accessToken, callbackId, status)
+            if (ok) {
+                _transient.update { state ->
+                    state.copy(
+                        agencyDashboard = state.agencyDashboard.copy(
+                            callbacks = state.agencyDashboard.callbacks.map {
+                                if (it.id == callbackId) it.copy(status = status) else it
+                            }
+                        ),
+                        statusMessage = "Callback marked $status"
+                    )
+                }
+            } else {
+                _transient.update { it.copy(statusMessage = "Could not update callback status") }
+            }
+        }
+    }
+
+    fun registerSupplier(
+        name: String,
+        category: String,
+        area: String,
+        city: String,
+        pincodesRaw: String,
+        contactName: String,
+        phone: String,
+        productName: String,
+        unit: String,
+        price: Int?
+    ) {
+        val pins = pincodesRaw.split(",").map { it.trim() }.filter { MaterialsLogic.isValidPincode(it) }
+        val sup = Supplier(
+            id = "s-${System.currentTimeMillis()}",
+            name = name.trim(),
+            category = category,
+            description = "Direct construction material supplier serving $area, $city.",
+            area = area.trim(),
+            city = city.trim(),
+            deliveryRadiusKm = 20,
+            servicePincodes = pins,
+            contactName = contactName.trim(),
+            phone = phone.filter { it.isDigit() }.take(10),
+            rating = 4.8,
+            products = listOf(
+                SupplierProduct(
+                    id = "sp-${System.currentTimeMillis()}",
+                    name = productName.trim().ifBlank { "$category Standard Unit" },
+                    unit = unit.trim().ifBlank { "unit" },
+                    indicativePrice = price,
+                    priceUpdatedAt = LocalDate.now().toString()
+                )
+            )
+        )
+        viewModelScope.launch {
+            store.update { it.copy(suppliers = listOf(sup) + it.suppliers) }
+            _transient.update { it.copy(statusMessage = "Supplier ${sup.name} added to directory") }
+        }
+    }
+
+    fun addReminder(itemType: String, label: String, intervalMonths: Int, lastServicedDate: String, categorySlug: String) {
+        val rem = HomeReminder(
+            id = "rem-${System.currentTimeMillis()}",
+            itemType = itemType,
+            label = label.trim(),
+            intervalMonths = intervalMonths.coerceIn(1, 36),
+            lastServicedDate = lastServicedDate,
+            categorySlug = categorySlug
+        )
+        viewModelScope.launch {
+            store.update { it.copy(reminders = listOf(rem) + it.reminders) }
+        }
+    }
+
+    fun markReminderDoneToday(reminder: HomeReminder) {
+        val today = LocalDate.now().toString()
+        val hist = ServiceHistoryEntry(
+            id = "hist-${System.currentTimeMillis()}",
+            itemId = reminder.id,
+            itemLabel = reminder.label,
+            completedDate = today,
+            categorySlug = reminder.categorySlug,
+            note = "Serviced & marked done"
+        )
+        viewModelScope.launch {
+            store.update { current ->
+                current.copy(
+                    reminders = current.reminders.map {
+                        if (it.id == reminder.id) it.copy(lastServicedDate = today) else it
+                    },
+                    serviceHistory = (listOf(hist) + current.serviceHistory).take(100)
+                )
+            }
+            _transient.update { it.copy(statusMessage = "${reminder.label} marked done today") }
+        }
+    }
+
+    fun deleteReminder(reminderId: String) {
+        viewModelScope.launch {
+            store.update { current ->
+                current.copy(reminders = current.reminders.filterNot { it.id == reminderId })
+            }
+        }
+    }
+
+    fun addJobSlip(
+        worker: Worker,
+        serviceLabel: String,
+        description: String,
+        agreedRate: Int,
+        rateUnit: RateUnit,
+        advance: Int,
+        jobDate: String
+    ): String? {
+        val validationError = PassbookLogic.validateJobSlip(
+            serviceLabel = serviceLabel,
+            description = description,
+            jobDateStr = jobDate,
+            agreedRate = agreedRate,
+            advance = advance
+        )
+        if (validationError != null) return validationError
+
+        val slip = JobSlip(
+            id = "js-${System.currentTimeMillis()}",
+            workerId = worker.id,
+            workerName = worker.name,
+            workerCategory = worker.category,
+            serviceLabel = serviceLabel.trim(),
+            description = description.trim(),
+            agreedRate = agreedRate,
+            rateUnit = rateUnit,
+            advance = advance,
+            jobDate = jobDate,
+            locality = worker.locality,
+            status = JobStatus.PENDING,
+            claimToken = "SLIP-${(1000..9999).random()}"
+        )
+        viewModelScope.launch {
+            store.update { it.copy(jobSlips = listOf(slip) + it.jobSlips) }
+        }
+        return null
+    }
+
+    fun respondToJobSlip(slipId: String, confirm: Boolean) {
+        viewModelScope.launch {
+            store.update { current ->
+                current.copy(
+                    jobSlips = current.jobSlips.map {
+                        if (it.id == slipId) it.copy(status = if (confirm) JobStatus.CONFIRMED else JobStatus.DECLINED)
+                        else it
+                    }
+                )
+            }
+        }
+    }
+
+    fun addWorkerRate(
+        worker: Worker,
+        serviceLabel: String,
+        rateMin: Int,
+        rateMax: Int,
+        rateUnit: RateUnit
+    ): String? {
+        val err = PassbookLogic.validateWorkerRate(serviceLabel, rateMin, rateMax)
+        if (err != null) return err
+        val rate = WorkerRate(
+            id = "wr-${System.currentTimeMillis()}",
+            workerId = worker.id,
+            category = worker.category,
+            locality = worker.locality,
+            serviceLabel = serviceLabel.trim(),
+            rateMin = rateMin,
+            rateMax = rateMax,
+            rateUnit = rateUnit
+        )
+        viewModelScope.launch {
+            store.update { it.copy(rates = listOf(rate) + it.rates) }
+        }
+        return null
+    }
+
+    fun createCallbackRequest(worker: Worker, clientName: String, clientPhone: String, serviceNeeded: String, preferredTime: String) {
+        val cb = CallbackRequest(
+            id = "cb-${System.currentTimeMillis()}",
+            workerId = worker.id,
+            workerName = worker.name,
+            clientName = clientName.trim(),
+            clientPhone = clientPhone.filter { it.isDigit() }.take(10),
+            serviceNeeded = serviceNeeded.trim(),
+            preferredTime = preferredTime.trim().ifBlank { "Today" },
+            status = "new"
+        )
+        val baseUrl = VercelApiClient.normalizeBaseUrl(
+            _transient.value.data.vercelBaseUrl.ifBlank { BuildConfig.VERCEL_BASE_URL }
+        )
+        viewModelScope.launch {
+            store.update { it.copy(callbacks = listOf(cb) + it.callbacks) }
+            val synced = if (baseUrl.isNotBlank()) VercelApiClient.postCallback(baseUrl, cb) else false
+            _transient.update {
+                it.copy(
+                    statusMessage = if (synced) "Callback synced to Vercel & sent to ${worker.name}"
+                    else "Callback saved locally for ${worker.name}"
+                )
+            }
+        }
+    }
+
+    fun updateCallbackStatus(callbackId: String, status: String) {
+        val existing = _transient.value.data.authSession
+        viewModelScope.launch {
+            if (existing != null && existing.role == UserRole.WORKER) {
+                val session = ensureFreshSession() ?: existing
+                val ok = VercelApiClient.updateWorkerCallbackStatus(vercelUrl, session.accessToken, callbackId, status)
+                if (ok) {
+                    _transient.update { state ->
+                        state.copy(
+                            workerCallbacks = state.workerCallbacks.map {
+                                if (it.id == callbackId) it.copy(status = status) else it
+                            },
+                            statusMessage = "Callback marked $status"
+                        )
+                    }
+                } else {
+                    _transient.update { it.copy(statusMessage = "Could not update callback status") }
+                }
+            } else if (existing != null && existing.role == UserRole.AGENCY) {
+                updateAgencyCallbackStatus(callbackId, status)
+            } else {
+                store.update { current ->
+                    current.copy(
+                        callbacks = current.callbacks.map {
+                            if (it.id == callbackId) it.copy(status = status) else it
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    fun sendConciergeChat(prompt: String) {
+        val clean = prompt.trim()
+        if (clean.isBlank()) return
+        val userMsg = ChatMessage("u-${System.currentTimeMillis()}", "user", clean)
+        _transient.update {
+            it.copy(
+                chatMessages = it.chatMessages + userMsg,
+                chatLoading = true
+            )
+        }
+        val baseUrl = VercelApiClient.normalizeBaseUrl(
+            _transient.value.data.vercelBaseUrl.ifBlank { BuildConfig.VERCEL_BASE_URL }
+        )
+        viewModelScope.launch {
+            val reply = aiRepository.sendConciergeMessage(
+                prompt = clean,
+                location = _transient.value.data.selectedLocation,
+                workers = _transient.value.data.workers,
+                vercelBaseUrl = baseUrl
+            )
+            _transient.update {
+                it.copy(
+                    chatMessages = it.chatMessages + reply,
+                    chatLoading = false
+                )
+            }
+        }
+    }
+
+    fun resetConciergeChat() {
+        _transient.update {
+            it.copy(
+                chatMessages = listOf(
+                    ChatMessage(
+                        id = "welcome-reset",
+                        sender = "assistant",
+                        text = "Chat cleared. Tell me what trade or repair help you need in ${it.data.selectedLocation}.",
+                        matchedWorkerIds = emptyList(),
+                        isFallbackNotice = true
+                    )
+                )
+            )
+        }
+    }
+
+    fun extractVoiceProfile(transcriptOrLang: String, audioRecorded: Boolean) {
+        _transient.update { it.copy(voiceProcessing = true) }
+        viewModelScope.launch {
+            val extracted = aiRepository.extractVoiceProfile(transcriptOrLang, audioRecorded)
+            _transient.update { it.copy(extractedVoiceProfile = extracted, voiceProcessing = false) }
+        }
+    }
+
+    fun screenPortfolioPhoto(title: String, category: String, workerName: String, uri: Uri?) {
+        _transient.update { it.copy(portfolioProcessing = true) }
+        viewModelScope.launch {
+            val item = aiRepository.screenPortfolioPhoto(title, category, workerName, uri)
+            _transient.update {
+                it.copy(
+                    portfolioQueue = listOf(item) + it.portfolioQueue,
+                    portfolioProcessing = false
+                )
+            }
+        }
+    }
+
+    fun overridePortfolioVerdict(itemId: String, newVerdict: String) {
+        _transient.update { state ->
+            state.copy(
+                portfolioQueue = state.portfolioQueue.map { item ->
+                    if (item.id == itemId) item.copy(verdict = newVerdict, adminOverridden = true) else item
+                }
+            )
+        }
+    }
+
+    override fun onCleared() {
+        supabaseRepository.stopRealtimeSync()
+        super.onCleared()
+    }
+}

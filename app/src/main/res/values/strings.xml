@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Local Worker Discovery</string>
+    <string name="brand_name">Builderco</string>
+    <string name="hero_title_line1">The right people.</string>
+    <string name="hero_title_line2">The right help.</string>
+    <string name="hero_subtitle">Find trusted professionals for every job, right around you.</string>
+    <string name="search_placeholder">Search for services…</string>
+    <string name="explore_services">Explore services</string>
+    <string name="view_all">View all</string>
+    <string name="professionals_near_you">Professionals near you</string>
+    <string name="see_all">See all</string>
+    <string name="trusted_verified_banner">Trusted &amp; Verified Professionals</string>
+    <string name="ai_firebase_notice">Live Gemini AI requires Firebase AI Logic (declined during setup). Showing local smart responses.</string>
+</resources>

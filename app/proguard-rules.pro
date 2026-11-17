@@ -1,0 +1,1 @@
+-keep class com.balaadithya123.app1.data.** { *; }
