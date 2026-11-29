@@ -28,12 +28,15 @@ import com.balaadithya123.app1.ui.theme.*
 @Composable
 fun MaterialsScreen(
     data: PersistedAppData,
+    initialCategory: String = "All",
     onBack: () -> Unit,
     onAddSupplier: (String, String, String, String, String, String, String, String, String, Int?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var category by remember { mutableStateOf("All") }
+    var category by remember(initialCategory) {
+        mutableStateOf(if (initialCategory in MaterialsLogic.categories) initialCategory else "All")
+    }
     var place by remember { mutableStateOf("") }
     var pincode by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -70,74 +73,116 @@ fun MaterialsScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = place,
-                        onValueChange = { place = it },
-                        label = { Text("Area / City") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f).testTag("materials_place_input"),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    OutlinedTextField(
-                        value = pincode,
-                        onValueChange = { pincode = it.filter { ch -> ch.isDigit() }.take(6) },
-                        label = { Text("6-digit Pincode") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f).testTag("materials_pincode_input"),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                }
-            }
+            val isTablet = maxWidth >= 680.dp
+            val maxContentWidth = 960.dp
 
-            item {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    MaterialsLogic.categories.forEach { cat ->
-                        FilterChip(
-                            selected = category == cat,
-                            onClick = { category = cat },
-                            label = { Text(cat) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = BrandOrange, selectedLabelColor = Color.White)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = if (isTablet) 24.dp else 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                item {
+                    Row(
+                        modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = place,
+                            onValueChange = { place = it },
+                            label = { Text("Area / City") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f).testTag("materials_place_input"),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        OutlinedTextField(
+                            value = pincode,
+                            onValueChange = { pincode = it.filter { ch -> ch.isDigit() }.take(6) },
+                            label = { Text("6-digit Pincode") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f).testTag("materials_pincode_input"),
+                            shape = RoundedCornerShape(14.dp)
                         )
                     }
                 }
-            }
 
-            if (filtered.isEmpty()) {
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = maxContentWidth)
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("No suppliers deliver to those filters yet", fontWeight = FontWeight.Bold)
-                            Text("Clear the pincode or pick 'All' categories to view regional suppliers.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        MaterialsLogic.categories.forEach { cat ->
+                            FilterChip(
+                                selected = category == cat,
+                                onClick = { category = cat },
+                                label = { Text(cat) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = BrandOrange, selectedLabelColor = Color.White)
+                            )
                         }
                     }
                 }
-            } else {
-                items(filtered, key = { it.id }) { supplier ->
-                    SupplierCardItem(
-                        supplier = supplier,
-                        quantities = quantities,
-                        pincode = pincode,
-                        onCall = { IntentActions.dialWorker(context, supplier.phone) },
-                        onSendQuote = { selectedPairs ->
-                            val msg = MaterialsLogic.buildQuoteMessage(supplier, selectedPairs, pincode)
-                            IntentActions.openWhatsApp(context, supplier.phone, msg)
+
+                if (filtered.isEmpty()) {
+                    item {
+                        Surface(
+                            modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
+                            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("No suppliers deliver to those filters yet", fontWeight = FontWeight.Bold)
+                                Text("Clear the pincode or pick 'All' categories to view regional suppliers.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                    )
+                    }
+                } else if (isTablet) {
+                    val supplierPairs = filtered.chunked(2)
+                    items(supplierPairs, key = { pair -> pair.joinToString("_") { it.id } }) { pair ->
+                        Row(
+                            modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            pair.forEach { supplier ->
+                                SupplierCardItem(
+                                    supplier = supplier,
+                                    quantities = quantities,
+                                    pincode = pincode,
+                                    onCall = { IntentActions.dialWorker(context, supplier.phone) },
+                                    onSendQuote = { selectedPairs ->
+                                        val msg = MaterialsLogic.buildQuoteMessage(supplier, selectedPairs, pincode)
+                                        IntentActions.openWhatsApp(context, supplier.phone, msg)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                } else {
+                    items(filtered, key = { it.id }) { supplier ->
+                        SupplierCardItem(
+                            supplier = supplier,
+                            quantities = quantities,
+                            pincode = pincode,
+                            onCall = { IntentActions.dialWorker(context, supplier.phone) },
+                            onSendQuote = { selectedPairs ->
+                                val msg = MaterialsLogic.buildQuoteMessage(supplier, selectedPairs, pincode)
+                                IntentActions.openWhatsApp(context, supplier.phone, msg)
+                            },
+                            modifier = Modifier.widthIn(max = maxContentWidth)
+                        )
+                    }
                 }
             }
         }
@@ -204,10 +249,11 @@ private fun SupplierCardItem(
     quantities: MutableMap<String, Int>,
     pincode: String,
     onCall: () -> Unit,
-    onSendQuote: (List<Pair<SupplierProduct, Int>>) -> Unit
+    onSendQuote: (List<Pair<SupplierProduct, Int>>) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 3.dp,

@@ -72,13 +72,20 @@ fun AgencyDashboardScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentAlignment = Alignment.TopCenter
         ) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 880.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             if (state.agencyDashLoading) {
                 item {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = BrandOrange)
@@ -236,6 +243,7 @@ fun AgencyDashboardScreen(
                     onActionClick = onOpenLeads
                 )
             }
+        }
         }
     }
 }

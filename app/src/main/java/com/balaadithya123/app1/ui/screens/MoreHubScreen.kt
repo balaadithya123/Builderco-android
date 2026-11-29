@@ -46,13 +46,20 @@ fun MoreHubScreen(
     val globalActions = LocalGlobalAssistantActions.current
     val activeLang = AppLanguage.fromCode(data.appLanguageCode)
 
-    LazyColumn(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentAlignment = Alignment.TopCenter
     ) {
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 880.dp)
+                .fillMaxWidth()
+                .fillMaxHeight(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         item {
             Text(s.accountPortalsTitle, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 24.sp)
             Text(
@@ -296,16 +303,7 @@ fun MoreHubScreen(
         }
 
         item {
-            Text("Directory & Marketplace", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
-        }
-        item {
-            HubNavigationCard(
-                title = "Materials & Wholesale Suppliers",
-                subtitle = "Sand, cement, bricks & steel with pincode check & WhatsApp quotes",
-                icon = Icons.Rounded.LocalShipping,
-                testTag = "hub_materials",
-                onClick = { onNavigate(AppRoute.Materials) }
-            )
+            Text("Market Tools", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
         }
         item {
             HubNavigationCard(
@@ -339,6 +337,7 @@ fun MoreHubScreen(
                     onClick = { onNavigate(AppRoute.RegisterRole) }
                 )
             }
+        }
         }
     }
 }

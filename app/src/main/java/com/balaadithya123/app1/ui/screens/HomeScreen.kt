@@ -7,9 +7,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -34,9 +36,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.balaadithya123.app1.data.PersistedAppData
-import com.balaadithya123.app1.data.SeedDirectory
-import com.balaadithya123.app1.data.Worker
+import com.balaadithya123.app1.data.*
 import com.balaadithya123.app1.ui.components.*
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
@@ -52,6 +52,7 @@ fun HomeScreen(
     onOpenProfileHub: () -> Unit,
     onOpenTrustedPortal: () -> Unit,
     onOpenMoreServices: () -> Unit,
+    onOpenMaterials: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -59,6 +60,7 @@ fun HomeScreen(
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
     var searchInput by remember { mutableStateOf("") }
+    var selectedMaterialCategory by remember { mutableStateOf("All") }
     var showLocationSheet by remember { mutableStateOf(false) }
     var customLocation by remember { mutableStateOf(data.selectedLocation) }
     var gpsStatus by remember { mutableStateOf<String?>(null) }
@@ -94,40 +96,65 @@ fun HomeScreen(
         }
     }
 
-    val featuredPros = remember(data.workers, data.selectedLocation) {
-        val locToken = data.selectedLocation.split(",").first().trim().lowercase()
-        val sorted = data.workers.sortedWith(
-            compareByDescending<Worker> { it.locality.lowercase().contains(locToken) }
-                .thenByDescending { it.verified }
-                .thenByDescending { it.availableToday }
-                .thenByDescending { it.rating }
-        )
-        sorted.take(3)
-    }
-
-    LazyColumn(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(heroGradient),
-        contentPadding = PaddingValues(bottom = 24.dp)
+            .background(heroGradient)
     ) {
-        item(key = "home_hero", contentType = "hero") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-            ) {
-                HeroArchitecturalBackdrop(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .padding(top = 48.dp)
-                )
+        val isTablet = maxWidth >= 680.dp
+        val maxContentWidth = 960.dp
 
-                Column(
+        val featuredPros = remember(data.workers, data.selectedLocation, isTablet) {
+            val locToken = data.selectedLocation.split(",").first().trim().lowercase()
+            val sorted = data.workers.sortedWith(
+                compareByDescending<Worker> { it.locality.lowercase().contains(locToken) }
+                    .thenByDescending { it.verified }
+                    .thenByDescending { it.availableToday }
+                    .thenByDescending { it.rating }
+            )
+            sorted.take(if (isTablet) 4 else 3)
+        }
+
+        val homeSuppliers = remember(data.suppliers, data.selectedLocation, selectedMaterialCategory, isTablet) {
+            val locToken = data.selectedLocation.split(",").first().trim().lowercase()
+            val filtered = MaterialsLogic.filterSuppliers(
+                suppliers = data.suppliers,
+                category = selectedMaterialCategory,
+                place = "",
+                pincode = ""
+            )
+            val sorted = filtered.sortedWith(
+                compareByDescending<Supplier> {
+                    "${it.area} ${it.city}".lowercase().contains(locToken)
+                }.thenByDescending { it.rating }
+            )
+            sorted.take(if (isTablet) 4 else 3)
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            item(key = "home_hero", contentType = "hero") {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
+                        .statusBarsPadding(),
+                    contentAlignment = Alignment.TopCenter
                 ) {
+                    HeroArchitecturalBackdrop(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .padding(top = 48.dp)
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = maxContentWidth)
+                            .fillMaxWidth()
+                            .padding(horizontal = if (isTablet) 28.dp else 20.dp)
+                    ) {
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Row(
@@ -230,30 +257,64 @@ fun HomeScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(26.dp))
+                    Spacer(modifier = Modifier.height(if (isTablet) 20.dp else 26.dp))
 
-                    Text(
-                        text = s.heroLine1,
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = s.heroLine2,
-                        style = MaterialTheme.typography.displayLarge,
-                        color = BrandOrange
-                    )
+                    if (isTablet) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(24.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1.1f)) {
+                                Text(
+                                    text = s.heroLine1,
+                                    style = MaterialTheme.typography.displayLarge,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = s.heroLine2,
+                                    style = MaterialTheme.typography.displayLarge,
+                                    color = BrandOrange
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = s.heroSubtitle,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontSize = 15.sp,
+                                    lineHeight = 21.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Box(modifier = Modifier.weight(0.9f)) {
+                                VoiceCallLauncherBanner(
+                                    onStartVoiceCall = globalActions.onOpenVoiceAssistant
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = s.heroLine1,
+                            style = MaterialTheme.typography.displayLarge,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = s.heroLine2,
+                            style = MaterialTheme.typography.displayLarge,
+                            color = BrandOrange
+                        )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    Text(
-                        text = s.heroSubtitle,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontSize = 15.sp,
-                        lineHeight = 21.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        Text(
+                            text = s.heroSubtitle,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontSize = 15.sp,
+                            lineHeight = 21.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     Surface(
                         modifier = Modifier
@@ -338,11 +399,12 @@ fun HomeScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    VoiceCallLauncherBanner(
-                        onStartVoiceCall = globalActions.onOpenVoiceAssistant
-                    )
+                    if (!isTablet) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        VoiceCallLauncherBanner(
+                            onStartVoiceCall = globalActions.onOpenVoiceAssistant
+                        )
+                    }
                 }
             }
         }
@@ -350,8 +412,9 @@ fun HomeScreen(
         item(key = "home_categories", contentType = "categories") {
             Column(
                 modifier = Modifier
+                    .widthIn(max = maxContentWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 22.dp)
+                    .padding(horizontal = if (isTablet) 28.dp else 20.dp, vertical = 22.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -389,37 +452,56 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                val row1 = remember { listOf("Electrician", "Plumber", "Cleaning") }
-                val row2 = remember { listOf("Painting", "Carpenter", "More") }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    row1.forEach { title ->
-                        ServiceCategoryTile(
-                            title = title,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSearchSubmit("", title) }
-                        )
-                    }
+                val allCategories = remember {
+                    listOf("Electrician", "Plumber", "Cleaning", "Painting", "Carpenter", "More")
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                if (isTablet) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        allCategories.forEach { title ->
+                            ServiceCategoryTile(
+                                title = title,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    if (title == "More") onOpenMoreServices()
+                                    else onSearchSubmit("", title)
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        allCategories.take(3).forEach { title ->
+                            ServiceCategoryTile(
+                                title = title,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSearchSubmit("", title) }
+                            )
+                        }
+                    }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    row2.forEach { title ->
-                        ServiceCategoryTile(
-                            title = title,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (title == "More") onOpenMoreServices()
-                                else onSearchSubmit("", title)
-                            }
-                        )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        allCategories.drop(3).forEach { title ->
+                            ServiceCategoryTile(
+                                title = title,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    if (title == "More") onOpenMoreServices()
+                                    else onSearchSubmit("", title)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -428,8 +510,9 @@ fun HomeScreen(
         item(key = "home_pros_header", contentType = "section_header") {
             Row(
                 modifier = Modifier
+                    .widthIn(max = maxContentWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = if (isTablet) 28.dp else 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -464,22 +547,178 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
-            FeaturedProfessionalCard(
-                worker = worker,
-                onClick = { onOpenWorkerProfile(worker.id) },
-                onCallClick = { IntentActions.dialWorker(context, worker.phone) },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-            )
+        if (isTablet) {
+            val proPairs = featuredPros.chunked(2)
+            items(proPairs, key = { pair -> pair.joinToString("_") { it.id } }, contentType = { "worker_grid_row" }) { pair ->
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = maxContentWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = 28.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    pair.forEach { worker ->
+                        FeaturedProfessionalCard(
+                            worker = worker,
+                            onClick = { onOpenWorkerProfile(worker.id) },
+                            onCallClick = { IntentActions.dialWorker(context, worker.phone) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        } else {
+            items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
+                FeaturedProfessionalCard(
+                    worker = worker,
+                    onClick = { onOpenWorkerProfile(worker.id) },
+                    onCallClick = { IntentActions.dialWorker(context, worker.phone) },
+                    modifier = Modifier
+                        .widthIn(max = maxContentWidth)
+                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                )
+            }
+        }
+
+        item(key = "home_materials_header", contentType = "section_header") {
+            Spacer(modifier = Modifier.height(16.dp))
+            Column(
+                modifier = Modifier
+                    .widthIn(max = maxContentWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isTablet) 28.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = s.materialsSectionTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontSize = 19.sp
+                        )
+                        Text(
+                            text = s.materialsSectionSubtitle,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onOpenMaterials(selectedMaterialCategory) }
+                            .padding(horizontal = 4.dp, vertical = 4.dp)
+                            .testTag("home_materials_see_all"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = s.seeAll,
+                            color = BrandOrange,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = s.seeAll,
+                            tint = BrandOrange,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("All", "Sand", "Cement", "Bricks & Blocks", "Steel").forEach { cat ->
+                        val selected = selectedMaterialCategory == cat
+                        FilterChip(
+                            selected = selected,
+                            onClick = { selectedMaterialCategory = cat },
+                            label = {
+                                Text(
+                                    text = cat,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 12.sp
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = BrandOrange,
+                                selectedLabelColor = Color.White
+                            ),
+                            modifier = Modifier.testTag("home_material_chip_${cat.lowercase().replace(" ", "_")}")
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        if (isTablet) {
+            val supplierPairs = homeSuppliers.chunked(2)
+            items(supplierPairs, key = { pair -> "sup_" + pair.joinToString("_") { it.id } }, contentType = { "supplier_grid_row" }) { pair ->
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = maxContentWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = 28.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    pair.forEach { supplier ->
+                        HomeMaterialSupplierCard(
+                            supplier = supplier,
+                            onOpenDetails = { onOpenMaterials(supplier.category) },
+                            onCallClick = { IntentActions.dialWorker(context, supplier.phone) },
+                            onWhatsAppQuote = {
+                                val firstItem = supplier.products.take(1).map { it to 1 }
+                                val msg = MaterialsLogic.buildQuoteMessage(supplier, firstItem, "")
+                                IntentActions.openWhatsApp(context, supplier.phone, msg)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        } else {
+            items(homeSuppliers, key = { "sup_${it.id}" }, contentType = { "supplier_card" }) { supplier ->
+                HomeMaterialSupplierCard(
+                    supplier = supplier,
+                    onOpenDetails = { onOpenMaterials(supplier.category) },
+                    onCallClick = { IntentActions.dialWorker(context, supplier.phone) },
+                    onWhatsAppQuote = {
+                        val firstItem = supplier.products.take(1).map { it to 1 }
+                        val msg = MaterialsLogic.buildQuoteMessage(supplier, firstItem, "")
+                        IntentActions.openWhatsApp(context, supplier.phone, msg)
+                    },
+                    modifier = Modifier
+                        .widthIn(max = maxContentWidth)
+                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                )
+            }
         }
 
         item(key = "home_trusted_banner", contentType = "banner") {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             TrustedVerifiedBanner(
                 onClick = onOpenTrustedPortal,
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier
+                    .widthIn(max = maxContentWidth)
+                    .padding(horizontal = if (isTablet) 28.dp else 20.dp)
             )
         }
+    }
     }
 
     if (showLocationSheet) {
@@ -699,3 +938,172 @@ fun FeaturedProfessionalCard(
         }
     }
 }
+
+@Composable
+private fun HomeMaterialSupplierCard(
+    supplier: Supplier,
+    onOpenDetails: () -> Unit,
+    onCallClick: () -> Unit,
+    onWhatsAppQuote: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onOpenDetails)
+            .testTag("home_supplier_card_${supplier.id}"),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        modifier = Modifier.size(44.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = BrandOrangeSoft
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalShipping,
+                                contentDescription = supplier.category,
+                                tint = BrandOrange,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = supplier.name,
+                            fontFamily = PlusJakartaFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${supplier.area}, ${supplier.city} • ${supplier.deliveryRadiusKm} km delivery",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = BrandOrangeSoft
+                    ) {
+                        Text(
+                            text = supplier.category,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandOrange,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = StarAmber,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Text(
+                            text = "${supplier.rating}",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                supplier.products.take(2).forEach { prod ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = prod.name,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = prod.indicativePrice?.let { "${PassbookLogic.formatRupees(it)} / ${prod.unit}" } ?: "Quote",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandOrange
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onCallClick,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(0.42f)
+                        .height(48.dp)
+                        .testTag("home_supplier_call_${supplier.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Phone,
+                        contentDescription = "Call ${supplier.name}",
+                        tint = BrandOrange,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Call", fontWeight = FontWeight.SemiBold)
+                }
+                Button(
+                    onClick = onWhatsAppQuote,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen),
+                    modifier = Modifier
+                        .weight(0.58f)
+                        .height(48.dp)
+                        .testTag("home_supplier_quote_${supplier.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Chat,
+                        contentDescription = "WhatsApp Quote ${supplier.name}",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("WhatsApp Quote", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+

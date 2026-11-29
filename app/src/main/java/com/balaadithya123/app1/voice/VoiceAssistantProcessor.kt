@@ -440,7 +440,7 @@ object VoiceAssistantProcessor {
         containsAny(lower, "booking", "reminder", "புக்கிங்", "बुकिंग", "బుకింగ్", "ബുക്കിംഗ്", "ಬುಕಿಂಗ್") && role == UserRole.CUSTOMER ->
             AppRoute.Bookings to "Bookings"
         containsAny(lower, "material", "supplier", "cement", "sand", "மெட்டீரியல்", "சிமெண்ட்", "मटेरियल", "सीमेंट", "మెటీరియల్", "సిమెంట్", "മെറ്റീരിയൽ", "സിമന്റ്", "ಮೆಟೀರಿಯಲ್", "ಸಿಮೆಂಟ್") ->
-            AppRoute.Materials to "Materials"
+            AppRoute.Materials() to "Materials"
         containsAny(lower, "saved", "circle", "சேவ்", "सेव्ड", "సేవ్డ్", "സേവ്ഡ്", "ಸೇವ್ಡ್") && role == UserRole.CUSTOMER ->
             AppRoute.SavedWorkers to "Saved Circle"
         containsAny(lower, "project", "ப்ராஜெக்ட்", "प्रोजेक्ट", "ప్రాజెక్ట్", "പ്രോജക്ട്", "ಪ್ರಾಜೆಕ್ಟ್") && role == UserRole.AGENCY ->

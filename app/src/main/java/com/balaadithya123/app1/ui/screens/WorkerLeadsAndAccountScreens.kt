@@ -389,7 +389,7 @@ fun WorkerAccountScreen(
                     subtitle = "Wholesale cement, sand & electrical supply quotes",
                     icon = Icons.Rounded.LocalShipping,
                     testTag = "worker_tool_materials",
-                    onClick = { onNavigate(AppRoute.Materials) }
+                    onClick = { onNavigate(AppRoute.Materials()) }
                 )
             }
 

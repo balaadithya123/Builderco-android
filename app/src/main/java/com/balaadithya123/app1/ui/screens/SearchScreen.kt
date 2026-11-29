@@ -125,16 +125,23 @@ fun SearchScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(innerPadding)
         ) {
-            // Search Box
-            item(key = "search_box", contentType = "search_box") {
-                OutlinedTextField(
+            val isTablet = maxWidth >= 680.dp
+            val maxContentWidth = 960.dp
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = if (isTablet) 24.dp else 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Search Box
+                item(key = "search_box", contentType = "search_box") {
+                    OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     placeholder = { Text("Search name, skill, or area (e.g. MCB, leak)") },
@@ -155,6 +162,7 @@ fun SearchScreen(
                         unfocusedBorderColor = MaterialTheme.colorScheme.outline
                     ),
                     modifier = Modifier
+                        .widthIn(max = maxContentWidth)
                         .fillMaxWidth()
                         .testTag("search_query_input")
                 )
@@ -164,6 +172,7 @@ fun SearchScreen(
             item(key = "category_chips", contentType = "category_chips") {
                 Row(
                     modifier = Modifier
+                        .widthIn(max = maxContentWidth)
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -186,7 +195,10 @@ fun SearchScreen(
 
             // Availability / Verified / Rating Toggles + Workers vs Agencies Switch
             item(key = "filter_bar", contentType = "filter_bar") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -240,15 +252,44 @@ fun SearchScreen(
             if (activeTab == 0) {
                 if (rankedWorkers.isEmpty()) {
                     item {
-                        EmptySearchNotice(
-                            onClearFilters = {
-                                query = ""
-                                selectedCategory = "All"
-                                availableOnly = false
-                                verifiedOnly = false
-                                minRating45 = false
+                        Box(modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth()) {
+                            EmptySearchNotice(
+                                onClearFilters = {
+                                    query = ""
+                                    selectedCategory = "All"
+                                    availableOnly = false
+                                    verifiedOnly = false
+                                    minRating45 = false
+                                }
+                            )
+                        }
+                    }
+                } else if (isTablet) {
+                    val workerPairs = rankedWorkers.chunked(2)
+                    items(workerPairs, key = { pair -> pair.joinToString("_") { it.worker.id } }, contentType = { "worker_grid_row" }) { pair ->
+                        Row(
+                            modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            pair.forEach { ranked ->
+                                RankedWorkerResultCard(
+                                    ranked = ranked,
+                                    onOpenProfile = { onOpenWorkerProfile(ranked.worker.id) },
+                                    onCall = { IntentActions.dialWorker(context, ranked.worker.phone) },
+                                    onWhatsApp = {
+                                        IntentActions.openWhatsApp(
+                                            context,
+                                            ranked.worker.phone,
+                                            "Hi ${ranked.worker.name}, I found you on Builderco for ${ranked.worker.category} work in ${data.selectedLocation}. Are you available?"
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                        )
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 } else {
                     items(rankedWorkers, key = { it.worker.id }, contentType = { "worker_card" }) { ranked ->
@@ -262,7 +303,8 @@ fun SearchScreen(
                                     ranked.worker.phone,
                                     "Hi ${ranked.worker.name}, I found you on Builderco for ${ranked.worker.category} work in ${data.selectedLocation}. Are you available?"
                                 )
-                            }
+                            },
+                            modifier = Modifier.widthIn(max = maxContentWidth)
                         )
                     }
                 }
@@ -271,6 +313,7 @@ fun SearchScreen(
                     item {
                         Surface(
                             modifier = Modifier
+                                .widthIn(max = maxContentWidth)
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
                                 .clickable { showExcluded = !showExcluded }
@@ -329,7 +372,7 @@ fun SearchScreen(
                 if (filteredAgencies.isEmpty()) {
                     item {
                         Surface(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.surface
                         ) {
@@ -338,6 +381,32 @@ fun SearchScreen(
                                 modifier = Modifier.padding(20.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    }
+                } else if (isTablet) {
+                    val agencyPairs = filteredAgencies.chunked(2)
+                    items(agencyPairs, key = { pair -> pair.joinToString("_") { it.id } }, contentType = { "agency_grid_row" }) { pair ->
+                        Row(
+                            modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            pair.forEach { agency ->
+                                AgencySearchCard(
+                                    agency = agency,
+                                    onCall = { IntentActions.dialWorker(context, agency.phone) },
+                                    onWhatsApp = {
+                                        IntentActions.openWhatsApp(
+                                            context,
+                                            agency.phone,
+                                            "Hi ${agency.contactPersonName}, contacting ${agency.name} via Builderco regarding ${selectedCategory.takeIf { it != "All" } ?: "project"} work."
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 } else {
@@ -351,11 +420,13 @@ fun SearchScreen(
                                     agency.phone,
                                     "Hi ${agency.contactPersonName}, contacting ${agency.name} via Builderco regarding ${selectedCategory.takeIf { it != "All" } ?: "project"} work."
                                 )
-                            }
+                            },
+                            modifier = Modifier.widthIn(max = maxContentWidth)
                         )
                     }
                 }
             }
+        }
         }
     }
 }
@@ -365,11 +436,12 @@ private fun RankedWorkerResultCard(
     ranked: RankedWorker,
     onOpenProfile: () -> Unit,
     onCall: () -> Unit,
-    onWhatsApp: () -> Unit
+    onWhatsApp: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val w = ranked.worker
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onOpenProfile)
@@ -498,10 +570,11 @@ private fun RankedWorkerResultCard(
 private fun AgencySearchCard(
     agency: Agency,
     onCall: () -> Unit,
-    onWhatsApp: () -> Unit
+    onWhatsApp: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 3.dp,

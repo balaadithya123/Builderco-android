@@ -35,6 +35,8 @@ data class AppStrings(
     val exploreServices: String = "Explore services",
     val viewAll: String = "View all",
     val prosNearYou: String = "Professionals near you",
+    val materialsSectionTitle: String = "Materials & Supply Agencies",
+    val materialsSectionSubtitle: String = "Sand, cement, bricks & steel • Direct depot rates",
     val seeAll: String = "See all",
     val availableNow: String = "Available Now",
     val checkSchedule: String = "Check Schedule",

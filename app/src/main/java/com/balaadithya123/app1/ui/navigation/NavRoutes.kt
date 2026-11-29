@@ -26,7 +26,7 @@ sealed interface AppRoute {
     data object SavedWorkers : AppRoute
 
     @Serializable
-    data object Materials : AppRoute
+    data class Materials(val initialCategory: String = "All") : AppRoute
 
     @Serializable
     data object RateGuide : AppRoute

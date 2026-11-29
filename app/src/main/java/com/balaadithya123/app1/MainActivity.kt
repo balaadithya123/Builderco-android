@@ -6,11 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.ChatBubble
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -54,6 +49,7 @@ import com.balaadithya123.app1.ui.navigation.WorkerAppShell
 import com.balaadithya123.app1.ui.screens.*
 import com.balaadithya123.app1.ui.theme.BrandOrange
 import com.balaadithya123.app1.ui.theme.LocalWorkerTheme
+import com.balaadithya123.app1.ui.theme.*
 import com.balaadithya123.app1.voice.VoiceActionCallbacks
 
 class MainActivity : ComponentActivity() {
@@ -168,41 +164,56 @@ private fun BuildercoAppRoot(
 
     // Role-based navigation driven directly by the DataStore user_role_preference ('Customer', 'Worker', 'Agency')
     val activeShellRole = state.activeRolePreference
+    var dismissedAuthPopup by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.data.authSession) {
+        if (state.data.authSession != null) {
+            dismissedAuthPopup = false
+        }
+    }
 
     CompositionLocalProvider(LocalGlobalAssistantActions provides globalActions) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isExpanded = maxWidth >= 840.dp
+        key(activeShellRole) {
+            when (activeShellRole) {
+                UserRole.WORKER -> WorkerAppShell(
+                    state = state,
+                    vm = vm,
+                    snackbarHostState = snackbarHostState,
+                    pendingVoiceNav = pendingVoiceNav,
+                    onConsumeVoiceNav = { pendingVoiceNav = null }
+                )
 
-            key(activeShellRole) {
-                when (activeShellRole) {
-                    UserRole.WORKER -> WorkerAppShell(
-                        state = state,
-                        vm = vm,
-                        snackbarHostState = snackbarHostState,
-                        isExpanded = isExpanded,
-                        pendingVoiceNav = pendingVoiceNav,
-                        onConsumeVoiceNav = { pendingVoiceNav = null }
-                    )
+                UserRole.AGENCY -> AgencyAppShell(
+                    state = state,
+                    vm = vm,
+                    snackbarHostState = snackbarHostState,
+                    pendingVoiceNav = pendingVoiceNav,
+                    onConsumeVoiceNav = { pendingVoiceNav = null }
+                )
 
-                    UserRole.AGENCY -> AgencyAppShell(
-                        state = state,
-                        vm = vm,
-                        snackbarHostState = snackbarHostState,
-                        isExpanded = isExpanded,
-                        pendingVoiceNav = pendingVoiceNav,
-                        onConsumeVoiceNav = { pendingVoiceNav = null }
-                    )
-
-                    UserRole.CUSTOMER -> CustomerAppShell(
-                        state = state,
-                        vm = vm,
-                        snackbarHostState = snackbarHostState,
-                        isExpanded = isExpanded,
-                        pendingVoiceNav = pendingVoiceNav,
-                        onConsumeVoiceNav = { pendingVoiceNav = null }
-                    )
-                }
+                UserRole.CUSTOMER -> CustomerAppShell(
+                    state = state,
+                    vm = vm,
+                    snackbarHostState = snackbarHostState,
+                    pendingVoiceNav = pendingVoiceNav,
+                    onConsumeVoiceNav = { pendingVoiceNav = null }
+                )
             }
+        }
+
+        if (state.data.authSession == null && !dismissedAuthPopup) {
+            AuthPopupDialog(
+                state = state,
+                currentLanguage = currentLanguage,
+                onOpenLanguagePicker = { showLanguageDialog = true },
+                onClearError = vm::clearAuthError,
+                onSignIn = vm::signIn,
+                onSignUpCustomer = vm::signUpCustomer,
+                onRegisterWorker = vm::registerWorker,
+                onRegisterAgency = vm::registerAgency,
+                onRegisterSupplier = vm::registerSupplier,
+                onDismiss = { dismissedAuthPopup = true }
+            )
         }
 
         if (showLanguageDialog) {
@@ -229,7 +240,6 @@ private fun CustomerAppShell(
     state: AppUiState,
     vm: AppViewModel,
     snackbarHostState: SnackbarHostState,
-    isExpanded: Boolean,
     pendingVoiceNav: VoiceNavRequest?,
     onConsumeVoiceNav: () -> Unit
 ) {
@@ -281,7 +291,7 @@ private fun CustomerAppShell(
         snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (!isExpanded && currentTopRoute != null) {
+            if (currentTopRoute != null) {
                 MobileBottomNavBar(
                     currentRoute = currentTopRoute,
                     dueReminderCount = dueReminderCount,
@@ -290,47 +300,11 @@ private fun CustomerAppShell(
             }
         }
     ) { innerPadding ->
-        Row(modifier = Modifier.fillMaxSize()) {
-            if (isExpanded && currentTopRoute != null) {
-                NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    NavigationRailItem(
-                        selected = currentTopRoute == AppRoute.Home,
-                        onClick = { navigateTopLevel(AppRoute.Home) },
-                        icon = { Icon(Icons.Rounded.Home, contentDescription = s.navHome) },
-                        label = { Text(s.navHome) },
-                        colors = NavigationRailItemDefaults.colors(selectedIconColor = BrandOrange, selectedTextColor = BrandOrange)
-                    )
-                    NavigationRailItem(
-                        selected = currentTopRoute == AppRoute.Bookings,
-                        onClick = { navigateTopLevel(AppRoute.Bookings) },
-                        icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = s.navBookings) },
-                        label = { Text(s.navBookings) },
-                        colors = NavigationRailItemDefaults.colors(selectedIconColor = BrandOrange, selectedTextColor = BrandOrange)
-                    )
-                    NavigationRailItem(
-                        selected = currentTopRoute == AppRoute.Messages,
-                        onClick = { navigateTopLevel(AppRoute.Messages) },
-                        icon = { Icon(Icons.Rounded.ChatBubble, contentDescription = s.navMessages) },
-                        label = { Text(s.navMessages) },
-                        colors = NavigationRailItemDefaults.colors(selectedIconColor = BrandOrange, selectedTextColor = BrandOrange)
-                    )
-                    NavigationRailItem(
-                        selected = currentTopRoute == AppRoute.MoreHub,
-                        onClick = { navigateTopLevel(AppRoute.MoreHub) },
-                        icon = { Icon(Icons.Rounded.MoreHoriz, contentDescription = s.navMore) },
-                        label = { Text(s.navMore) },
-                        colors = NavigationRailItemDefaults.colors(selectedIconColor = BrandOrange, selectedTextColor = BrandOrange)
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(bottom = if (!isExpanded && currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
-            ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
+        ) {
                 NavHost(
                     navController = navController,
                     startDestination = AppRoute.Home,
@@ -357,7 +331,10 @@ private fun CustomerAppShell(
                                 }
                             },
                             onOpenTrustedPortal = { navController.navigate(AppRoute.RegisterRole) },
-                            onOpenMoreServices = { navigateTopLevel(AppRoute.MoreHub) }
+                            onOpenMoreServices = { navigateTopLevel(AppRoute.MoreHub) },
+                            onOpenMaterials = { category ->
+                                navController.navigate(AppRoute.Materials(initialCategory = category))
+                            }
                         )
                     }
 
@@ -438,9 +415,11 @@ private fun CustomerAppShell(
                         )
                     }
 
-                    composable<AppRoute.Materials> {
+                    composable<AppRoute.Materials> { entry ->
+                        val args = entry.toRoute<AppRoute.Materials>()
                         MaterialsScreen(
                             data = state.data,
+                            initialCategory = args.initialCategory,
                             onBack = { navController.popBackStack() },
                             onAddSupplier = vm::registerSupplier
                         )
@@ -504,9 +483,9 @@ private fun CustomerAppShell(
                                 }
                             }
                         )
-                    }
                 }
             }
         }
     }
 }
+
