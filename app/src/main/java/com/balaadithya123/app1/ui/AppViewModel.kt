@@ -193,7 +193,10 @@ class AppViewModel(
                             launch { refreshWorkerPassbook() }
                         }
                         UserRole.AGENCY -> refreshAgencyDashboard()
-                        UserRole.CUSTOMER -> supabaseRepository.reconcileFromSupabaseNow(activeSession)
+                        UserRole.CUSTOMER -> {
+                            supabaseRepository.reconcileFromSupabaseNow(activeSession)
+                            refreshHomeItems(activeSession)
+                        }
                     }
                 }
             }
@@ -247,7 +250,7 @@ class AppViewModel(
                         refreshWorkerPassbook()
                     }
                     UserRole.AGENCY -> refreshAgencyDashboard()
-                    UserRole.CUSTOMER -> Unit
+                    UserRole.CUSTOMER -> refreshHomeItems(s)
                 }
                 supabaseRepository.startRealtimeSync(viewModelScope, s)
                 _transient.update { it.copy(activeRolePreference = s.role, statusMessage = "Signed in as ${s.name} (${s.role.toPreferenceLabel()})") }
@@ -277,6 +280,7 @@ class AppViewModel(
                 store.saveUserRole(UserRole.CUSTOMER)
                 store.update { it.copy(authSession = s, activeRole = UserRole.CUSTOMER, userName = s.name) }
                 supabaseRepository.startRealtimeSync(viewModelScope, s)
+                refreshHomeItems(s)
                 _transient.update { it.copy(authLoading = false, activeRolePreference = UserRole.CUSTOMER, statusMessage = "Welcome to Builderco, ${s.name}!") }
                 onSuccess()
             } else if (res.ok && res.needsEmailConfirmation) {
@@ -870,7 +874,7 @@ class AppViewModel(
 
     fun addReminder(itemType: String, label: String, intervalMonths: Int, lastServicedDate: String, categorySlug: String) {
         val rem = HomeReminder(
-            id = "rem-${System.currentTimeMillis()}",
+            id = java.util.UUID.randomUUID().toString(),
             itemType = itemType,
             label = label.trim(),
             intervalMonths = intervalMonths.coerceIn(1, 36),
@@ -879,6 +883,7 @@ class AppViewModel(
         )
         viewModelScope.launch {
             store.update { it.copy(reminders = listOf(rem) + it.reminders) }
+            syncReminderToCloud(rem)
         }
     }
 
@@ -902,6 +907,7 @@ class AppViewModel(
                 )
             }
             _transient.update { it.copy(statusMessage = "${reminder.label} marked done today") }
+            updateReminderInCloud(reminder.id, today)
         }
     }
 
@@ -910,6 +916,40 @@ class AppViewModel(
             store.update { current ->
                 current.copy(reminders = current.reminders.filterNot { it.id == reminderId })
             }
+            deleteReminderInCloud(reminderId)
+        }
+    }
+
+    private suspend fun refreshHomeItems(session: AuthSession) {
+        val remote = HomeItemsClient.fetch(session.accessToken)
+        if (remote.isEmpty()) return
+        store.update { current ->
+            val remoteIds = remote.map { it.id }.toSet()
+            current.copy(reminders = remote + current.reminders.filterNot { it.id in remoteIds })
+        }
+    }
+
+    private fun syncReminderToCloud(reminder: HomeReminder) {
+        if (_transient.value.data.authSession == null) return
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            HomeItemsClient.insert(session.accessToken, session.userId, reminder)
+        }
+    }
+
+    private fun updateReminderInCloud(reminderId: String, lastServicedDate: String) {
+        if (_transient.value.data.authSession == null) return
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            HomeItemsClient.updateLastServiced(session.accessToken, reminderId, lastServicedDate)
+        }
+    }
+
+    private fun deleteReminderInCloud(reminderId: String) {
+        if (_transient.value.data.authSession == null) return
+        viewModelScope.launch {
+            val session = ensureFreshSession() ?: return@launch
+            HomeItemsClient.delete(session.accessToken, reminderId)
         }
     }
 
