@@ -106,19 +106,23 @@ fun WorkerProfileScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
+                    Button(
                         onClick = { IntentActions.dialWorker(context, worker.phone) },
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
                             .testTag("profile_call_button"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BrandOrange,
+                            contentColor = OnAccentInk
+                        )
                     ) {
-                        Icon(Icons.Rounded.Phone, contentDescription = "Call", tint = BrandOrange)
+                        Icon(Icons.Rounded.Phone, contentDescription = "Call", tint = OnAccentInk, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Call Now", fontWeight = FontWeight.Bold)
+                        Text("Call Now", fontWeight = FontWeight.Bold, color = OnAccentInk)
                     }
-                    Button(
+                    OutlinedButton(
                         onClick = {
                             IntentActions.openWhatsApp(
                                 context,
@@ -130,12 +134,12 @@ fun WorkerProfileScreen(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("profile_whatsapp_button"),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen)
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
-                        Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp", tint = Color.White)
+                        Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp", tint = WhatsAppGreen, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("WhatsApp", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("WhatsApp", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -152,10 +156,10 @@ fun WorkerProfileScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 6.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

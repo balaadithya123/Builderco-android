@@ -135,11 +135,6 @@ fun MessagesScreen(
 
             when (selectedTab) {
                 0 -> {
-                    com.balaadithya123.app1.ui.components.VoiceCallLauncherBanner(
-                        onStartVoiceCall = globalActions.onOpenVoiceAssistant,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-
                     LazyColumn(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -59,6 +59,7 @@ fun SearchScreen(
     var minRating45 by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(0) } // 0 = Workers, 1 = Agencies
     var showExcluded by remember { mutableStateOf(false) }
+    var showFilters by remember { mutableStateOf(false) }
 
     val (rankedWorkers, excludedWorkers) = remember(
         data.workers, query, data.selectedLocation, selectedCategory,
@@ -116,10 +117,14 @@ fun SearchScreen(
                 },
                 actions = {
                     TextButton(
-                        onClick = onOpenRateGuide,
-                        modifier = Modifier.testTag("search_rate_guide_button")
+                        onClick = { showFilters = !showFilters },
+                        modifier = Modifier.testTag("search_filters_button")
                     ) {
-                        Text("Rate Guide", color = BrandOrange, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Filters",
+                            color = if (showFilters) MaterialTheme.colorScheme.onSurfaceVariant else BrandOrange,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -186,7 +191,7 @@ fun SearchScreen(
                             label = { Text(cat, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = BrandOrange,
-                                selectedLabelColor = Color.White
+                                selectedLabelColor = OnAccentInk
                             ),
                             modifier = Modifier.testTag("search_cat_${cat.lowercase().replace(" ", "_")}")
                         )
@@ -200,7 +205,7 @@ fun SearchScreen(
                     modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
+                    if (showFilters) Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
@@ -262,17 +267,9 @@ fun SearchScreen(
                     ) {
                         Text(
                             text = "${rankedWorkers.size} pro${if (rankedWorkers.size == 1) "" else "s"} near you",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "TRUST-RANKED",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.sp,
-                            color = BrandOrange
                         )
                     }
                 }
@@ -488,10 +485,10 @@ private fun AgencySearchCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(

@@ -109,13 +109,6 @@ fun AgencyDashboardScreen(
                 }
             }
 
-            item {
-                VoiceCallLauncherBanner(
-                    onStartVoiceCall = globalActions.onOpenVoiceAssistant,
-                    onOpenLanguagePicker = globalActions.onOpenLanguagePicker
-                )
-            }
-
             // Agency Identity Hero Card
             item {
                 Surface(

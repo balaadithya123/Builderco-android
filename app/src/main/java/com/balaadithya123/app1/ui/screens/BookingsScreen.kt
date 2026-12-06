@@ -53,12 +53,12 @@ fun BookingsScreen(
                     if (selectedTab == 0) showAddReminder = true else showAddSlip = true
                 },
                 containerColor = BrandOrange,
-                contentColor = Color.White,
+                contentColor = OnAccentInk,
                 modifier = Modifier.testTag("bookings_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(if (selectedTab == 0) "Add Reminder" else "New Job Slip")
+                Text(if (selectedTab == 0) "Add reminder" else "New job slip")
             }
         }
     ) { innerPadding ->
@@ -79,13 +79,14 @@ fun BookingsScreen(
             ) {
             item {
                 Text(
-                    text = "Bookings & Maintenance",
+                    text = "Bookings",
                     fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp
+                    fontSize = 26.sp,
+                    letterSpacing = (-0.5).sp
                 )
                 Text(
-                    text = "Track household service intervals & verified worker job slips",
+                    text = "Household reminders and job slips",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -105,7 +106,7 @@ fun BookingsScreen(
                         shape = SegmentedButtonDefaults.itemShape(1, 2),
                         modifier = Modifier.testTag("tab_passbook")
                     ) {
-                        Text("Passbook (${data.jobSlips.size})")
+                        Text("Jobs (${data.jobSlips.size})")
                     }
                 }
             }
@@ -176,18 +177,6 @@ fun BookingsScreen(
                     }
                 }
             } else {
-                item {
-                    OutlinedButton(
-                        onClick = { showAddRate = true },
-                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("add_worker_rate_button"),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Rounded.PriceCheck, contentDescription = null, tint = BrandOrange)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Publish Worker Rate Entry")
-                    }
-                }
-
                 items(data.jobSlips, key = { it.id }) { slip ->
                     JobSlipCard(
                         slip = slip,

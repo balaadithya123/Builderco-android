@@ -65,30 +65,8 @@ fun BuildercoDynamicIsland(
     modifier: Modifier = Modifier
 ) {
     val isDark = MaterialTheme.colorScheme.background == DarkBackground || isSystemInDarkTheme()
-    val outlineColor = MaterialTheme.colorScheme.outline
     val globalActions = LocalGlobalAssistantActions.current
     val s = LocalAppStrings.current
-
-    val containerBrush = remember(isDark) {
-        if (isDark) {
-            Brush.verticalGradient(listOf(Color(0xFF202029), Color(0xFF131318)))
-        } else {
-            Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFFBF3EC)))
-        }
-    }
-
-    val borderBrush = remember(isDark, outlineColor) {
-        Brush.verticalGradient(
-            colors = listOf(
-                if (isDark) Color.White.copy(alpha = 0.18f) else BrandOrange.copy(alpha = 0.35f),
-                outlineColor.copy(alpha = if (isDark) 0.45f else 0.7f)
-            )
-        )
-    }
-
-    val activePillBrush = remember {
-        Brush.horizontalGradient(listOf(BrandOrange, BrandCoral))
-    }
 
     Box(
         modifier = modifier
@@ -102,60 +80,48 @@ fun BuildercoDynamicIsland(
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Main Dynamic Island Capsule
             Surface(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .widthIn(min = 276.dp, max = 420.dp),
                 shape = CapsuleShape,
-                color = Color.Transparent,
-                shadowElevation = 14.dp
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .background(containerBrush)
-                        .border(BorderStroke(1.2.dp, borderBrush), CapsuleShape)
-                        .padding(horizontal = 7.dp, vertical = 7.dp)
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        tabs.forEach { tab ->
-                            DynamicIslandCapsuleTab(
-                                tab = tab,
-                                isDark = isDark,
-                                activePillBrush = activePillBrush
-                            )
-                        }
+                    tabs.forEach { tab ->
+                        DynamicIslandCapsuleTab(tab = tab, isDark = isDark)
                     }
                 }
             }
 
-            // Detached Floating Voice Assistant Orb
+            // Voice entry point stays available, but reads as a quiet secondary action.
             Surface(
                 onClick = globalActions.onOpenVoiceAssistant,
                 shape = CircleShape,
                 color = BrandOrange,
-                shadowElevation = 12.dp,
-                border = BorderStroke(1.5.dp, Color.White.copy(alpha = if (isDark) 0.25f else 0.55f)),
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, OnAccentInk.copy(alpha = 0.12f)),
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(52.dp)
                     .testTag("island_voice_orb")
             ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(activePillBrush),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.RecordVoiceOver,
                         contentDescription = s.startVoiceCall,
-                        tint = Color.White,
+                        tint = OnAccentInk,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -175,16 +141,15 @@ fun FloatingNavIsland(
 @Composable
 private fun RowScope.DynamicIslandCapsuleTab(
     tab: FloatingIslandTab,
-    isDark: Boolean,
-    activePillBrush: Brush
+    isDark: Boolean
 ) {
     val itemWeight by animateFloatAsState(
-        targetValue = if (tab.selected) 1.85f else 1f,
+        targetValue = if (tab.selected) 1.7f else 1f,
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "island_weight"
     )
     val iconTint by animateColorAsState(
-        targetValue = if (tab.selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (tab.selected) OnAccentInk else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
         label = "island_tint"
     )
@@ -196,7 +161,7 @@ private fun RowScope.DynamicIslandCapsuleTab(
             .clip(CapsuleShape)
             .then(
                 if (tab.selected) {
-                    Modifier.background(activePillBrush)
+                    Modifier.background(BrandOrange)
                 } else {
                     Modifier.background(Color.Transparent)
                 }
@@ -222,7 +187,7 @@ private fun RowScope.DynamicIslandCapsuleTab(
                     modifier = Modifier
                         .size(21.dp)
                         .graphicsLayer {
-                            val s = if (tab.selected) 1.05f else 1.0f
+                            val s = if (tab.selected) 1.03f else 1.0f
                             scaleX = s
                             scaleY = s
                         }
@@ -234,7 +199,7 @@ private fun RowScope.DynamicIslandCapsuleTab(
                             .size(8.dp)
                             .clip(CircleShape)
                             .background(BrandCoral)
-                            .border(1.dp, if (isDark) Color(0xFF16161C) else Color.White, CircleShape)
+                            .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape)
                     )
                 }
             }
@@ -251,19 +216,19 @@ private fun RowScope.DynamicIslandCapsuleTab(
                         fontSize = 12.sp,
                         fontFamily = PlusJakartaFontFamily,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = OnAccentInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (tab.badgeCount > 0) {
                         Spacer(modifier = Modifier.width(5.dp))
                         Surface(
-                            color = Color.White.copy(alpha = 0.24f),
+                            color = OnAccentInk.copy(alpha = 0.16f),
                             shape = CircleShape
                         ) {
                             Text(
                                 text = if (tab.badgeCount > 9) "9+" else tab.badgeCount.toString(),
-                                color = Color.White,
+                                color = OnAccentInk,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)

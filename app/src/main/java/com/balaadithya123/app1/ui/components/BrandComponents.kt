@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Home
@@ -199,97 +200,41 @@ fun TrustedVerifiedBanner(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(104.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .testTag("trusted_verified_banner"),
-        shape = RoundedCornerShape(22.dp),
-        color = BannerDarkBg,
-        shadowElevation = 4.dp
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-
-                val topLeftAccent = Path().apply {
-                    moveTo(0f, 0f)
-                    lineTo(w * 0.18f, 0f)
-                    cubicTo(w * 0.14f, h * 0.35f, w * 0.08f, h * 0.55f, 0f, h * 0.65f)
-                    close()
-                }
-                drawPath(topLeftAccent, color = BrandOrange)
-
-                val bottomRightAccent = Path().apply {
-                    moveTo(w, h * 0.25f)
-                    cubicTo(w * 0.94f, h * 0.65f, w * 0.88f, h * 0.88f, w * 0.76f, h)
-                    lineTo(w, h)
-                    close()
-                }
-                drawPath(bottomRightAccent, color = BrandOrange)
-
-                val buildings = listOf(
-                    0.56f to 0.52f, 0.61f to 0.34f, 0.66f to 0.44f,
-                    0.71f to 0.24f, 0.77f to 0.38f, 0.82f to 0.30f, 0.88f to 0.48f
-                )
-                buildings.forEachIndexed { idx, (xFrac, topFrac) ->
-                    val bx = w * xFrac
-                    val bw = w * 0.045f
-                    val by = h * topFrac
-                    val bh = h * 0.92f - by
-                    drawRect(
-                        color = BannerSkylineGold.copy(alpha = 0.55f),
-                        topLeft = Offset(bx, by),
-                        size = Size(bw, bh),
-                        style = Stroke(width = 1.6f)
-                    )
-                    if (idx % 2 == 1) {
-                        for (row in 1..3) {
-                            drawLine(
-                                color = BannerSkylineGold.copy(alpha = 0.35f),
-                                start = Offset(bx + bw * 0.25f, by + row * 12f),
-                                end = Offset(bx + bw * 0.75f, by + row * 12f),
-                                strokeWidth = 1.2f
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(BrandOrange.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VerifiedUser,
-                        contentDescription = "Trusted and Verified Professionals",
-                        tint = BrandOrange,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-
-                val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
-                Column(modifier = Modifier.weight(0.65f)) {
-                    Text(
-                        text = s.trustedTitle,
-                        color = Color.White,
-                        fontFamily = PlusJakartaFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp
-                    )
-                }
-            }
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.VerifiedUser,
+                contentDescription = "Trusted and verified professionals",
+                tint = VerifiedEmerald,
+                modifier = Modifier.size(20.dp)
+            )
+            val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
+            Text(
+                text = s.trustedTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = PlusJakartaFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }
@@ -300,83 +245,42 @@ fun ServiceCategoryTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val isDark = MaterialTheme.colorScheme.background == DarkBackground
-    val cardColor = if (isDark) DarkSurface else Color(0xFFFAF6F3)
-    val borderColor = if (isDark) DarkBorder else Color(0xFFEDE6E0)
+    val icon = when (title) {
+        "Electrician" -> Icons.Rounded.Bolt
+        "Plumber" -> Icons.Rounded.Plumbing
+        "Cleaning" -> Icons.Rounded.CleaningServices
+        "Painting" -> Icons.Rounded.ImagesearchRoller
+        "Carpenter" -> Icons.Rounded.Handyman
+        else -> Icons.Rounded.Apps
+    }
+    val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
 
     Surface(
         modifier = modifier
-            .height(92.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .height(44.dp)
+            .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
             .testTag("service_tile_${title.lowercase()}"),
-        shape = RoundedCornerShape(18.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = if (isDark) 0.dp else 1.dp
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(10.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            when (title) {
-                "Electrician" -> Icon(
-                    imageVector = Icons.Rounded.Bolt,
-                    contentDescription = "Electrician",
-                    tint = BrandOrange,
-                    modifier = Modifier.size(30.dp)
-                )
-                "Plumber" -> Icon(
-                    imageVector = Icons.Rounded.Plumbing,
-                    contentDescription = "Plumber",
-                    tint = BrandOrange,
-                    modifier = Modifier.size(28.dp)
-                )
-                "Cleaning" -> Icon(
-                    imageVector = Icons.Rounded.CleaningServices,
-                    contentDescription = "Cleaning",
-                    tint = BrandOrange,
-                    modifier = Modifier.size(28.dp)
-                )
-                "Painting" -> Icon(
-                    imageVector = Icons.Rounded.ImagesearchRoller,
-                    contentDescription = "Painting",
-                    tint = BrandOrange,
-                    modifier = Modifier.size(28.dp)
-                )
-                "Carpenter" -> Icon(
-                    imageVector = Icons.Rounded.Handyman,
-                    contentDescription = "Carpenter",
-                    tint = BrandOrange,
-                    modifier = Modifier.size(28.dp)
-                )
-                else -> Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.height(28.dp)
-                ) {
-                    repeat(3) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(BrandOrange)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(17.dp)
+            )
             Text(
                 text = s.categoryLabel(title),
                 fontFamily = PlusJakartaFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis

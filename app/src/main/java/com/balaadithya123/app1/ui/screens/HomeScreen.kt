@@ -115,22 +115,6 @@ fun HomeScreen(
             sorted.take(if (isTablet) 4 else 3)
         }
 
-        val homeSuppliers = remember(data.suppliers, data.selectedLocation, selectedMaterialCategory, isTablet) {
-            val locToken = data.selectedLocation.split(",").first().trim().lowercase()
-            val filtered = MaterialsLogic.filterSuppliers(
-                suppliers = data.suppliers,
-                category = selectedMaterialCategory,
-                place = "",
-                pincode = ""
-            )
-            val sorted = filtered.sortedWith(
-                compareByDescending<Supplier> {
-                    "${it.area} ${it.city}".lowercase().contains(locToken)
-                }.thenByDescending { it.rating }
-            )
-            sorted.take(if (isTablet) 4 else 3)
-        }
-
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 28.dp),
@@ -259,39 +243,7 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(if (isTablet) 20.dp else 26.dp))
 
-                    if (isTablet) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1.1f)) {
-                                Text(
-                                    text = s.heroLine1,
-                                    style = MaterialTheme.typography.displayLarge,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                Text(
-                                    text = s.heroLine2,
-                                    style = MaterialTheme.typography.displayLarge,
-                                    color = BrandOrange
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = s.heroSubtitle,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontSize = 15.sp,
-                                    lineHeight = 21.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Box(modifier = Modifier.weight(0.9f)) {
-                                VoiceCallLauncherBanner(
-                                    onStartVoiceCall = globalActions.onOpenVoiceAssistant
-                                )
-                            }
-                        }
-                    } else {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = s.heroLine1,
                             style = MaterialTheme.typography.displayLarge,
@@ -302,15 +254,14 @@ fun HomeScreen(
                             style = MaterialTheme.typography.displayLarge,
                             color = BrandOrange
                         )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = s.heroSubtitle,
                             style = MaterialTheme.typography.bodyLarge,
-                            fontSize = 15.sp,
-                            lineHeight = 21.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.widthIn(max = 520.dp)
                         )
                     }
 
@@ -319,11 +270,11 @@ fun HomeScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(58.dp),
-                        shape = RoundedCornerShape(30.dp),
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 8.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
                     ) {
                         Row(
                             modifier = Modifier
@@ -380,7 +331,7 @@ fun HomeScreen(
                             }
                             Surface(
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(44.dp)
                                     .clip(CircleShape)
                                     .clickable { onSearchSubmit(searchInput, "") }
                                     .testTag("home_search_submit_button"),
@@ -391,19 +342,12 @@ fun HomeScreen(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                         contentDescription = "Search services",
-                                        tint = Color.White,
+                                        tint = OnAccentInk,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
                             }
                         }
-                    }
-
-                    if (!isTablet) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                        VoiceCallLauncherBanner(
-                            onStartVoiceCall = globalActions.onOpenVoiceAssistant
-                        )
                     }
                 }
             }
@@ -456,52 +400,20 @@ fun HomeScreen(
                     listOf("Electrician", "Plumber", "Cleaning", "Painting", "Carpenter", "More")
                 }
 
-                if (isTablet) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        allCategories.forEach { title ->
-                            ServiceCategoryTile(
-                                title = title,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    if (title == "More") onOpenMoreServices()
-                                    else onSearchSubmit("", title)
-                                }
-                            )
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        allCategories.take(3).forEach { title ->
-                            ServiceCategoryTile(
-                                title = title,
-                                modifier = Modifier.weight(1f),
-                                onClick = { onSearchSubmit("", title) }
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        allCategories.drop(3).forEach { title ->
-                            ServiceCategoryTile(
-                                title = title,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    if (title == "More") onOpenMoreServices()
-                                    else onSearchSubmit("", title)
-                                }
-                            )
-                        }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    allCategories.forEach { title ->
+                        ServiceCategoryTile(
+                            title = title,
+                            onClick = {
+                                if (title == "More") onOpenMoreServices()
+                                else onSearchSubmit("", title)
+                            }
+                        )
                     }
                 }
             }
@@ -634,81 +546,8 @@ fun HomeScreen(
                         )
                     }
                 }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("All", "Sand", "Cement", "Bricks & Blocks", "Steel").forEach { cat ->
-                        val selected = selectedMaterialCategory == cat
-                        FilterChip(
-                            selected = selected,
-                            onClick = { selectedMaterialCategory = cat },
-                            label = {
-                                Text(
-                                    text = cat,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 12.sp
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = BrandOrange,
-                                selectedLabelColor = Color.White
-                            ),
-                            modifier = Modifier.testTag("home_material_chip_${cat.lowercase().replace(" ", "_")}")
-                        )
-                    }
-                }
             }
-            Spacer(modifier = Modifier.height(6.dp))
-        }
-
-        if (isTablet) {
-            val supplierPairs = homeSuppliers.chunked(2)
-            items(supplierPairs, key = { pair -> "sup_" + pair.joinToString("_") { it.id } }, contentType = { "supplier_grid_row" }) { pair ->
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = maxContentWidth)
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    pair.forEach { supplier ->
-                        HomeMaterialSupplierCard(
-                            supplier = supplier,
-                            onOpenDetails = { onOpenMaterials(supplier.category) },
-                            onCallClick = { IntentActions.dialWorker(context, supplier.phone) },
-                            onWhatsAppQuote = {
-                                val firstItem = supplier.products.take(1).map { it to 1 }
-                                val msg = MaterialsLogic.buildQuoteMessage(supplier, firstItem, "")
-                                IntentActions.openWhatsApp(context, supplier.phone, msg)
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (pair.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        } else {
-            items(homeSuppliers, key = { "sup_${it.id}" }, contentType = { "supplier_card" }) { supplier ->
-                HomeMaterialSupplierCard(
-                    supplier = supplier,
-                    onOpenDetails = { onOpenMaterials(supplier.category) },
-                    onCallClick = { IntentActions.dialWorker(context, supplier.phone) },
-                    onWhatsAppQuote = {
-                        val firstItem = supplier.products.take(1).map { it to 1 }
-                        val msg = MaterialsLogic.buildQuoteMessage(supplier, firstItem, "")
-                        IntentActions.openWhatsApp(context, supplier.phone, msg)
-                    },
-                    modifier = Modifier
-                        .widthIn(max = maxContentWidth)
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
-                )
-            }
+            Spacer(modifier = Modifier.height(2.dp))
         }
 
         item(key = "home_trusted_banner", contentType = "banner") {

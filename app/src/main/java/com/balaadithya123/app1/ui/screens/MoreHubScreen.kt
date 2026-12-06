@@ -1,30 +1,30 @@
 package com.balaadithya123.app1.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import com.balaadithya123.app1.data.AppLanguage
 import com.balaadithya123.app1.data.PersistedAppData
 import com.balaadithya123.app1.data.UserRole
-import com.balaadithya123.app1.ui.components.VoiceCallLauncherBanner
+import com.balaadithya123.app1.ui.components.design.BcCard
+import com.balaadithya123.app1.ui.components.design.BcDivider
+import com.balaadithya123.app1.ui.components.design.BcListRow
+import com.balaadithya123.app1.ui.components.design.BcSectionHeader
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.navigation.AppRoute
@@ -57,165 +57,187 @@ fun MoreHubScreen(
                 .widthIn(max = 880.dp)
                 .fillMaxWidth()
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = BcSpaceGutter, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-        item {
-            Text(s.accountPortalsTitle, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 24.sp)
-            Text(
-                text = when (session?.role) {
-                    UserRole.WORKER -> "Signed in to your separate Worker workspace"
-                    UserRole.AGENCY -> "Signed in to your separate Agency workspace"
-                    UserRole.CUSTOMER -> "Signed in to your Customer account"
-                    null -> "Sign in to access your separate Worker, Agency, or Customer account"
-                },
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+            item {
+                Column {
+                    Text(
+                        text = s.accountPortalsTitle,
+                        fontFamily = SpaceGroteskFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 26.sp,
+                        letterSpacing = (-0.5).sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = when (session?.role) {
+                            UserRole.WORKER -> "Worker workspace account"
+                            UserRole.AGENCY -> "Agency workspace account"
+                            UserRole.CUSTOMER -> "Customer account"
+                            null -> "Sign in to access your worker, agency or customer account"
+                        },
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
-        item {
-            VoiceCallLauncherBanner(
-                onStartVoiceCall = globalActions.onOpenVoiceAssistant,
-                onOpenLanguagePicker = globalActions.onOpenLanguagePicker
-            )
-        }
-
-        // Real Per-User Account Card
-        item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Account
+            item {
+                BcCard {
                     if (session == null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Surface(
-                                modifier = Modifier.size(46.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                color = BrandOrangeSoft
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.Person, contentDescription = null, tint = BrandOrange)
+                                Icon(
+                                    Icons.Rounded.Person,
+                                    contentDescription = null,
+                                    tint = BrandOrange,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Guest mode", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                    Text(
+                                        "Log in so your data stays private to your account.",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Guest Mode", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text("Log in so your Worker or Agency data stays private to your account.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(
+                                onClick = { onNavigate(AppRoute.Login) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BrandOrange,
+                                    contentColor = OnAccentInk
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp)
+                                    .testTag("hub_sign_in_button")
+                            ) {
+                                Text(s.signInButton, color = OnAccentInk, fontWeight = FontWeight.Bold)
                             }
-                        }
-                        Button(
-                            onClick = { onNavigate(AppRoute.Login) },
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("hub_sign_in_button")
-                        ) {
-                            Icon(Icons.Rounded.Login, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(s.signInButton, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     } else {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(session.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text(session.email, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-
-                        if (session.role == UserRole.CUSTOMER) {
-                            var editName by remember(session.name) { mutableStateOf(session.name) }
-                            var editPhone by remember(session.phone) { mutableStateOf(session.phone) }
-                            var editCity by remember(session.location, data.selectedLocation) {
-                                mutableStateOf(session.location.ifBlank { data.selectedLocation })
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    session.name,
+                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 17.sp
+                                )
+                                Text(
+                                    session.email,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                            HorizontalDivider()
-                            Text("My Account Details", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            OutlinedTextField(
-                                value = editName,
-                                onValueChange = { editName = it },
-                                label = { Text("Full Name") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth().testTag("customer_edit_name")
+
+                            if (session.role == UserRole.CUSTOMER) {
+                                var editName by remember(session.name) { mutableStateOf(session.name) }
+                                var editPhone by remember(session.phone) { mutableStateOf(session.phone) }
+                                var editCity by remember(session.location, data.selectedLocation) {
+                                    mutableStateOf(session.location.ifBlank { data.selectedLocation })
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                                Text("Account details", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                OutlinedTextField(
+                                    value = editName,
+                                    onValueChange = { editName = it },
+                                    label = { Text("Full name") },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth().testTag("customer_edit_name")
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = editPhone,
+                                        onValueChange = { editPhone = it },
+                                        label = { Text("Phone") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f).testTag("customer_edit_phone")
+                                    )
+                                    OutlinedTextField(
+                                        value = editCity,
+                                        onValueChange = { editCity = it },
+                                        label = { Text("City / area") },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f).testTag("customer_edit_city")
+                                    )
+                                }
+                                Button(
+                                    onClick = { onSaveCustomerProfile(editName, editPhone, editCity) },
+                                    enabled = editName.isNotBlank(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = BrandOrange,
+                                        contentColor = OnAccentInk
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(46.dp)
+                                        .testTag("customer_save_profile_button")
+                                ) {
+                                    Text("Save changes", color = OnAccentInk, fontWeight = FontWeight.Bold)
+                                }
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                            BcListRow(
+                                icon = Icons.Rounded.Logout,
+                                title = s.signOutButton,
+                                testTag = "hub_sign_out_button",
+                                onClick = onSignOut
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = editPhone,
-                                    onValueChange = { editPhone = it },
-                                    label = { Text("Phone") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f).testTag("customer_edit_phone")
-                                )
-                                OutlinedTextField(
-                                    value = editCity,
-                                    onValueChange = { editCity = it },
-                                    label = { Text("City / Area") },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f).testTag("customer_edit_city")
-                                )
-                            }
-                            Button(
-                                onClick = { onSaveCustomerProfile(editName, editPhone, editCity) },
-                                enabled = editName.isNotBlank(),
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth().height(46.dp).testTag("customer_save_profile_button")
-                            ) {
-                                Text("Save Account Changes", color = Color.White, fontWeight = FontWeight.Bold)
-                            }
-                        }
-
-                        OutlinedButton(
-                            onClick = onSignOut,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().height(46.dp).testTag("hub_sign_out_button")
-                        ) {
-                            Icon(Icons.Rounded.Logout, contentDescription = null, tint = DangerRose, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(s.signOutButton, color = DangerRose, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
-                    HorizontalDivider()
-
+                    BcDivider()
+                    BcListRow(
+                        icon = Icons.Rounded.Translate,
+                        title = s.appLanguageLabel,
+                        subtitle = "${activeLang.nativeLabel} (${activeLang.englishLabel})",
+                        testTag = "hub_language_picker_row",
+                        onClick = { globalActions.onOpenLanguagePicker() }
+                    )
+                    BcDivider()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { globalActions.onOpenLanguagePicker() }
-                            .padding(vertical = 6.dp)
-                            .testTag("hub_language_picker_row"),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(s.appLanguageLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text(
-                                "${activeLang.nativeLabel} (${activeLang.englishLabel})",
-                                fontSize = 12.sp,
-                                color = BrandOrange,
-                                fontWeight = FontWeight.SemiBold
+                        Box(
+                            modifier = Modifier.size(34.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.DarkMode,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Rounded.Translate, contentDescription = s.appLanguageLabel, tint = BrandOrange, modifier = Modifier.size(18.dp))
-                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-
-                    HorizontalDivider()
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(s.darkThemeTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text(s.darkThemeSubtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(s.darkThemeTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(
+                                s.darkThemeSubtitle,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         Switch(
                             checked = effectiveDark,
@@ -225,162 +247,143 @@ fun MoreHubScreen(
                     }
                 }
             }
-        }
 
-        // Role-Divided Dashboards (Never mixed!)
-        when (session?.role) {
-            UserRole.WORKER -> {
-                item {
-                    Text("My Worker Workspace", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
+            // Workspace
+            when (session?.role) {
+                UserRole.WORKER -> {
+                    item {
+                        BcSectionHeader("Worker workspace")
+                    }
+                    item {
+                        BcCard {
+                            BcListRow(
+                                icon = Icons.Rounded.Engineering,
+                                title = "Worker dashboard",
+                                subtitle = "Availability, leads, projects and agency link",
+                                testTag = "hub_worker_dashboard",
+                                onClick = { onNavigate(AppRoute.WorkerDashboard) }
+                            )
+                            BcDivider()
+                            BcListRow(
+                                icon = Icons.Rounded.PhotoLibrary,
+                                title = "Portfolio photos",
+                                subtitle = "Upload work photos and track moderation",
+                                testTag = "hub_portfolio_screener",
+                                onClick = { onNavigate(AppRoute.PortfolioScreener) }
+                            )
+                            BcDivider()
+                            BcListRow(
+                                icon = Icons.Rounded.Mic,
+                                title = "Voice profile setup",
+                                subtitle = "Speak your profile in your language",
+                                testTag = "hub_voice_onboarding",
+                                onClick = { onNavigate(AppRoute.VoiceOnboarding) }
+                            )
+                        }
+                    }
                 }
-                item {
-                    HubNavigationCard(
-                        title = "Worker Dashboard",
-                        subtitle = "Your live availability, incoming callback leads, projects & agency link",
-                        icon = Icons.Rounded.Engineering,
-                        testTag = "hub_worker_dashboard",
-                        onClick = { onNavigate(AppRoute.WorkerDashboard) }
-                    )
+
+                UserRole.AGENCY -> {
+                    item {
+                        BcSectionHeader("Agency workspace")
+                    }
+                    item {
+                        BcCard {
+                            BcListRow(
+                                icon = Icons.Rounded.Apartment,
+                                title = "Agency & team",
+                                subtitle = "Invite code, roster, callbacks and projects",
+                                testTag = "hub_agency_dashboard",
+                                onClick = { onNavigate(AppRoute.AgencyDashboard) }
+                            )
+                            BcDivider()
+                            BcListRow(
+                                icon = Icons.Rounded.PhotoLibrary,
+                                title = "Portfolio photos",
+                                subtitle = "Review crew job photos",
+                                testTag = "hub_portfolio_screener",
+                                onClick = { onNavigate(AppRoute.PortfolioScreener) }
+                            )
+                        }
+                    }
                 }
-                item {
-                    HubNavigationCard(
-                        title = "Portfolio Photo Screener",
-                        subtitle = "Upload work photos & inspect 6-point policy moderation queue",
-                        icon = Icons.Rounded.PhotoLibrary,
-                        testTag = "hub_portfolio_screener",
-                        onClick = { onNavigate(AppRoute.PortfolioScreener) }
-                    )
-                }
-                item {
-                    HubNavigationCard(
-                        title = "Voice Profile Onboarding",
-                        subtitle = "Speak in English, தமிழ், हिन्दी, తెలుగు, മലയാളം, or ಕನ್ನಡ",
-                        icon = Icons.Rounded.Mic,
-                        testTag = "hub_voice_onboarding",
-                        onClick = { onNavigate(AppRoute.VoiceOnboarding) }
-                    )
+
+                else -> {
+                    item {
+                        BcSectionHeader("Your activity")
+                    }
+                    item {
+                        BcCard {
+                            BcListRow(
+                                icon = Icons.Rounded.BookmarkAdded,
+                                title = "My saved circle",
+                                subtitle = "${data.savedWorkers.size} pinned professionals",
+                                testTag = "hub_saved_circle",
+                                onClick = { onNavigate(AppRoute.SavedWorkers) }
+                            )
+                        }
+                    }
                 }
             }
 
-            UserRole.AGENCY -> {
-                item {
-                    Text("My Agency Workspace", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
-                }
-                item {
-                    HubNavigationCard(
-                        title = "Agency & Team Dashboard",
-                        subtitle = "Your invite code (AGN-XXXX), team roster, callbacks & project assignments",
-                        icon = Icons.Rounded.Apartment,
-                        testTag = "hub_agency_dashboard",
-                        onClick = { onNavigate(AppRoute.AgencyDashboard) }
-                    )
-                }
-                item {
-                    HubNavigationCard(
-                        title = "Portfolio Photo Screener",
-                        subtitle = "Review crew job photos & moderation checks",
-                        icon = Icons.Rounded.PhotoLibrary,
-                        testTag = "hub_portfolio_screener",
-                        onClick = { onNavigate(AppRoute.PortfolioScreener) }
-                    )
-                }
-            }
-
-            else -> {
-                item {
-                    Text("Customer & Community Tools", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
-                }
-                item {
-                    HubNavigationCard(
-                        title = "My Saved Circle (${data.savedWorkers.size})",
-                        subtitle = "Pinned workers, personal job notes & recently viewed pros",
-                        icon = Icons.Rounded.BookmarkAdded,
-                        testTag = "hub_saved_circle",
-                        onClick = { onNavigate(AppRoute.SavedWorkers) }
-                    )
-                }
-            }
-        }
-
-        item {
-            Text("Market Tools", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
-        }
-        item {
-            HubNavigationCard(
-                title = "Fair Rate Guide",
-                subtitle = "Verified 25th–75th percentile rupee rate ranges by locality",
-                icon = Icons.Rounded.CurrencyRupee,
-                testTag = "hub_rate_guide",
-                onClick = { onNavigate(AppRoute.RateGuide) }
-            )
-        }
-
-        if (session == null || session.role == UserRole.CUSTOMER) {
+            // Home upkeep
             item {
-                Text("For Workers & Agencies", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
+                BcSectionHeader("Home upkeep")
             }
             item {
-                HubNavigationCard(
-                    title = "Worker or Agency Sign In",
-                    subtitle = "Access your separate Worker Dashboard or Agency Team Dashboard",
-                    icon = Icons.Rounded.Dashboard,
-                    testTag = "hub_pro_login",
-                    onClick = { onNavigate(AppRoute.Login) }
-                )
+                BcCard {
+                    BcListRow(
+                        icon = Icons.Rounded.NotificationsActive,
+                        title = "Reminders",
+                        subtitle = "Service dates and follow-ups",
+                        testTag = "hub_reminders",
+                        onClick = { onNavigate(AppRoute.Bookings) }
+                    )
+                    BcDivider()
+                    BcListRow(
+                        icon = Icons.Rounded.CurrencyRupee,
+                        title = "Fair rate guide",
+                        subtitle = "Local rate ranges by trade",
+                        testTag = "hub_rate_guide",
+                        onClick = { onNavigate(AppRoute.RateGuide) }
+                    )
+                    BcDivider()
+                    BcListRow(
+                        icon = Icons.Rounded.LocalShipping,
+                        title = "Materials & suppliers",
+                        subtitle = "Sand, cement, bricks and steel depots",
+                        testTag = "hub_materials",
+                        onClick = { onNavigate(AppRoute.Materials()) }
+                    )
+                }
             }
-            item {
-                HubNavigationCard(
-                    title = "Register Worker, Agency or Supplier",
-                    subtitle = "Create a separate login for your trade profile or crew",
-                    icon = Icons.Rounded.PersonAdd,
-                    testTag = "hub_register_role",
-                    onClick = { onNavigate(AppRoute.RegisterRole) }
-                )
+
+            if (session == null || session.role == UserRole.CUSTOMER) {
+                item {
+                    BcSectionHeader("For workers & agencies")
+                }
+                item {
+                    BcCard {
+                        BcListRow(
+                            icon = Icons.Rounded.Dashboard,
+                            title = "Worker or agency sign in",
+                            subtitle = "Open your separate workspace",
+                            testTag = "hub_pro_login",
+                            onClick = { onNavigate(AppRoute.Login) }
+                        )
+                        BcDivider()
+                        BcListRow(
+                            icon = Icons.Rounded.PersonAdd,
+                            title = "Register",
+                            subtitle = "Create a worker, agency or supplier login",
+                            testTag = "hub_register_role",
+                            onClick = { onNavigate(AppRoute.RegisterRole) }
+                        )
+                    }
+                }
             }
-        }
         }
     }
 }
 
-@Composable
-private fun HubNavigationCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .testTag(testTag),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(
-                modifier = Modifier.size(46.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = BrandOrangeSoft
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = title, tint = BrandOrange)
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 16.sp)
-            }
-            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
+private val BcSpaceGutter = 16.dp

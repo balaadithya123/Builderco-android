@@ -138,13 +138,6 @@ fun WorkerDashboardScreen(
                 }
             }
 
-            item {
-                VoiceCallLauncherBanner(
-                    onStartVoiceCall = globalActions.onOpenVoiceAssistant,
-                    onOpenLanguagePicker = globalActions.onOpenLanguagePicker
-                )
-            }
-
             // Worker Identity & Live Availability + Away Window
             item {
                 Surface(
