@@ -47,7 +47,7 @@ The web app resolves the same values in `client/lib/supabase.ts`.
 | Work Passbook (worker view) | `WorkerPassbookScreen` | Vercel `/api/passbook/*` | Wired |
 | Fair Rate Guide (worker rates) | `WorkerPassbookScreen` (rates tab) | Vercel `/api/passbook/rates` | Wired |
 | Saved workers | `SavedWorkersScreen` | Local DataStore only | **Local** |
-| Home reminders | `MainActivity` → `AppViewModel` | Local DataStore only | **Local** |
+| Home reminders | `MainActivity` → `AppViewModel` | Supabase `home_items` (direct) with local cache | Wired |
 | Customer job slips / bookings | `BookingsScreen` | Local DataStore only | **Local** |
 | Materials & suppliers | `MaterialsScreen` | Local seed + DataStore | **Local** |
 | Service history | `AppViewModel` | Local DataStore only | **Local** |
@@ -59,9 +59,10 @@ account will not see each other's data:
 
 1. **Saved workers** — web keeps these in `localStorage` (`client/lib/favorites.ts`),
    so device-local is consistent with web behaviour. No server table exists.
-2. **Reminders / service history** — the web app stores these in Supabase
+2. **Reminders / service history** — the web app stores reminders in Supabase
    `home_items` (`client/lib/home-items.ts`, migration
-   `20260921_home_reminders.sql`). The native app does **not** use that table yet.
+   `20260921_home_reminders.sql`), and the native app now reads/writes the same
+   table through `HomeItemsClient`. Service history is still device-local.
 3. **Customer job slips** — the web app persists these through the Vercel
    passbook API (`/api/passbook/*`, `job_records`). The native worker passbook is
    wired, but the customer `BookingsScreen` still reads the local store.
@@ -90,7 +91,7 @@ account will not see each other's data:
 
 ## Follow-ups
 
-- Phase 3: wire reminders to `home_items` and customer job slips to
-  `/api/passbook/*` so they match web.
+- Reminders now sync through `home_items` (phase 3). Remaining: wire customer job
+  slips to `/api/passbook/*` and materials to the `suppliers` table so they match web.
 - Decide whether saved workers and materials need server tables; today web does
   not sync saved workers, so device-local is acceptable until that changes.
