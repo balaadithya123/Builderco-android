@@ -152,10 +152,10 @@ fun WorkerProfileScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 4.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
                 ) {
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,14 +180,14 @@ fun WorkerProfileScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(worker.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                                     if (worker.verified) {
-                                        Icon(Icons.Rounded.Verified, contentDescription = "ID Verified", tint = VerifiedBlue, modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Rounded.Verified, contentDescription = "ID Verified", tint = VerifiedEmerald, modifier = Modifier.size(17.dp))
                                     }
                                 }
                                 Text(
-                                    text = "${worker.category} • ${worker.experienceYears}+ yrs exp",
-                                    color = BrandOrange,
+                                    text = "${worker.category} · ${worker.experienceYears} yrs",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
+                                    fontSize = 13.sp
                                 )
                                 Text(
                                     text = "${worker.locality} • ~${worker.distanceKm} km away",
