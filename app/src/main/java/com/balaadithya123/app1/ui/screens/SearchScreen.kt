@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.*
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.WorkerDirectoryCard
 import com.balaadithya123.app1.ui.theme.*
 
 private val searchCategories = listOf(
@@ -249,6 +250,34 @@ fun SearchScreen(
                 }
             }
 
+            if (activeTab == 0 && rankedWorkers.isNotEmpty()) {
+                item(key = "result_label", contentType = "result_label") {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = maxContentWidth)
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${rankedWorkers.size} pro${if (rankedWorkers.size == 1) "" else "s"} near you",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "TRUST-RANKED",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.sp,
+                            color = BrandOrange
+                        )
+                    }
+                }
+            }
+
             if (activeTab == 0) {
                 if (rankedWorkers.isEmpty()) {
                     item {
@@ -439,131 +468,15 @@ private fun RankedWorkerResultCard(
     onWhatsApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val w = ranked.worker
-    Surface(
+    WorkerDirectoryCard(
+        worker = ranked.worker,
+        onOpen = onOpenProfile,
+        onCall = onCall,
+        onWhatsApp = onWhatsApp,
+        highlight = ranked.reason,
+        testTagPrefix = "search_worker_card",
         modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onOpenProfile)
-            .testTag("search_worker_card_${w.id}"),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(Brush.radialGradient(listOf(Color(0xFFF3DEC9), Color(0xFFEBD0B5))))
-                        .border(1.dp, Color(0xFFE6C8AE), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = w.name.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString(""),
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = Color(0xFF27221E)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = w.name,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (w.verified) {
-                            Icon(Icons.Rounded.Verified, contentDescription = "Verified", tint = VerifiedBlue, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                    Text(
-                        text = "${w.category} • ${w.locality} (${w.experienceYears} yrs)",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Star, contentDescription = null, tint = StarAmber, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text("${w.rating} (${w.reviewsCount})", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        }
-                        Text(
-                            text = "${PassbookLogic.formatRupees(w.dailyRate)}/day",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = BrandOrange
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 5-tier reason explanation pill
-            Surface(
-                color = BrandOrangeSoft.copy(alpha = 0.7f),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(14.dp))
-                    Text(
-                        text = ranked.reason,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF8A2B0E)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onCall,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("search_call_${w.id}"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Rounded.Phone, contentDescription = "Call ${w.name}", tint = BrandOrange, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Call", fontWeight = FontWeight.SemiBold)
-                }
-                Button(
-                    onClick = onWhatsApp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("search_whatsapp_${w.id}"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen)
-                ) {
-                    Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp ${w.name}", tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("WhatsApp", color = Color.White, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -575,10 +488,10 @@ private fun AgencySearchCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -587,18 +500,18 @@ private fun AgencySearchCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(agency.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(agency.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     if (agency.verified) {
-                        Icon(Icons.Rounded.Verified, contentDescription = "Verified Agency", tint = VerifiedBlue, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Rounded.Verified, contentDescription = "Verified Agency", tint = VerifiedEmerald, modifier = Modifier.size(16.dp))
                     }
                 }
-                Surface(color = BrandOrangeSoft, shape = RoundedCornerShape(8.dp)) {
+                Surface(color = BrandOrange.copy(alpha = 0.12f), shape = RoundedCornerShape(9.dp)) {
                     Text(
                         text = "${agency.teamSizeBand} pros",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = BrandOrange,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                     )
                 }
             }

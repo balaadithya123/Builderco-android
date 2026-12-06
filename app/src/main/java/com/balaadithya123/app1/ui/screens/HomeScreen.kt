@@ -562,6 +562,7 @@ fun HomeScreen(
                             worker = worker,
                             onClick = { onOpenWorkerProfile(worker.id) },
                             onCallClick = { IntentActions.dialWorker(context, worker.phone) },
+                            onWhatsAppClick = { IntentActions.openWhatsApp(context, worker.phone, "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?") },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -576,6 +577,7 @@ fun HomeScreen(
                     worker = worker,
                     onClick = { onOpenWorkerProfile(worker.id) },
                     onCallClick = { IntentActions.dialWorker(context, worker.phone) },
+                    onWhatsAppClick = { IntentActions.openWhatsApp(context, worker.phone, "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?") },
                     modifier = Modifier
                         .widthIn(max = maxContentWidth)
                         .padding(horizontal = 20.dp, vertical = 6.dp)
@@ -803,140 +805,17 @@ fun FeaturedProfessionalCard(
     worker: Worker,
     onClick: () -> Unit,
     onCallClick: () -> Unit,
+    onWhatsAppClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    WorkerDirectoryCard(
+        worker = worker,
+        onOpen = onClick,
+        onCall = onCallClick,
+        onWhatsApp = onWhatsAppClick,
+        testTagPrefix = "featured_worker_card",
         modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
-            .testTag("featured_worker_card_${worker.id}"),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 4.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(66.dp)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFFF3DEC9), Color(0xFFEBD0B5))))
-                    .border(1.5.dp, Color(0xFFE6C8AE), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = worker.name.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString(""),
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    color = Color(0xFF27221E)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                val s = LocalAppStrings.current
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = worker.name,
-                        fontFamily = PlusJakartaFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (worker.verified) {
-                        Icon(
-                            imageVector = Icons.Rounded.Verified,
-                            contentDescription = "Verified Professional",
-                            tint = VerifiedBlue,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(3.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = StarAmber,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${worker.rating}",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        text = " (${worker.reviewsCount} ${s.reviewsLabel}) • ${s.categoryLabel(worker.category)}",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (worker.availableToday) VerifiedEmerald else Color.Gray)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (worker.availableToday) s.availableNow else s.checkSchedule,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(44.dp)
-                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Surface(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onCallClick)
-                    .testTag("quick_call_${worker.id}"),
-                shape = CircleShape,
-                color = BrandOrangeSoft
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Phone,
-                        contentDescription = "Call ${worker.name}",
-                        tint = BrandOrange,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-        }
-    }
+    )
 }
 
 @Composable
