@@ -20,3 +20,8 @@ Thumbs.db
 # Environment & Local Secrets
 .env
 *.local
+
+# Signing material (upload keystore is provided via CI secrets)
+*.jks
+*.keystore
+upload.keystore
