@@ -58,10 +58,16 @@ internal class SupabaseRealtimeSocket(
     ) {
         if (supabaseUrl.isBlank() || publishableKey.isBlank()) return
         this.scope = scope
+        val identityChanged = userId != this.userId || workerId != this.workerId || agencyId != this.agencyId
         this.accessToken = accessToken
         this.userId = userId
         this.workerId = workerId
         this.agencyId = agencyId
+        // Already connected: only refresh identity/token instead of opening a second socket.
+        if (!manuallyStopped && webSocket != null && !identityChanged) {
+            if (accessToken.isNotBlank()) pushAccessToken(accessToken)
+            return
+        }
         manuallyStopped = false
         reconnectAttempt = 0
         connect()
@@ -114,6 +120,10 @@ internal class SupabaseRealtimeSocket(
     }
 
     private fun connect() {
+        // Cancel any pending reconnect so we never accumulate overlapping connect attempts.
+        reconnectJob?.cancel()
+        reconnectJob = null
+
         val wsBase = supabaseUrl
             .replace("https://", "wss://")
             .replace("http://", "ws://")
@@ -122,6 +132,7 @@ internal class SupabaseRealtimeSocket(
         isSocketLive = false
         heartbeatJob?.cancel()
         webSocket?.close(1000, "Reconnecting")
+        webSocket = null
         onStateChange(RealtimeConnectionState.CONNECTING, null)
 
         val request = Request.Builder().url(wsUrl).build()
