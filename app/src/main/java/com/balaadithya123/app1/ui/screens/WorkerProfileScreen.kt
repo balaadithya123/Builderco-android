@@ -115,7 +115,7 @@ fun WorkerProfileScreen(
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = BcContentMaxWidth)
+                    .widthIn(max = BcContentMaxWidth + 32.dp)
                     .fillMaxWidth()
                     .fillMaxHeight(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
