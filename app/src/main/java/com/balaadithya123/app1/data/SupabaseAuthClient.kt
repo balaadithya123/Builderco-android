@@ -2,6 +2,8 @@ package com.balaadithya123.app1.data
 
 import com.balaadithya123.app1.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -40,11 +42,13 @@ object SupabaseAuthClient {
     }
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
-        .build()
+    private val httpClient = HttpClientProvider.client
+
+    // Serializes refresh-token usage. Supabase refresh tokens are single-use:
+    // concurrent refreshes with the same token would invalidate each other.
+    private val refreshMutex = Mutex()
+    private var lastRefreshedToken: String = ""
+    private var lastRefreshResult: AuthResult? = null
 
     suspend fun signInWithPassword(email: String, password: String): AuthResult = withContext(Dispatchers.IO) {
         val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
@@ -116,17 +120,31 @@ object SupabaseAuthClient {
 
     suspend fun refreshSession(refreshToken: String): AuthResult = withContext(Dispatchers.IO) {
         if (refreshToken.isBlank()) return@withContext AuthResult(false, message = "No refresh token")
-        val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
-        val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
-        val body = buildJsonObject {
-            put("refresh_token", refreshToken)
-        }.toString()
-        val (code, raw) = postAuth("$baseUrl/auth/v1/token?grant_type=refresh_token", apiKey, body)
-        if (code in 200..299 && raw.isNotBlank()) {
-            val session = parseSessionResponse(raw)
-            if (session != null) return@withContext AuthResult(ok = true, session = session)
+        refreshMutex.withLock {
+            // A concurrent caller may have already rotated this exact token; reuse its result
+            // instead of spending the single-use refresh token a second time.
+            if (refreshToken == lastRefreshedToken && lastRefreshResult != null) {
+                return@withLock lastRefreshResult!!
+            }
+            val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
+            val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+            val body = buildJsonObject {
+                put("refresh_token", refreshToken)
+            }.toString()
+            val (code, raw) = postAuth("$baseUrl/auth/v1/token?grant_type=refresh_token", apiKey, body)
+            val result = if (code in 200..299 && raw.isNotBlank()) {
+                val session = parseSessionResponse(raw)
+                if (session != null) AuthResult(ok = true, session = session)
+                else AuthResult(ok = false, message = parseErrorMessage(raw, code))
+            } else {
+                AuthResult(ok = false, message = parseErrorMessage(raw, code))
+            }
+            if (result.ok) {
+                lastRefreshedToken = refreshToken
+                lastRefreshResult = result
+            }
+            result
         }
-        AuthResult(ok = false, message = parseErrorMessage(raw, code))
     }
 
     suspend fun signOut(accessToken: String) = withContext(Dispatchers.IO) {
