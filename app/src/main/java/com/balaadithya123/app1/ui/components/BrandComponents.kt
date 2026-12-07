@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.ui.navigation.AppRoute
 import com.balaadithya123.app1.ui.theme.*
+import com.balaadithya123.app1.ui.components.design.BcCardShape
 
 /**
  * Exact Jetpack Compose port of client/components/BrandLogo.tsx:
@@ -200,10 +201,10 @@ fun TrustedVerifiedBanner(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(BcCardShape)
             .clickable(onClick = onClick)
             .testTag("trusted_verified_banner"),
-        shape = RoundedCornerShape(16.dp),
+        shape = BcCardShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -225,8 +226,8 @@ fun TrustedVerifiedBanner(
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = PlusJakartaFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
                 modifier = Modifier.weight(1f)
             )
             Icon(
