@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -8,15 +11,26 @@ android {
     namespace = "com.balaadithya123.app1"
     compileSdk = 36
 
+    // Load local.properties for secrets
+    val localProperties = Properties()
+    val localPropertiesFile = file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localProperties.load(FileInputStream(localPropertiesFile))
+    }
+
+    val supabaseUrl = localProperties.getProperty("supabase.url", "https://mjwuksdnbewdayhssacc.supabase.co")
+    val supabaseKey = localProperties.getProperty("supabase.key", "sb_publishable__ULoko5SRRH7WMIsO9ydkw_ZV18Nu3w")
+    val vercelUrl = localProperties.getProperty("vercel.url", "https://builderco.vercel.app")
+
     defaultConfig {
         applicationId = "com.builderco.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 3
         versionName = "1.1"
-        buildConfigField("String", "VERCEL_BASE_URL", "\"https://builderco.vercel.app\"")
-        buildConfigField("String", "SUPABASE_URL", "\"https://mjwuksdnbewdayhssacc.supabase.co\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable__ULoko5SRRH7WMIsO9ydkw_ZV18Nu3w\"")
+        buildConfigField("String", "VERCEL_BASE_URL", "\"$vercelUrl\"")
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")
     }
 
     signingConfigs {

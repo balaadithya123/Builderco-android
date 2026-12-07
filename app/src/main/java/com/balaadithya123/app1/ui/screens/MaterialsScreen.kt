@@ -51,7 +51,7 @@ fun MaterialsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             BcTopBar(
-                title = "Materials & Suppliers",
+                title = "Materials",
                 onBack = onBack,
                 actionLabel = "+ Supplier",
                 actionTestTag = "add_supplier_button",
