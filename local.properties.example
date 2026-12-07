@@ -1,0 +1,9 @@
+# Copy this file to local.properties and fill in your values
+# DO NOT commit local.properties to version control
+
+# Supabase Configuration
+supabase.url=https://mjwuksdnbewdayhssacc.supabase.co
+supabase.key=sb_publishable__ULoko5SRRH7WMIsO9ydkw_ZV18Nu3w
+
+# Vercel API Base URL
+vercel.url=https://builderco.vercel.app
