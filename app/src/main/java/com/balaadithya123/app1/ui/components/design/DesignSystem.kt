@@ -11,6 +11,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Verified
@@ -53,6 +55,9 @@ object BcSpace {
 
 /** One centered column on tablets; full width minus 16dp gutters on phones. */
 val BcContentMaxWidth: Dp = 720.dp
+
+/** Wide landscape tablet: one content column with equal side margins. */
+val BcLandscapeMaxWidth: Dp = 1040.dp
 
 val BcCardShape = RoundedCornerShape(22.dp)
 val BcControlShape = RoundedCornerShape(20.dp)
@@ -894,6 +899,66 @@ fun BcEmptyState(
             ) {
                 Text(actionLabel, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+/**
+ * Single-line entrance card for the materials section. Rates and suppliers live
+ * on the Materials screen, so this card carries only the title and a chevron.
+ */
+@Composable
+fun BcMaterialsEntryCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(BcCardShape)
+            .clickable(onClick = onClick)
+            .testTag("home_materials_entry_card"),
+        shape = BcCardShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(46.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = BrandOrangeSoft,
+                border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.32f))
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Layers,
+                        contentDescription = null,
+                        tint = BrandOrange,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+            }
+            Text(
+                text = "Materials & Suppliers",
+                fontFamily = SpaceGroteskFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }

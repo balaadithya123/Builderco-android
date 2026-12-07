@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +49,7 @@ fun AssignedProjectCard(
     enableSwipeToComplete: Boolean = true
 ) {
     val s = LocalAppStrings.current
-    val isDark = MaterialTheme.colorScheme.background == DarkBackground || isSystemInDarkTheme()
+    val isDark = isAppDarkTheme
     val haptic = LocalHapticFeedback.current
     val statusNormalized = project.status.lowercase().trim()
     val isCompleted = statusNormalized == "completed" || statusNormalized == "done"

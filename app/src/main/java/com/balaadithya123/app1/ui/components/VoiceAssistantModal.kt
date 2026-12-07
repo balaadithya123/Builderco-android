@@ -60,7 +60,7 @@ fun VoiceAssistantCallSheet(
 ) {
     val context = LocalContext.current
     val s = LocalAppStrings.current
-    val isDark = MaterialTheme.colorScheme.background == DarkBackground || isSystemInDarkTheme()
+    val isDark = isAppDarkTheme
     val systemDark = isSystemInDarkTheme()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()

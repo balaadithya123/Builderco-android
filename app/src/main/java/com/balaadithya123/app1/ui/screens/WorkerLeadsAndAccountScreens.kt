@@ -3,7 +3,6 @@ package com.balaadithya123.app1.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -237,8 +236,7 @@ fun WorkerAccountScreen(
 ) {
     val session = state.data.authSession
     val stats = state.workerStats
-    val systemDark = isSystemInDarkTheme()
-    val effectiveDark = state.data.darkMode ?: systemDark
+    val effectiveDark = state.data.darkMode ?: true
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
     val activeLang = AppLanguage.fromCode(state.data.appLanguageCode)
@@ -436,7 +434,7 @@ fun WorkerAccountScreen(
                             }
                             Switch(
                                 checked = effectiveDark,
-                                onCheckedChange = { onToggleTheme(systemDark) },
+                                onCheckedChange = { onToggleTheme(effectiveDark) },
                                 modifier = Modifier.testTag("worker_theme_switch")
                             )
                         }

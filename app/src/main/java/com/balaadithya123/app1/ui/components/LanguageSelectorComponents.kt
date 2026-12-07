@@ -3,7 +3,6 @@ package com.balaadithya123.app1.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +33,7 @@ fun LanguagePickerChip(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
-    val isDark = MaterialTheme.colorScheme.background == DarkBackground || isSystemInDarkTheme()
+    val isDark = isAppDarkTheme
     Surface(
         modifier = modifier
             .height(if (compact) 36.dp else 40.dp)
@@ -77,7 +76,7 @@ fun LanguageSelectionDialog(
     onDismiss: () -> Unit
 ) {
     val s = LocalAppStrings.current
-    val isDark = MaterialTheme.colorScheme.background == DarkBackground || isSystemInDarkTheme()
+    val isDark = isAppDarkTheme
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -210,7 +209,7 @@ fun VoiceCallLauncherBanner(
     onOpenLanguagePicker: (() -> Unit)? = null
 ) {
     val s = LocalAppStrings.current
-    val isDark = MaterialTheme.colorScheme.background == DarkBackground || isSystemInDarkTheme()
+    val isDark = isAppDarkTheme
     val bannerBrush = if (isDark) {
         Brush.horizontalGradient(listOf(Color(0xFF281913), Color(0xFF1A1B24)))
     } else {

@@ -91,6 +91,11 @@ fun HomeScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val isTablet = maxWidth >= 680.dp
+        // Landscape tablets get a wider single column and a two-up pro grid;
+        // phone landscape (~800dp wide) stays on the phone layout.
+        val isLandscapeTablet = maxWidth >= 900.dp && maxWidth > maxHeight
+        val contentMaxWidth = if (isLandscapeTablet) BcLandscapeMaxWidth else BcContentMaxWidth
+        val sidePad = if (isTablet) 0.dp else BcSpace.gutter
 
         val featuredPros = remember(data.workers, data.selectedLocation, isTablet) {
             val locToken = data.selectedLocation.split(",").first().trim().lowercase()
@@ -102,6 +107,8 @@ fun HomeScreen(
             )
             sorted.take(if (isTablet) 4 else 3)
         }
+
+        val landscapeProRows = remember(featuredPros) { featuredPros.chunked(2) }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -117,9 +124,9 @@ fun HomeScreen(
                 ) {
                     Column(
                         modifier = Modifier
-                            .widthIn(max = BcContentMaxWidth)
+                            .widthIn(max = contentMaxWidth)
                             .fillMaxWidth()
-                            .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter)
+                            .padding(horizontal = sidePad)
                     ) {
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -252,6 +259,7 @@ fun HomeScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(if (isLandscapeTablet) Modifier.widthIn(max = 620.dp) else Modifier)
                             .height(56.dp),
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
@@ -338,9 +346,9 @@ fun HomeScreen(
         item(key = "home_categories", contentType = "categories") {
             Column(
                 modifier = Modifier
-                    .widthIn(max = BcContentMaxWidth)
+                    .widthIn(max = contentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter, vertical = 22.dp)
+                    .padding(horizontal = sidePad, vertical = 22.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -404,12 +412,23 @@ fun HomeScreen(
             }
         }
 
+        if (!isLandscapeTablet) {
+            item(key = "home_materials_entry", contentType = "materials_entry") {
+                BcMaterialsEntryCard(
+                    onClick = { onOpenMaterials("All") },
+                    modifier = Modifier
+                        .widthIn(max = BcContentMaxWidth)
+                        .padding(horizontal = sidePad)
+                )
+            }
+        }
+
         item(key = "home_pros_header", contentType = "section_header") {
             Row(
                 modifier = Modifier
-                    .widthIn(max = BcContentMaxWidth)
+                    .widthIn(max = contentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter),
+                    .padding(horizontal = sidePad),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -444,17 +463,72 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
-            BcWorkerRow(
-                worker = worker,
-                onOpen = { onOpenWorkerProfile(worker.id) },
-                onCall = { IntentActions.dialWorker(context, worker.phone) },
-                onWhatsApp = { IntentActions.openWhatsApp(context, worker.phone, "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?") },
-                modifier = Modifier
-                    .widthIn(max = BcContentMaxWidth)
-                    .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter, vertical = 6.dp)
-            )
+        if (isLandscapeTablet) {
+            items(
+                items = landscapeProRows,
+                key = { row -> row.joinToString("|") { it.id } },
+                contentType = { "worker_pair" }
+            ) { row ->
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = sidePad, vertical = 6.dp)
+                        .height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    row.forEach { worker ->
+                        BcWorkerRow(
+                            worker = worker,
+                            onOpen = { onOpenWorkerProfile(worker.id) },
+                            onCall = { IntentActions.dialWorker(context, worker.phone) },
+                            onWhatsApp = {
+                                IntentActions.openWhatsApp(
+                                    context,
+                                    worker.phone,
+                                    "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?"
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                    if (row.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        } else {
+            items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
+                BcWorkerRow(
+                    worker = worker,
+                    onOpen = { onOpenWorkerProfile(worker.id) },
+                    onCall = { IntentActions.dialWorker(context, worker.phone) },
+                    onWhatsApp = {
+                        IntentActions.openWhatsApp(
+                            context,
+                            worker.phone,
+                            "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?"
+                        )
+                    },
+                    modifier = Modifier
+                        .widthIn(max = BcContentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = sidePad, vertical = 6.dp)
+                )
+            }
+        }
+
+        if (isLandscapeTablet) {
+            item(key = "home_materials_entry", contentType = "materials_entry") {
+                BcMaterialsEntryCard(
+                    onClick = { onOpenMaterials("All") },
+                    modifier = Modifier
+                        .widthIn(max = BcContentMaxWidth)
+                        .padding(horizontal = sidePad, vertical = 10.dp)
+                )
+            }
         }
 
         item(key = "home_trusted_banner", contentType = "banner") {
