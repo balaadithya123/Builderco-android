@@ -6,6 +6,7 @@ captures/
 *.apk
 *.ap_
 *.aab
+gradle-*-all.zip
 local.properties
 *.iml
 .cxx/

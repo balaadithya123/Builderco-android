@@ -272,13 +272,13 @@ fun AgencyAccountScreen(
                                 if (state.agencyDashLoading) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(18.dp),
-                                        color = Color.White,
+                                        color = OnAccentInk,
                                         strokeWidth = 2.dp
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Saving to Supabase...", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("Saving to Supabase...", color = OnAccentInk, fontWeight = FontWeight.Bold)
                                 } else {
-                                    Text(s.saveAgencyProfile, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text(s.saveAgencyProfile, color = OnAccentInk, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

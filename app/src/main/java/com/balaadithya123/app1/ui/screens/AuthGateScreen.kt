@@ -65,7 +65,7 @@ fun AuthPopupDialog(
                     .fillMaxHeight(0.9f),
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.background,
-                shadowElevation = 18.dp
+                shadowElevation = 0.dp
             ) {
                 RegisterRoleScreen(
                     data = state.data,
@@ -94,7 +94,7 @@ fun AuthPopupDialog(
                 .fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 18.dp,
+            shadowElevation = 0.dp,
             border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.25f))
         ) {
             Column(
@@ -288,14 +288,14 @@ fun AuthPopupDialog(
                     if (state.authLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
-                            color = Color.White,
+                            color = OnAccentInk,
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
                     Text(
                         text = if (modeTab == 0) "Sign In" else "Create Account",
-                        color = Color.White,
+                        color = OnAccentInk,
                         fontWeight = FontWeight.Bold
                     )
                 }

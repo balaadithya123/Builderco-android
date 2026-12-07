@@ -215,14 +215,14 @@ fun LoginScreen(
                         if (state.authLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = Color.White,
+                                color = OnAccentInk,
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
                         Text(
                             text = if (modeTab == 0) "Sign In" else "Create Account",
-                            color = Color.White,
+                            color = OnAccentInk,
                             fontWeight = FontWeight.Bold
                         )
                     }

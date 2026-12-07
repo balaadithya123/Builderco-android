@@ -126,7 +126,7 @@ fun VoiceOnboardingScreen(
                         Text(
                             "Sample Local Parser Mode: Firebase AI Logic was declined, so voice transcripts use deterministic local extraction.",
                             fontSize = 12.sp,
-                            color = Color(0xFF7D280C)
+                            color = BrandCoral
                         )
                     }
                 }
@@ -169,9 +169,9 @@ fun VoiceOnboardingScreen(
                             modifier = Modifier.fillMaxWidth().height(52.dp).testTag("voice_record_button"),
                             shape = RoundedCornerShape(16.dp)
                         ) {
-                            Icon(if (isRecording) Icons.Rounded.Stop else Icons.Rounded.Mic, contentDescription = "Record Voice", tint = Color.White)
+                            Icon(if (isRecording) Icons.Rounded.Stop else Icons.Rounded.Mic, contentDescription = "Record Voice", tint = OnAccentInk)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (isRecording) "Stop & Extract Profile" else "Record 60s Voice Intro", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(if (isRecording) "Stop & Extract Profile" else "Record 60s Voice Intro", color = OnAccentInk, fontWeight = FontWeight.Bold)
                         }
 
                         audioNote?.let { Text(it, fontSize = 12.sp, color = BrandOrange) }
@@ -239,7 +239,7 @@ fun VoiceOnboardingScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("publish_voice_worker_button")
                             ) {
-                                Text("Save & Publish Worker Profile", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Save & Publish Worker Profile", color = OnAccentInk, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

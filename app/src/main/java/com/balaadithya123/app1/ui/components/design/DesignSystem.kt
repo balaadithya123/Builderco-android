@@ -16,18 +16,25 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.balaadithya123.app1.R
 import com.balaadithya123.app1.data.PassbookLogic
+import com.balaadithya123.app1.data.Supplier
 import com.balaadithya123.app1.data.Worker
 import com.balaadithya123.app1.ui.theme.*
 
@@ -41,11 +48,14 @@ import com.balaadithya123.app1.ui.theme.*
 object BcSpace {
     val gutter: Dp = 16.dp
     val section: Dp = 24.dp
-    val cardGap: Dp = 10.dp
+    val cardGap: Dp = 12.dp
 }
 
-val BcCardShape = RoundedCornerShape(16.dp)
-val BcControlShape = RoundedCornerShape(12.dp)
+/** One centered column on tablets; full width minus 16dp gutters on phones. */
+val BcContentMaxWidth: Dp = 720.dp
+
+val BcCardShape = RoundedCornerShape(22.dp)
+val BcControlShape = RoundedCornerShape(20.dp)
 val BcPillShape = RoundedCornerShape(999.dp)
 
 /** Section title with an optional single text action. No uppercase eyebrows. */
@@ -66,7 +76,7 @@ fun BcSectionHeader(
             text = title,
             fontFamily = SpaceGroteskFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+            fontSize = 20.sp,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -75,9 +85,10 @@ fun BcSectionHeader(
         if (actionLabel != null && onAction != null) {
             Row(
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .clip(BcControlShape)
                     .clickable(onClick = onAction)
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
                     .then(if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -85,8 +96,8 @@ fun BcSectionHeader(
                 Text(
                     text = actionLabel,
                     color = BrandOrange,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -131,9 +142,9 @@ fun BcPill(
         modifier = modifier
             .clip(BcPillShape)
             .background(bg)
-            .padding(horizontal = 9.dp, vertical = 4.dp)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
-        Text(text = text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
+        Text(text = text, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
     }
 }
 
@@ -147,16 +158,15 @@ fun BcAvatar(name: String, size: Dp = 44.dp, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(BrandOrangeSoft)
-            .border(1.dp, BrandOrange.copy(alpha = 0.18f), CircleShape),
+            .background(BrandOrange.copy(alpha = 0.16f)),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = initial,
             fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             fontSize = (size.value * 0.34f).sp,
-            color = Color(0xFF7A2A0C)
+            color = BrandOrange
         )
     }
 }
@@ -168,20 +178,21 @@ fun BcRating(value: String, mutedSuffix: String? = null, modifier: Modifier = Mo
             imageVector = Icons.Rounded.Star,
             contentDescription = null,
             tint = StarAmber,
-            modifier = Modifier.size(13.dp)
+            modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.width(3.dp))
         Text(
             text = value,
             fontFamily = SpaceGroteskFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 12.5.sp,
+            fontSize = 15.sp,
             color = MaterialTheme.colorScheme.onSurface
         )
         if (mutedSuffix != null) {
             Text(
                 text = " $mutedSuffix",
-                fontSize = 12.sp,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -190,9 +201,64 @@ fun BcRating(value: String, mutedSuffix: String? = null, modifier: Modifier = Mo
     }
 }
 
+/** Rupee amount at a chosen size; the unit stays small and secondary. */
+@Composable
+fun BcPrice(
+    amount: String,
+    modifier: Modifier = Modifier,
+    unit: String? = null,
+    numberSize: Int = 20,
+    color: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Text(
+            text = amount,
+            fontFamily = SpaceGroteskFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = numberSize.sp,
+            lineHeight = (numberSize + 4).sp,
+            color = color,
+            style = TextStyle(fontFeatureSettings = "tnum"),
+            maxLines = 1
+        )
+        if (!unit.isNullOrBlank()) {
+            Text(
+                text = unit,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 4.dp, bottom = 3.dp)
+            )
+        }
+    }
+}
+
+/** Flat, non-interactive tag for services. No border, so it cannot look tappable. */
+@Composable
+fun BcTag(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(BcPillShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
 /**
- * The one worker row used on Home, Search and Saved. Compact by default: the row
- * itself opens the profile, while call / WhatsApp stay as icon actions.
+ * The one worker card used on Home, Search and Saved. The card opens the profile;
+ * the two actions are solid 48dp buttons on their own row so they can never collide
+ * with the name, rating or price.
  */
 @Composable
 fun BcWorkerRow(
@@ -215,115 +281,233 @@ fun BcWorkerRow(
         shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BcAvatar(worker.name, 44.dp)
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                BcAvatar(worker.name, 48.dp)
 
-            Spacer(modifier = Modifier.width(11.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = worker.name,
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (worker.verified) {
-                        Icon(
-                            imageVector = Icons.Rounded.Verified,
-                            contentDescription = "Verified professional",
-                            tint = VerifiedEmerald,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "${worker.category} · ${worker.locality} · ${worker.distanceKm} km",
-                    fontSize = 12.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    BcRating(worker.rating.toString(), "(${worker.reviewsCount})")
-                    Text("·", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = "${PassbookLogic.formatRupees(worker.dailyRate)}/day",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
-                    )
-                    if (worker.availableToday) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text(
-                            text = "· Available",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = VerifiedEmerald,
-                            maxLines = 1
+                            text = worker.name,
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
+                        if (worker.verified) {
+                            Icon(
+                                imageVector = Icons.Rounded.Verified,
+                                contentDescription = "Verified professional",
+                                tint = VerifiedEmerald,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
                     }
-                }
-                if (!highlight.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = highlight,
-                        fontSize = 11.5.sp,
+                        text = "${worker.category} · ${worker.locality} · ${worker.distanceKm} km",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
-                        color = BrandOrange,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    BcRating(worker.rating.toString(), "(${worker.reviewsCount})")
                 }
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            IconButton(
-                onClick = onCall,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(BrandOrange.copy(alpha = 0.10f))
-                    .testTag("${testTagPrefix}_call_${worker.id}")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Phone,
-                    contentDescription = "Call ${worker.name}",
-                    tint = BrandOrange,
-                    modifier = Modifier.size(18.dp)
+                BcPrice(
+                    amount = PassbookLogic.formatRupees(worker.dailyRate),
+                    unit = "/day",
+                    numberSize = 22
+                )
+                if (worker.availableToday) {
+                    BcPill(text = "Available today", tone = BcTone.Trust)
+                }
+            }
+
+            if (!highlight.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = highlight,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = BrandOrange,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(
-                onClick = onWhatsApp,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(WhatsAppGreen.copy(alpha = 0.10f))
-                    .testTag("${testTagPrefix}_whatsapp_${worker.id}")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Chat,
-                    contentDescription = "WhatsApp ${worker.name}",
-                    tint = WhatsAppGreen,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            BcActionRow(
+                onCall = onCall,
+                onWhatsApp = onWhatsApp,
+                callTestTag = "${testTagPrefix}_call_${worker.id}",
+                whatsAppTestTag = "${testTagPrefix}_whatsapp_${worker.id}"
+            )
         }
+    }
+}
+
+/** Solid 48dp Call button. Orange fill, ink label. */
+@Composable
+fun BcCallButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "Call",
+    enabled: Boolean = true,
+    testTag: String? = null
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .height(48.dp)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        shape = BcControlShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = BrandOrange,
+            contentColor = OnAccentInk,
+            disabledContainerColor = BrandOrange.copy(alpha = 0.3f),
+            disabledContentColor = OnAccentInk.copy(alpha = 0.45f)
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Phone,
+            contentDescription = null,
+            tint = if (enabled) OnAccentInk else OnAccentInk.copy(alpha = 0.45f),
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            color = if (enabled) OnAccentInk else OnAccentInk.copy(alpha = 0.45f),
+            maxLines = 1
+        )
+    }
+}
+
+/** Solid 48dp WhatsApp button. Green fill, ink label, outlined brand mark. */
+@Composable
+fun BcWhatsAppButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "WhatsApp",
+    enabled: Boolean = true,
+    testTag: String? = null
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .height(48.dp)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        shape = BcControlShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = WhatsAppGreen,
+            contentColor = OnAccentInk,
+            disabledContainerColor = WhatsAppGreen.copy(alpha = 0.28f),
+            disabledContentColor = OnAccentInk.copy(alpha = 0.45f)
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_whatsapp),
+            contentDescription = null,
+            tint = if (enabled) OnAccentInk else OnAccentInk.copy(alpha = 0.45f),
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            color = if (enabled) OnAccentInk else OnAccentInk.copy(alpha = 0.45f),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun BcActionRow(
+    onCall: () -> Unit,
+    onWhatsApp: () -> Unit,
+    modifier: Modifier = Modifier,
+    callLabel: String = "Call",
+    whatsAppLabel: String = "WhatsApp",
+    whatsAppEnabled: Boolean = true,
+    callTestTag: String? = null,
+    whatsAppTestTag: String? = null
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        BcCallButton(
+            onClick = onCall,
+            label = callLabel,
+            modifier = Modifier.weight(1f),
+            testTag = callTestTag
+        )
+        BcWhatsAppButton(
+            onClick = onWhatsApp,
+            label = whatsAppLabel,
+            enabled = whatsAppEnabled,
+            modifier = Modifier.weight(1f),
+            testTag = whatsAppTestTag
+        )
+    }
+}
+
+/** Reusable sticky action bar with the same two actions on both profile screens. */
+@Composable
+fun BcStickyActionBar(
+    onCall: () -> Unit,
+    onWhatsApp: () -> Unit,
+    callLabel: String,
+    whatsAppLabel: String,
+    modifier: Modifier = Modifier,
+    whatsAppEnabled: Boolean = true,
+    callTestTag: String? = null,
+    whatsAppTestTag: String? = null
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding(),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        BcActionRow(
+            onCall = onCall,
+            onWhatsApp = onWhatsApp,
+            callLabel = callLabel,
+            whatsAppLabel = whatsAppLabel,
+            whatsAppEnabled = whatsAppEnabled,
+            callTestTag = callTestTag,
+            whatsAppTestTag = whatsAppTestTag,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        )
     }
 }
 
@@ -360,14 +544,14 @@ fun BcListRow(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
@@ -375,14 +559,14 @@ fun BcListRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -390,7 +574,8 @@ fun BcListRow(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -400,8 +585,8 @@ fun BcListRow(
         if (trailingText != null) {
             Text(
                 text = trailingText,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -425,7 +610,170 @@ fun BcDivider(modifier: Modifier = Modifier) {
     )
 }
 
-/** Standard top bar: back arrow, tight title block, one optional text action. */
+/**
+ * Shimmer skeleton placeholder. Reserves exact space so content sliding in does
+ * not cause layout jank. Mirrors the shape and size of the real element it replaces.
+ */
+@Composable
+fun BcSkeleton(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(4.dp),
+    height: Dp = 16.dp
+) {
+    Box(
+        modifier = modifier
+            .height(height)
+            .clip(shape),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .then(Modifier
+                    .graphicsLayer {
+                        scaleX = 1.05f
+                        scaleY = 1.05f
+                    }
+                )
+        )
+    }
+}
+
+/**
+ * Decluttered profile identity card: avatar + name + verified badge, meta line,
+ * then the price block. Actions live in the sticky bar, never in this header.
+ */
+@Composable
+fun BcProfileCard(
+    worker: Worker,
+    modifier: Modifier = Modifier,
+    rateRange: String? = null
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = BcCardShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                BcAvatar(worker.name, 56.dp)
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = worker.name,
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 22.sp,
+                            lineHeight = 26.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (worker.verified) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Verified,
+                                    contentDescription = "Verified professional",
+                                    tint = VerifiedEmerald,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Verified",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = VerifiedEmerald
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${worker.category} · ${worker.locality} · ${worker.distanceKm} km",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    BcRating(worker.rating.toString(), "(${worker.reviewsCount} reviews)")
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    BcPrice(
+                        amount = PassbookLogic.formatRupees(worker.dailyRate),
+                        unit = "/day",
+                        numberSize = 30
+                    )
+                    if (!rateRange.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = rateRange,
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 24.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                BcPill(
+                    text = if (worker.availableToday) "Available today" else "Schedule ahead",
+                    tone = if (worker.availableToday) BcTone.Trust else BcTone.Neutral
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Small service tag chip used in grids. Pill-shaped, muted background, accent text.
+ */
+@Composable
+fun AssistChip(
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = BcPillShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    ) {
+        label()
+    }
+}
+
+/** Standard top bar: back arrow, tight title block, one optional text or icon action. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BcTopBar(
@@ -434,6 +782,9 @@ fun BcTopBar(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     actionLabel: String? = null,
+    actionIcon: ImageVector? = null,
+    actionContentDescription: String? = null,
+    actionTint: Color = BrandOrange,
     actionTestTag: String? = null,
     onAction: (() -> Unit)? = null
 ) {
@@ -445,14 +796,15 @@ fun BcTopBar(
                     text = title,
                     fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 19.sp,
+                    fontSize = 20.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        fontSize = 12.sp,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -468,12 +820,27 @@ fun BcTopBar(
             }
         },
         actions = {
-            if (actionLabel != null && onAction != null) {
-                TextButton(
-                    onClick = onAction,
-                    modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier
-                ) {
-                    Text(actionLabel, color = BrandOrange, fontWeight = FontWeight.SemiBold)
+            if (onAction != null) {
+                if (actionIcon != null) {
+                    IconButton(
+                        onClick = onAction,
+                        modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier
+                    ) {
+                        Icon(
+                            imageVector = actionIcon,
+                            contentDescription = actionContentDescription,
+                            tint = actionTint
+                        )
+                    }
+                } else if (actionLabel != null) {
+                    TextButton(
+                        onClick = onAction,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .then(if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier)
+                    ) {
+                        Text(actionLabel, color = BrandOrange, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
                 }
             }
         },
@@ -527,6 +894,90 @@ fun BcEmptyState(
             ) {
                 Text(actionLabel, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+/**
+ * Materials list card: identity, rating, category + area and the cheapest
+ * indicative price. The whole card opens the supplier profile, so there are no
+ * inline steppers or call buttons here.
+ */
+@Composable
+fun BcSupplierCard(
+    supplier: Supplier,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cheapest = remember(supplier.products) {
+        supplier.products.filter { it.indicativePrice != null }
+            .minByOrNull { it.indicativePrice ?: Int.MAX_VALUE }
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(BcCardShape)
+            .clickable(onClick = onClick)
+            .testTag("supplier_card_${supplier.id}"),
+        shape = BcCardShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = supplier.name,
+                    fontFamily = SpaceGroteskFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 17.sp,
+                    lineHeight = 22.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                BcRating(supplier.rating.toString())
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "${supplier.category} · ${supplier.area}, ${supplier.city}",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                if (cheapest?.indicativePrice != null) {
+                    BcPrice(
+                        amount = "From ${PassbookLogic.formatRupees(cheapest.indicativePrice)}",
+                        unit = "/${cheapest.unit}",
+                        numberSize = 20
+                    )
+                } else {
+                    Text(
+                        text = "Ask for price",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(20.dp)
+            )
         }
     }
 }

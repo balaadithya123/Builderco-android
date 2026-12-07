@@ -236,7 +236,7 @@ fun BookingsScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
-                ) { Text("Save", color = Color.White) }
+                ) { Text("Save", color = OnAccentInk) }
             },
             dismissButton = {
                 TextButton(onClick = { showAddReminder = false }) { Text("Cancel") }
@@ -290,7 +290,7 @@ fun BookingsScreen(
                         if (err != null) errorMsg = err else showAddSlip = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
-                ) { Text("Issue Slip", color = Color.White) }
+                ) { Text("Issue Slip", color = OnAccentInk) }
             },
             dismissButton = { TextButton(onClick = { showAddSlip = false }) { Text("Cancel") } }
         )
@@ -329,7 +329,7 @@ fun BookingsScreen(
                         if (err != null) errorMsg = err else showAddRate = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
-                ) { Text("Save Rate", color = Color.White) }
+                ) { Text("Save Rate", color = OnAccentInk) }
             },
             dismissButton = { TextButton(onClick = { showAddRate = false }) { Text("Cancel") } }
         )
@@ -348,7 +348,7 @@ private fun ReminderCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(1.dp, if (urgent) BrandOrange.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -382,9 +382,9 @@ private fun ReminderCard(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = VerifiedEmerald)
                 ) {
-                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = OnAccentInk, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Mark Done", color = Color.White, fontSize = 13.sp)
+                    Text("Mark Done", color = OnAccentInk, fontSize = 13.sp)
                 }
                 OutlinedButton(
                     onClick = onFindPros,
@@ -409,7 +409,7 @@ private fun JobSlipCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -452,7 +452,7 @@ private fun JobSlipCard(
                         modifier = Modifier.weight(1f).height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = VerifiedEmerald),
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text("Confirm", color = Color.White) }
+                    ) { Text("Confirm", color = OnAccentInk) }
                     OutlinedButton(
                         onClick = onDecline,
                         modifier = Modifier.weight(1f).height(48.dp),

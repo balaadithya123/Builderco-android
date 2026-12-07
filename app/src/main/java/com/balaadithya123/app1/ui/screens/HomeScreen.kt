@@ -25,8 +25,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -38,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.*
 import com.balaadithya123.app1.ui.components.*
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.theme.*
@@ -60,7 +59,6 @@ fun HomeScreen(
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
     var searchInput by remember { mutableStateOf("") }
-    var selectedMaterialCategory by remember { mutableStateOf("All") }
     var showLocationSheet by remember { mutableStateOf(false) }
     var customLocation by remember { mutableStateOf(data.selectedLocation) }
     var gpsStatus by remember { mutableStateOf<String?>(null) }
@@ -87,22 +85,12 @@ fun HomeScreen(
         }
     }
 
-    val isDark = MaterialTheme.colorScheme.background == DarkBackground
-    val heroGradient = remember(isDark) {
-        if (isDark) {
-            Brush.verticalGradient(listOf(DarkBackground, DarkBackground))
-        } else {
-            Brush.verticalGradient(listOf(Color(0xFFFDF8F4), Color(0xFFF9F1EB), LightBackground))
-        }
-    }
-
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(heroGradient)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         val isTablet = maxWidth >= 680.dp
-        val maxContentWidth = 960.dp
 
         val featuredPros = remember(data.workers, data.selectedLocation, isTablet) {
             val locToken = data.selectedLocation.split(",").first().trim().lowercase()
@@ -127,17 +115,11 @@ fun HomeScreen(
                         .statusBarsPadding(),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    HeroArchitecturalBackdrop(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .padding(top = 48.dp)
-                    )
-
                     Column(
                         modifier = Modifier
-                            .widthIn(max = maxContentWidth)
+                            .widthIn(max = BcContentMaxWidth)
                             .fillMaxWidth()
-                            .padding(horizontal = if (isTablet) 28.dp else 20.dp)
+                            .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter)
                     ) {
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -172,7 +154,7 @@ fun HomeScreen(
                                     .testTag("location_picker_pill"),
                                 shape = RoundedCornerShape(24.dp),
                                 color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 3.dp,
+                                shadowElevation = 0.dp,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                             ) {
                                 Row(
@@ -190,7 +172,7 @@ fun HomeScreen(
                                         text = data.selectedLocation.split(",").first(),
                                         fontFamily = PlusJakartaFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
+                                        fontSize = 15.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -212,7 +194,7 @@ fun HomeScreen(
                                     .testTag("profile_avatar_button"),
                                 shape = CircleShape,
                                 color = if (session != null) BrandOrangeSoft else MaterialTheme.colorScheme.surface,
-                                shadowElevation = 3.dp,
+                                shadowElevation = 0.dp,
                                 border = BorderStroke(
                                     1.dp,
                                     if (session != null) BrandOrange.copy(alpha = 0.6f)
@@ -258,8 +240,8 @@ fun HomeScreen(
                         Text(
                             text = s.heroSubtitle,
                             style = MaterialTheme.typography.bodyLarge,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 24.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.widthIn(max = 520.dp)
                         )
@@ -294,7 +276,7 @@ fun HomeScreen(
                                     Text(
                                         text = s.searchPlaceholder,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 14.sp,
+                                        fontSize = 16.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -356,9 +338,9 @@ fun HomeScreen(
         item(key = "home_categories", contentType = "categories") {
             Column(
                 modifier = Modifier
-                    .widthIn(max = maxContentWidth)
+                    .widthIn(max = BcContentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 28.dp else 20.dp, vertical = 22.dp)
+                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter, vertical = 22.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -368,7 +350,7 @@ fun HomeScreen(
                     Text(
                         text = s.exploreServices,
                         style = MaterialTheme.typography.titleLarge,
-                        fontSize = 19.sp
+                        fontSize = 20.sp
                     )
                     Row(
                         modifier = Modifier
@@ -383,7 +365,7 @@ fun HomeScreen(
                             text = s.viewAll,
                             color = BrandOrange,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
+                            fontSize = 15.sp
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -397,7 +379,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 val allCategories = remember {
-                    listOf("Electrician", "Plumber", "Cleaning", "Painting", "Carpenter", "More")
+                    listOf("Electrician", "Plumber", "Cleaning", "Painting", "Carpenter", "Materials", "More")
                 }
 
                 Row(
@@ -410,8 +392,11 @@ fun HomeScreen(
                         ServiceCategoryTile(
                             title = title,
                             onClick = {
-                                if (title == "More") onOpenMoreServices()
-                                else onSearchSubmit("", title)
+                                when (title) {
+                                    "More" -> onOpenMoreServices()
+                                    "Materials" -> onOpenMaterials("All")
+                                    else -> onSearchSubmit("", title)
+                                }
                             }
                         )
                     }
@@ -422,16 +407,16 @@ fun HomeScreen(
         item(key = "home_pros_header", contentType = "section_header") {
             Row(
                 modifier = Modifier
-                    .widthIn(max = maxContentWidth)
+                    .widthIn(max = BcContentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 28.dp else 20.dp),
+                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = s.prosNearYou,
                     style = MaterialTheme.typography.titleLarge,
-                    fontSize = 19.sp
+                    fontSize = 20.sp
                 )
                 Row(
                     modifier = Modifier
@@ -446,7 +431,7 @@ fun HomeScreen(
                         text = s.seeAll,
                         color = BrandOrange,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
+                        fontSize = 15.sp
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -459,95 +444,17 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        if (isTablet) {
-            val proPairs = featuredPros.chunked(2)
-            items(proPairs, key = { pair -> pair.joinToString("_") { it.id } }, contentType = { "worker_grid_row" }) { pair ->
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = maxContentWidth)
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    pair.forEach { worker ->
-                        FeaturedProfessionalCard(
-                            worker = worker,
-                            onClick = { onOpenWorkerProfile(worker.id) },
-                            onCallClick = { IntentActions.dialWorker(context, worker.phone) },
-                            onWhatsAppClick = { IntentActions.openWhatsApp(context, worker.phone, "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?") },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (pair.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        } else {
-            items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
-                FeaturedProfessionalCard(
-                    worker = worker,
-                    onClick = { onOpenWorkerProfile(worker.id) },
-                    onCallClick = { IntentActions.dialWorker(context, worker.phone) },
-                    onWhatsAppClick = { IntentActions.openWhatsApp(context, worker.phone, "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?") },
-                    modifier = Modifier
-                        .widthIn(max = maxContentWidth)
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
-                )
-            }
-        }
-
-        item(key = "home_materials_header", contentType = "section_header") {
-            Spacer(modifier = Modifier.height(16.dp))
-            Column(
+        items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
+            BcWorkerRow(
+                worker = worker,
+                onOpen = { onOpenWorkerProfile(worker.id) },
+                onCall = { IntentActions.dialWorker(context, worker.phone) },
+                onWhatsApp = { IntentActions.openWhatsApp(context, worker.phone, "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?") },
                 modifier = Modifier
-                    .widthIn(max = maxContentWidth)
+                    .widthIn(max = BcContentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 28.dp else 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = s.materialsSectionTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontSize = 19.sp
-                        )
-                        Text(
-                            text = s.materialsSectionSubtitle,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onOpenMaterials(selectedMaterialCategory) }
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                            .testTag("home_materials_see_all"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = s.seeAll,
-                            color = BrandOrange,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = s.seeAll,
-                            tint = BrandOrange,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(2.dp))
+                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter, vertical = 6.dp)
+            )
         }
 
         item(key = "home_trusted_banner", contentType = "banner") {
@@ -555,8 +462,8 @@ fun HomeScreen(
             TrustedVerifiedBanner(
                 onClick = onOpenTrustedPortal,
                 modifier = Modifier
-                    .widthIn(max = maxContentWidth)
-                    .padding(horizontal = if (isTablet) 28.dp else 20.dp)
+                    .widthIn(max = BcContentMaxWidth)
+                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter)
             )
         }
     }
@@ -589,7 +496,7 @@ fun HomeScreen(
                     }
 
                     gpsStatus?.let {
-                        Text(it, fontSize = 12.sp, color = BrandOrange)
+                        Text(it, fontSize = 14.sp, color = BrandOrange)
                     }
 
                     OutlinedTextField(
@@ -600,7 +507,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text("Popular Localities", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Popular Localities", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         SeedDirectory.popularLocalities.chunked(2).forEach { pair ->
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -610,7 +517,7 @@ fun HomeScreen(
                                             onLocationSelected(loc)
                                             showLocationSheet = false
                                         },
-                                        label = { Text(loc.split(",").first(), fontSize = 12.sp) },
+                                        label = { Text(loc.split(",").first(), fontSize = 14.sp) },
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -627,7 +534,7 @@ fun HomeScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
                 ) {
-                    Text("Apply", color = Color.White)
+                    Text("Apply", color = OnAccentInk)
                 }
             },
             dismissButton = {
@@ -638,190 +545,3 @@ fun HomeScreen(
         )
     }
 }
-
-@Composable
-fun FeaturedProfessionalCard(
-    worker: Worker,
-    onClick: () -> Unit,
-    onCallClick: () -> Unit,
-    onWhatsAppClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    WorkerDirectoryCard(
-        worker = worker,
-        onOpen = onClick,
-        onCall = onCallClick,
-        onWhatsApp = onWhatsAppClick,
-        testTagPrefix = "featured_worker_card",
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun HomeMaterialSupplierCard(
-    supplier: Supplier,
-    onOpenDetails: () -> Unit,
-    onCallClick: () -> Unit,
-    onWhatsAppQuote: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onOpenDetails)
-            .testTag("home_supplier_card_${supplier.id}"),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 4.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier.size(44.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = BrandOrangeSoft
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.LocalShipping,
-                                contentDescription = supplier.category,
-                                tint = BrandOrange,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = supplier.name,
-                            fontFamily = PlusJakartaFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${supplier.area}, ${supplier.city} • ${supplier.deliveryRadiusKm} km delivery",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = BrandOrangeSoft
-                    ) {
-                        Text(
-                            text = supplier.category,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BrandOrange,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Star,
-                            contentDescription = null,
-                            tint = StarAmber,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text(
-                            text = "${supplier.rating}",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                supplier.products.take(2).forEach { prod ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = prod.name,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = prod.indicativePrice?.let { "${PassbookLogic.formatRupees(it)} / ${prod.unit}" } ?: "Quote",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BrandOrange
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onCallClick,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(0.42f)
-                        .height(48.dp)
-                        .testTag("home_supplier_call_${supplier.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Phone,
-                        contentDescription = "Call ${supplier.name}",
-                        tint = BrandOrange,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Call", fontWeight = FontWeight.SemiBold)
-                }
-                Button(
-                    onClick = onWhatsAppQuote,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen),
-                    modifier = Modifier
-                        .weight(0.58f)
-                        .height(48.dp)
-                        .testTag("home_supplier_quote_${supplier.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Chat,
-                        contentDescription = "WhatsApp Quote ${supplier.name}",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("WhatsApp Quote", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
-            }
-        }
-    }
-}
-

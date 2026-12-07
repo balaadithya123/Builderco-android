@@ -173,7 +173,7 @@ fun MessagesScreen(
                                 ) {
                                     Text(
                                         text = msg.text,
-                                        color = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface,
+                                        color = if (isUser) OnAccentInk else MaterialTheme.colorScheme.onSurface,
                                         fontSize = 13.sp,
                                         modifier = Modifier.padding(12.dp)
                                     )
@@ -243,7 +243,7 @@ fun MessagesScreen(
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = BrandOrange),
                             modifier = Modifier.size(48.dp).testTag("concierge_send_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = Color.White)
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = OnAccentInk)
                         }
                     }
                 }
@@ -298,7 +298,7 @@ fun MessagesScreen(
                                         colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                                         modifier = Modifier.fillMaxWidth().height(48.dp).testTag("find_matching_pros_button")
                                     ) {
-                                        Text("Match Top Pros Instantly", color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text("Match Top Pros Instantly", color = OnAccentInk, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -326,7 +326,7 @@ fun MessagesScreen(
                                                 },
                                                 colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen),
                                                 modifier = Modifier.weight(1f).height(48.dp)
-                                            ) { Text("WhatsApp Need", color = Color.White, fontSize = 12.sp) }
+                                            ) { Text("WhatsApp Need", color = OnAccentInk, fontSize = 12.sp) }
                                             OutlinedButton(
                                                 onClick = {
                                                     onCreateCallback(

@@ -104,8 +104,9 @@ fun SearchScreen(
                             fontSize = 19.sp
                         )
                         Text(
-                            text = "Near ${data.selectedLocation} • 0% Commission",
-                            fontSize = 12.sp,
+                            text = "Near ${data.selectedLocation}",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -534,9 +535,9 @@ private fun AgencySearchCard(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen)
                 ) {
-                    Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp Agency", tint = Color.White)
+                    Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp Agency", tint = OnAccentInk)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("WhatsApp", color = Color.White)
+                    Text("WhatsApp", color = OnAccentInk)
                 }
             }
         }
@@ -568,7 +569,7 @@ private fun EmptySearchNotice(onClearFilters: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                 modifier = Modifier.height(48.dp)
             ) {
-                Text("Reset Filters", color = Color.White)
+                Text("Reset Filters", color = OnAccentInk)
             }
         }
     }

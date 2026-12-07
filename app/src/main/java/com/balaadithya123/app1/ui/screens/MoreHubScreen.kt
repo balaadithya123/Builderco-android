@@ -39,8 +39,7 @@ fun MoreHubScreen(
     onNavigate: (AppRoute) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val systemDark = isSystemInDarkTheme()
-    val effectiveDark = data.darkMode ?: systemDark
+    val effectiveDark = data.darkMode ?: true
     val session = data.authSession
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
@@ -241,7 +240,7 @@ fun MoreHubScreen(
                         }
                         Switch(
                             checked = effectiveDark,
-                            onCheckedChange = { onToggleTheme(systemDark) },
+                            onCheckedChange = { onToggleTheme(effectiveDark) },
                             modifier = Modifier.testTag("theme_switch")
                         )
                     }

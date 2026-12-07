@@ -149,7 +149,7 @@ fun LanguageSelectionDialog(
                                         text = lang.shortBadge,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = if (selected) Color.White else BrandOrange
+                                        color = if (selected) OnAccentInk else BrandOrange
                                     )
                                 }
                             }
@@ -224,7 +224,7 @@ fun VoiceCallLauncherBanner(
             .clickable(onClick = onStartVoiceCall)
             .testTag("voice_assistant_launcher_banner"),
         shape = RoundedCornerShape(20.dp),
-        shadowElevation = 6.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.5f))
     ) {
         Row(
@@ -238,13 +238,13 @@ fun VoiceCallLauncherBanner(
                 modifier = Modifier.size(46.dp),
                 shape = CircleShape,
                 color = BrandOrange,
-                shadowElevation = 4.dp
+                shadowElevation = 0.dp
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.RecordVoiceOver,
                         contentDescription = s.startVoiceCall,
-                        tint = Color.White,
+                        tint = OnAccentInk,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -259,10 +259,10 @@ fun VoiceCallLauncherBanner(
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = Color.White
+                        color = OnAccentInk
                     )
                     Surface(
-                        color = Color(0xFF059669),
+                        color = WhatsAppGreen,
                         shape = RoundedCornerShape(999.dp),
                         modifier = if (onOpenLanguagePicker != null) {
                             Modifier.clip(RoundedCornerShape(999.dp)).clickable(onClick = onOpenLanguagePicker)
@@ -270,7 +270,7 @@ fun VoiceCallLauncherBanner(
                     ) {
                         Text(
                             text = s.language.shortBadge,
-                            color = Color.White,
+                            color = OnAccentInk,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
@@ -280,7 +280,7 @@ fun VoiceCallLauncherBanner(
                 Text(
                     text = s.voiceCallBannerSubtitle,
                     fontSize = 11.sp,
-                    color = Color.White.copy(alpha = 0.78f),
+                    color = OnAccentInk.copy(alpha = 0.78f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     lineHeight = 15.sp
@@ -288,14 +288,14 @@ fun VoiceCallLauncherBanner(
             }
             Surface(
                 shape = CircleShape,
-                color = Color(0xFF059669),
+                color = WhatsAppGreen,
                 modifier = Modifier.size(38.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.Call,
                         contentDescription = s.startVoiceCall,
-                        tint = Color.White,
+                        tint = OnAccentInk,
                         modifier = Modifier.size(19.dp)
                     )
                 }

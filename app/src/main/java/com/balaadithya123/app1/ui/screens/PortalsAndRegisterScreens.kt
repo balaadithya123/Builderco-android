@@ -117,7 +117,7 @@ fun RegisterRoleScreen(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                                 modifier = Modifier.fillMaxWidth().height(50.dp).testTag("submit_register_worker")
-                            ) { Text("Create Worker Account", color = Color.White, fontWeight = FontWeight.Bold) }
+                            ) { Text("Create Worker Account", color = OnAccentInk, fontWeight = FontWeight.Bold) }
                         }
                     }
 
@@ -168,7 +168,7 @@ fun RegisterRoleScreen(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                                 modifier = Modifier.fillMaxWidth().height(50.dp)
-                            ) { Text("Create Agency Account & Join", color = Color.White, fontWeight = FontWeight.Bold) }
+                            ) { Text("Create Agency Account & Join", color = OnAccentInk, fontWeight = FontWeight.Bold) }
                         }
                     }
 
@@ -202,7 +202,7 @@ fun RegisterRoleScreen(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                                 modifier = Modifier.fillMaxWidth().height(50.dp)
-                            ) { Text("List Material Depot", color = Color.White, fontWeight = FontWeight.Bold) }
+                            ) { Text("List Material Depot", color = OnAccentInk, fontWeight = FontWeight.Bold) }
                         }
                     }
                 }

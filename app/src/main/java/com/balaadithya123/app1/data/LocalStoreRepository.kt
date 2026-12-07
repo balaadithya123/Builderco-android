@@ -67,11 +67,24 @@ class LocalStoreRepository(private val context: Context) {
     @Volatile
     private var lastParsedData: PersistedAppData = PersistedAppData()
 
+    /**
+     * Older installs persisted a copy of the seed suppliers, including mismatched
+     * city pincodes (Chennai depots listing Bengaluru pins and vice versa). Known
+     * seed ids are refreshed from [SeedDirectory]; anything the user added is kept.
+     */
+    private fun reconcileSeedSuppliers(data: PersistedAppData): PersistedAppData {
+        val seedById = SeedDirectory.suppliers.associateBy { it.id }
+        if (data.suppliers.none { seedById.containsKey(it.id) }) return data
+        val reconciled = data.suppliers.map { seedById[it.id] ?: it }
+        return if (reconciled == data.suppliers) data else data.copy(suppliers = reconciled)
+    }
+
     private fun decodeOrCached(raw: String?): PersistedAppData {
         if (raw.isNullOrBlank()) return PersistedAppData()
         if (raw == lastRawJson) return lastParsedData
         val decoded = runCatching { json.decodeFromString<PersistedAppData>(raw) }
             .getOrElse { PersistedAppData() }
+            .let(::reconcileSeedSuppliers)
         lastRawJson = raw
         lastParsedData = decoded
         return decoded

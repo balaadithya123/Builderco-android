@@ -12,7 +12,7 @@ android {
         applicationId = "com.builderco.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = "1.1"
         buildConfigField("String", "VERCEL_BASE_URL", "\"https://builderco.vercel.app\"")
         buildConfigField("String", "SUPABASE_URL", "\"https://mjwuksdnbewdayhssacc.supabase.co\"")

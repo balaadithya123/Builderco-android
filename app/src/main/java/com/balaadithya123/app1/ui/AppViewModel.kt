@@ -392,7 +392,7 @@ class AppViewModel(
     fun toggleDarkMode(isDarkSystem: Boolean) {
         viewModelScope.launch {
             store.update { current ->
-                val next = !(current.darkMode ?: isDarkSystem)
+                val next = !(current.darkMode ?: true)
                 current.copy(darkMode = next)
             }
         }

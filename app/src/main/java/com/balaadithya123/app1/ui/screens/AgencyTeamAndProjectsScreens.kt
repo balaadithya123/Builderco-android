@@ -241,7 +241,7 @@ fun AgencyTeamScreen(
                         detailWorker = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
-                ) { Text("Call Worker", color = Color.White) }
+                ) { Text("Call Worker", color = OnAccentInk) }
             },
             dismissButton = {
                 TextButton(onClick = { detailWorker = null }) { Text("Close") }
@@ -279,7 +279,7 @@ fun AgencyProjectsScreen(
             ExtendedFloatingActionButton(
                 onClick = { showCreateDialog = true },
                 containerColor = BrandOrange,
-                contentColor = Color.White,
+                contentColor = OnAccentInk,
                 modifier = Modifier.testTag("agency_projects_assign_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
@@ -399,7 +399,7 @@ fun AgencyProjectsScreen(
                         showCreateDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
-                ) { Text("Assign", color = Color.White) }
+                ) { Text("Assign", color = OnAccentInk) }
             },
             dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") } }
         )

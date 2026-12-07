@@ -263,9 +263,9 @@ fun WorkerDashboardScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f).height(48.dp).testTag("worker_quick_leads")
                     ) {
-                        Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = OnAccentInk, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Leads (${state.workerCallbacks.size})", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Leads (${state.workerCallbacks.size})", color = OnAccentInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     OutlinedButton(
                         onClick = onOpenPassbook,
@@ -303,9 +303,9 @@ fun WorkerDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Worker Referral Code", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF7D280C))
+                            Text("Worker Referral Code", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandCoral)
                             Text(referralCode, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = BrandOrange)
-                            Text("Invite fellow tradespeople to Builderco", fontSize = 11.sp, color = Color(0xFF7D280C))
+                            Text("Invite fellow tradespeople to Builderco", fontSize = 11.sp, color = BrandCoral)
                         }
                         Row {
                             IconButton(
@@ -356,9 +356,9 @@ fun WorkerDashboardScreen(
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 modifier = Modifier.height(48.dp).testTag("worker_upload_photo_button")
                             ) {
-                                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, tint = OnAccentInk, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Upload", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Upload", color = OnAccentInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
 
@@ -396,7 +396,7 @@ fun WorkerDashboardScreen(
                                                 Icon(
                                                     Icons.Rounded.DeleteOutline,
                                                     contentDescription = "Delete Photo",
-                                                    tint = Color.White,
+                                                    tint = OnAccentInk,
                                                     modifier = Modifier.padding(4.dp).size(18.dp)
                                                 )
                                             }
@@ -458,7 +458,7 @@ fun WorkerDashboardScreen(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("worker_join_agency_button")
-                            ) { Text("Join Agency", color = Color.White, fontWeight = FontWeight.Bold) }
+                            ) { Text("Join Agency", color = OnAccentInk, fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
@@ -601,7 +601,7 @@ fun WorkerDashboardScreen(
                         showAwayDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
-                ) { Text("Save Dates", color = Color.White) }
+                ) { Text("Save Dates", color = OnAccentInk) }
             },
             dismissButton = { TextButton(onClick = { showAwayDialog = false }) { Text("Cancel") } }
         )

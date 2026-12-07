@@ -177,9 +177,9 @@ fun AgencyDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(s.agencyInviteCodeTitle, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF7D280C))
+                            Text(s.agencyInviteCodeTitle, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandCoral)
                             Text(inviteCode, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = BrandOrange)
-                            Text(s.agencyInviteCodeSub, fontSize = 11.sp, color = Color(0xFF7D280C))
+                            Text(s.agencyInviteCodeSub, fontSize = 11.sp, color = BrandCoral)
                         }
                         Row {
                             IconButton(
@@ -210,9 +210,9 @@ fun AgencyDashboardScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f).height(48.dp).testTag("agency_quick_projects")
                     ) {
-                        Icon(Icons.Rounded.AddTask, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.AddTask, contentDescription = null, tint = OnAccentInk, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(s.assignProjectBtn, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(s.assignProjectBtn, color = OnAccentInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     OutlinedButton(
                         onClick = onOpenTeam,

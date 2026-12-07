@@ -70,8 +70,13 @@ class MainActivity : ComponentActivity() {
                 }
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
-            val systemDark = isSystemInDarkTheme()
-            val darkTheme = state.data.darkMode ?: systemDark
+            val darkTheme = state.data.darkMode ?: true
+            SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                    .isAppearanceLightStatusBars = !darkTheme
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                    .isAppearanceLightNavigationBars = !darkTheme
+            }
             val appStrings = remember(state.data.appLanguageCode) {
                 stringsForLanguage(state.data.appLanguageCode)
             }
@@ -421,7 +426,20 @@ private fun CustomerAppShell(
                             data = state.data,
                             initialCategory = args.initialCategory,
                             onBack = { navController.popBackStack() },
-                            onAddSupplier = vm::registerSupplier
+                            onAddSupplier = vm::registerSupplier,
+                            onOpenSupplier = { supplierId, pincode ->
+                                navController.navigate(AppRoute.SupplierProfile(supplierId, pincode))
+                            }
+                        )
+                    }
+
+                    composable<AppRoute.SupplierProfile> { entry ->
+                        val args = entry.toRoute<AppRoute.SupplierProfile>()
+                        SupplierProfileScreen(
+                            supplierId = args.supplierId,
+                            pincode = args.pincode,
+                            data = state.data,
+                            onBack = { navController.popBackStack() }
                         )
                     }
 

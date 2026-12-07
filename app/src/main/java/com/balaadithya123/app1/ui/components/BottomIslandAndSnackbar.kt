@@ -77,24 +77,24 @@ fun BuildercoDynamicIsland(
     ) {
         Row(
             modifier = Modifier.widthIn(max = 500.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .widthIn(min = 276.dp, max = 420.dp),
+                    .widthIn(min = 236.dp, max = 420.dp),
                 shape = CapsuleShape,
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 6.dp,
+                shadowElevation = 0.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(64.dp)
                         .padding(horizontal = 6.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEach { tab ->
@@ -108,10 +108,10 @@ fun BuildercoDynamicIsland(
                 onClick = globalActions.onOpenVoiceAssistant,
                 shape = CircleShape,
                 color = BrandOrange,
-                shadowElevation = 4.dp,
+                shadowElevation = 0.dp,
                 border = BorderStroke(1.dp, OnAccentInk.copy(alpha = 0.12f)),
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(48.dp)
                     .testTag("island_voice_orb")
             ) {
                 Box(
@@ -122,7 +122,7 @@ fun BuildercoDynamicIsland(
                         imageVector = Icons.Rounded.RecordVoiceOver,
                         contentDescription = s.startVoiceCall,
                         tint = OnAccentInk,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -143,20 +143,11 @@ private fun RowScope.DynamicIslandCapsuleTab(
     tab: FloatingIslandTab,
     isDark: Boolean
 ) {
-    val itemWeight by animateFloatAsState(
-        targetValue = if (tab.selected) 1.7f else 1f,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-        label = "island_weight"
-    )
-    val iconTint by animateColorAsState(
-        targetValue = if (tab.selected) OnAccentInk else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
-        label = "island_tint"
-    )
+    val contentColor = if (tab.selected) OnAccentInk else MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(
         modifier = Modifier
-            .weight(itemWeight)
+            .weight(1f)
             .fillMaxHeight()
             .clip(CapsuleShape)
             .then(
@@ -171,26 +162,21 @@ private fun RowScope.DynamicIslandCapsuleTab(
                 indication = ripple(bounded = true, color = BrandOrange),
                 onClick = tab.onClick
             )
-            .padding(horizontal = if (tab.selected) 12.dp else 4.dp)
+            .padding(horizontal = 2.dp)
             .testTag(tab.testTag),
         contentAlignment = Alignment.Center
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Box(contentAlignment = Alignment.TopEnd) {
                 Icon(
                     imageVector = tab.icon,
                     contentDescription = tab.label,
-                    tint = iconTint,
-                    modifier = Modifier
-                        .size(21.dp)
-                        .graphicsLayer {
-                            val s = if (tab.selected) 1.03f else 1.0f
-                            scaleX = s
-                            scaleY = s
-                        }
+                    tint = contentColor,
+                    modifier = Modifier.size(21.dp)
                 )
                 if (tab.badgeCount > 0 && !tab.selected) {
                     Box(
@@ -204,39 +190,18 @@ private fun RowScope.DynamicIslandCapsuleTab(
                 }
             }
 
-            AnimatedVisibility(
-                visible = tab.selected,
-                enter = fadeIn(tween(150)) + expandHorizontally(tween(160)),
-                exit = fadeOut(tween(100)) + shrinkHorizontally(tween(140))
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = tab.label,
-                        fontSize = 12.sp,
-                        fontFamily = PlusJakartaFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        color = OnAccentInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (tab.badgeCount > 0) {
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Surface(
-                            color = OnAccentInk.copy(alpha = 0.16f),
-                            shape = CircleShape
-                        ) {
-                            Text(
-                                text = if (tab.badgeCount > 9) "9+" else tab.badgeCount.toString(),
-                                color = OnAccentInk,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                            )
-                        }
-                    }
-                }
-            }
+            Spacer(modifier = Modifier.height(3.dp))
+
+            Text(
+                text = tab.label,
+                fontSize = 11.sp,
+                fontFamily = PlusJakartaFontFamily,
+                fontWeight = FontWeight.Bold,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
     }
 }
@@ -266,8 +231,8 @@ fun BuildercoSnackbarHost(
             )
 
         val accentColor = when {
-            isError -> Color(0xFFFB7185)
-            isSuccess -> Color(0xFF34D399)
+            isError -> DangerRose
+            isSuccess -> VerifiedEmerald
             else -> BrandOrange
         }
         val leadingIcon = when {
@@ -281,8 +246,8 @@ fun BuildercoSnackbarHost(
                 .fillMaxWidth()
                 .widthIn(max = 520.dp),
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF1A1A21),
-            shadowElevation = 14.dp,
+            color = Color(0xFF1C1917),
+            shadowElevation = 0.dp,
             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
         ) {
             Row(
@@ -309,9 +274,9 @@ fun BuildercoSnackbarHost(
                 Text(
                     text = msg,
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
-                    lineHeight = 18.sp,
+                    lineHeight = 20.sp,
                     modifier = Modifier.weight(1f)
                 )
             }

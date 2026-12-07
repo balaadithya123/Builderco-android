@@ -2,40 +2,44 @@ package com.balaadithya123.app1.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Builderco "Quiet Workshop" palette.
-// Warm, low-noise surfaces; a single saturated accent reserved for actions.
+// Builderco palette.
+// Dark is the primary theme: near-black canvas, warm charcoal surfaces and a
+// single hot-orange accent. Light stays available but uses the same accent.
 
-// Accent
-val BrandOrange = Color(0xFFF05522)
-val BrandCoral = Color(0xFFE04A18)
-val BrandOrangeSoft = Color(0xFFFBE8DF)
-val WhatsAppGreen = Color(0xFF127C5A)
-val VerifiedBlue = Color(0xFF1D6FB8)
-val VerifiedEmerald = Color(0xFF176B4D)
-val StarAmber = Color(0xFFB7791F)
-val WarningAmber = Color(0xFFB45309)
-val DangerRose = Color(0xFFB42318)
+// Accent + status
+val BrandOrange = Color(0xFFFF5A1F)
+val BrandCoral = Color(0xFFE8480F)
+val BrandOrangeSoft = Color(0x2EFF5A1F)
+val WhatsAppGreen = Color(0xFF25D366)
+val VerifiedBlue = Color(0xFF4C9EEB)
+val VerifiedEmerald = Color(0xFF2FBF71)
+val StarAmber = Color(0xFFFFC83D)
+val WarningAmber = Color(0xFFFFC83D)
+val DangerRose = Color(0xFFFF6B6B)
 
-// Light theme
-val LightBackground = Color(0xFFFAF6F1)
-val LightBackgroundWarm = Color(0xFFF4EDE5)
+// Dark theme — the default
+val DarkBackground = Color(0xFF0B0B0B)
+val DarkSurface = Color(0xFF1C1917)
+val DarkSurfaceElevated = Color(0xFF24201E)
+val DarkSurfaceHighest = Color(0xFF2C2724)
+val DarkBorder = Color(0xFF2E2A26)
+val DarkTextPrimary = Color(0xFFFFFFFF)
+val DarkTextSecondary = Color(0xFFC9C2B8)
+
+// Light theme — optional, same accent
+val LightBackground = Color(0xFFF4ECE2)
+val LightBackgroundWarm = Color(0xFFEDE0CC)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceWarm = Color(0xFFF6F1EB)
-val LightBorder = Color(0xFFE8DFD6)
-val LightTextPrimary = Color(0xFF171310)
-val LightTextSecondary = Color(0xFF6E6660)
+val LightSurfaceWarm = Color(0xFFF2E9DE)
+val LightBorder = Color(0xFFD8C7B4)
+val LightTextPrimary = Color(0xFF161210)
+val LightTextSecondary = Color(0xFF635C54)
+val LightOrangeContainer = Color(0xFFFFE7DA)
+val DarkOrangeContainer = Color(0xFF3A1A0E)
 
-// Dark theme
-val DarkBackground = Color(0xFF0E0D0C)
-val DarkSurface = Color(0xFF181513)
-val DarkSurfaceElevated = Color(0xFF221F1C)
-val DarkBorder = Color(0xFF2B2622)
-val DarkTextPrimary = Color(0xFFF5EFE9)
-val DarkTextSecondary = Color(0xFFA89E94)
-
-// Ink used on top of the orange accent. White fails AA for small text.
+// Ink used on top of orange and green fills. White fails AA at button sizes.
 val OnAccentInk = Color(0xFF1A0E08)
 
-// Banner dark card
+// Banner / dark cards
 val BannerDarkBg = Color(0xFF1C1917)
 val BannerSkylineGold = Color(0xFFC49B76)

@@ -251,13 +251,14 @@ fun ServiceCategoryTile(
         "Cleaning" -> Icons.Rounded.CleaningServices
         "Painting" -> Icons.Rounded.ImagesearchRoller
         "Carpenter" -> Icons.Rounded.Handyman
+        "Materials" -> Icons.Rounded.Inventory2
         else -> Icons.Rounded.Apps
     }
     val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
 
     Surface(
         modifier = modifier
-            .height(44.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
             .testTag("service_tile_${title.lowercase()}"),
@@ -266,21 +267,21 @@ fun ServiceCategoryTile(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(17.dp)
+                modifier = Modifier.size(18.dp)
             )
             Text(
                 text = s.categoryLabel(title),
                 fontFamily = PlusJakartaFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
+                fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis

@@ -56,10 +56,10 @@ fun AssignedProjectCard(
     val isCompleted = statusNormalized == "completed" || statusNormalized == "done"
     val isInProgress = statusNormalized == "in_progress"
 
-    val emeraldInk = if (isDark) Color(0xFF34D399) else Color(0xFF047857)
+    val emeraldInk = if (isDark) VerifiedEmerald else VerifiedEmerald
     val orangeInk = if (isDark) Color(0xFFFF8A65) else BrandOrange
-    val amberInk = if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309)
-    val whatsAppInk = if (isDark) Color(0xFF4ADE80) else WhatsAppGreen
+    val amberInk = if (isDark) Color(0xFFFBBF24) else WarningAmber
+    val whatsAppInk = if (isDark) WhatsAppGreen else WhatsAppGreen
 
     val badgeBg = when {
         isCompleted -> VerifiedEmerald.copy(alpha = if (isDark) 0.22f else 0.14f)
@@ -164,9 +164,9 @@ fun AssignedProjectCard(
 
             if (isDragging) {
                 val gradientColors = if (willComplete) {
-                    listOf(Color(0xFF047857), Color(0xFF10B981))
+                    listOf(VerifiedEmerald, VerifiedEmerald)
                 } else {
-                    listOf(Color(0xFF064E3B), Color(0xFF047857))
+                    listOf(Color(0xFF064E3B), VerifiedEmerald)
                 }
                 Box(
                     modifier = Modifier
@@ -184,14 +184,14 @@ fun AssignedProjectCard(
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
                                     text = if (willComplete) s.swipeReleaseLabel else s.swipeDragLabel,
-                                    color = Color.White,
+                                    color = OnAccentInk,
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
                                 )
                                 Text(
                                     text = project.title,
-                                    color = Color.White.copy(alpha = 0.82f),
+                                    color = OnAccentInk.copy(alpha = 0.82f),
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -202,14 +202,14 @@ fun AssignedProjectCard(
                         Surface(
                             modifier = Modifier.size(42.dp).scale(iconScale),
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = if (willComplete) 0.28f else 0.16f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = if (willComplete) 0.7f else 0.35f))
+                            color = OnAccentInk.copy(alpha = if (willComplete) 0.28f else 0.16f),
+                            border = BorderStroke(1.dp, OnAccentInk.copy(alpha = if (willComplete) 0.7f else 0.35f))
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.TaskAlt,
                                     contentDescription = "Mark project completed",
-                                    tint = Color.White,
+                                    tint = OnAccentInk,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -219,14 +219,14 @@ fun AssignedProjectCard(
                             Column(horizontalAlignment = Alignment.Start) {
                                 Text(
                                     text = if (willComplete) s.swipeReleaseLabel else s.swipeDragLabel,
-                                    color = Color.White,
+                                    color = OnAccentInk,
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
                                 )
                                 Text(
                                     text = project.title,
-                                    color = Color.White.copy(alpha = 0.82f),
+                                    color = OnAccentInk.copy(alpha = 0.82f),
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -446,8 +446,8 @@ fun AssignedProjectCard(
                             onClick = { onUpdateStatus(project.id, "completed") },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF059669),
-                                contentColor = Color.White
+                                containerColor = WhatsAppGreen,
+                                contentColor = OnAccentInk
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -457,13 +457,13 @@ fun AssignedProjectCard(
                             Icon(
                                 Icons.Rounded.CheckCircle,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = OnAccentInk,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 s.markDone,
-                                color = Color.White,
+                                color = OnAccentInk,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )

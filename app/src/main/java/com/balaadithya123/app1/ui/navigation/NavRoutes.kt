@@ -29,6 +29,9 @@ sealed interface AppRoute {
     data class Materials(val initialCategory: String = "All") : AppRoute
 
     @Serializable
+    data class SupplierProfile(val supplierId: String, val pincode: String = "") : AppRoute
+
+    @Serializable
     data object RateGuide : AppRoute
 
     @Serializable

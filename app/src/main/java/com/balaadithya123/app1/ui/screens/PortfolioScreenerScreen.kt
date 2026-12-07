@@ -85,7 +85,7 @@ fun PortfolioScreenerScreen(
                         Text(
                             "Zero-permission Android Photo Picker active. Sample 6-point policy engine runs locally because Firebase AI Logic was declined.",
                             fontSize = 11.sp,
-                            color = Color(0xFF7D280C)
+                            color = BrandCoral
                         )
                     }
                 }
@@ -127,9 +127,9 @@ fun PortfolioScreenerScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                                 modifier = Modifier.fillMaxWidth().height(50.dp).testTag("pick_portfolio_photos_button")
                             ) {
-                                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, tint = Color.White)
+                                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, tint = OnAccentInk)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Select Photos (Android Photo Picker)", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Select Photos (Android Photo Picker)", color = OnAccentInk, fontWeight = FontWeight.Bold)
                             }
                             Text("Or simulate policy test cases:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

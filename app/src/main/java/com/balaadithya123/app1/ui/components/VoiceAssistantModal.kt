@@ -225,9 +225,9 @@ fun VoiceAssistantCallSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        color = if (isCallActive) Color(0xFF059669).copy(alpha = 0.18f) else BrandOrangeSoft,
+                        color = if (isCallActive) WhatsAppGreen.copy(alpha = 0.18f) else BrandOrangeSoft,
                         shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(1.dp, if (isCallActive) Color(0xFF34D399) else BrandOrange.copy(alpha = 0.45f))
+                        border = BorderStroke(1.dp, if (isCallActive) VerifiedEmerald else BrandOrange.copy(alpha = 0.45f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -238,7 +238,7 @@ fun VoiceAssistantCallSheet(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(if (isCallActive) Color(0xFF10B981) else BrandOrange)
+                                    .background(if (isCallActive) VerifiedEmerald else BrandOrange)
                             )
                             Text(
                                 text = if (isCallActive) {
@@ -248,7 +248,7 @@ fun VoiceAssistantCallSheet(
                                 } else s.voiceAssistantTitle,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isCallActive) (if (isDark) Color(0xFF34D399) else Color(0xFF047857)) else BrandOrange
+                                color = if (isCallActive) (if (isDark) VerifiedEmerald else VerifiedEmerald) else BrandOrange
                             )
                         }
                     }
@@ -421,7 +421,7 @@ fun VoiceAssistantCallSheet(
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = BrandOrange),
                     modifier = Modifier.size(48.dp).testTag("voice_text_send_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = OnAccentInk)
                 }
             }
 
@@ -444,19 +444,19 @@ fun VoiceAssistantCallSheet(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(if (isMicMuted) DangerRose.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.1f))
+                            .background(if (isMicMuted) DangerRose.copy(alpha = 0.25f) else OnAccentInk.copy(alpha = 0.1f))
                             .testTag("voice_mic_mute_btn")
                     ) {
                         Icon(
                             imageVector = if (isMicMuted) Icons.Rounded.MicOff else Icons.Rounded.MicNone,
                             contentDescription = "Mute Mic",
-                            tint = if (isMicMuted) Color(0xFFFB7185) else Color.White
+                            tint = if (isMicMuted) DangerRose else OnAccentInk
                         )
                     }
 
                     // Primary Push-to-Talk / Live Mic Orb
                     val orbColor = when (phase) {
-                        VoiceCallPhase.LISTENING -> Color(0xFF10B981)
+                        VoiceCallPhase.LISTENING -> VerifiedEmerald
                         VoiceCallPhase.SPEAKING -> BrandCoral
                         VoiceCallPhase.THINKING -> WarningAmber
                         VoiceCallPhase.IDLE -> BrandOrange
@@ -469,7 +469,7 @@ fun VoiceAssistantCallSheet(
                             .testTag("voice_primary_mic_orb"),
                         shape = CircleShape,
                         color = orbColor,
-                        shadowElevation = 8.dp
+                        shadowElevation = 0.dp
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -480,7 +480,7 @@ fun VoiceAssistantCallSheet(
                                     VoiceCallPhase.IDLE -> Icons.Rounded.Mic
                                 },
                                 contentDescription = s.tapMicToTalk,
-                                tint = Color.White,
+                                tint = OnAccentInk,
                                 modifier = Modifier.size(30.dp)
                             )
                         }
@@ -491,13 +491,13 @@ fun VoiceAssistantCallSheet(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(if (isSpeakerMuted) DangerRose.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.1f))
+                            .background(if (isSpeakerMuted) DangerRose.copy(alpha = 0.25f) else OnAccentInk.copy(alpha = 0.1f))
                             .testTag("voice_speaker_mute_btn")
                     ) {
                         Icon(
                             imageVector = if (isSpeakerMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = if (isSpeakerMuted) s.speakerMuted else s.speakerOn,
-                            tint = if (isSpeakerMuted) Color(0xFFFB7185) else Color.White
+                            tint = if (isSpeakerMuted) DangerRose else OnAccentInk
                         )
                     }
 
@@ -509,13 +509,13 @@ fun VoiceAssistantCallSheet(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFE11D48))
+                            .background(DangerRose)
                             .testTag("voice_end_call_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.CallEnd,
                             contentDescription = s.endCall,
-                            tint = Color.White
+                            tint = OnAccentInk
                         )
                     }
                 }
@@ -552,7 +552,7 @@ private fun VoiceCallOrbHeader(
         VoiceCallPhase.IDLE -> 1f
     }
     val ringColor = when (phase) {
-        VoiceCallPhase.LISTENING -> Color(0xFF10B981)
+        VoiceCallPhase.LISTENING -> VerifiedEmerald
         VoiceCallPhase.SPEAKING -> BrandOrange
         VoiceCallPhase.THINKING -> WarningAmber
         VoiceCallPhase.IDLE -> if (isCallActive) BrandOrange.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outline
@@ -597,7 +597,7 @@ private fun VoiceCallOrbHeader(
                                 VoiceCallPhase.IDLE -> Icons.Rounded.SupportAgent
                             },
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = OnAccentInk,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -674,7 +674,7 @@ private fun VoiceTurnBubble(
                 }
                 Text(
                     text = turn.text,
-                    color = if (turn.isUser) Color.White else MaterialTheme.colorScheme.onSurface,
+                    color = if (turn.isUser) OnAccentInk else MaterialTheme.colorScheme.onSurface,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
                 )

@@ -1,31 +1,26 @@
 package com.balaadithya123.app1.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.balaadithya123.app1.data.*
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -41,355 +36,327 @@ fun WorkerProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val worker = remember(data.workers, workerId) {
+
+    val resolvedWorker = remember(data.workers, workerId) {
         data.workers.find { it.id == workerId } ?: data.workers.firstOrNull()
     } ?: return
 
-    LaunchedEffect(worker.id) {
-        onRecordView(worker.id)
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(workerId, resolvedWorker.id) {
+        delay(500)
+        loading = false
     }
 
-    val savedEntry = remember(data.savedWorkers, worker.id) {
-        data.savedWorkers.find { it.workerId == worker.id }
+    LaunchedEffect(resolvedWorker.id) {
+        onRecordView(resolvedWorker.id)
+    }
+
+    val savedEntry = remember(data.savedWorkers, resolvedWorker.id) {
+        data.savedWorkers.find { it.workerId == resolvedWorker.id }
     }
     val isSaved = savedEntry != null
-    var noteText by remember(savedEntry?.personalNote, worker.id) {
+    var noteText by remember(savedEntry?.personalNote, resolvedWorker.id) {
         mutableStateOf(savedEntry?.personalNote ?: "")
     }
     var showCallbackSheet by remember { mutableStateOf(false) }
 
-    val workerSlips = remember(data.jobSlips, worker.id) {
-        data.jobSlips.filter { it.workerId == worker.id }
+    val workerSlips = remember(data.jobSlips, resolvedWorker.id) {
+        data.jobSlips.filter { it.workerId == resolvedWorker.id }
     }
-    val workerRates = remember(data.rates, worker.id) {
-        data.rates.filter { it.workerId == worker.id }
+    val workerRates = remember(data.rates, resolvedWorker.id) {
+        data.rates.filter { it.workerId == resolvedWorker.id }
+    }
+
+    val rateRange = remember(workerRates) {
+        if (workerRates.isEmpty()) null
+        else {
+            val min = workerRates.minOf { it.rateMin }
+            val max = workerRates.maxOf { it.rateMax }
+            "${PassbookLogic.formatRupees(min)}–${PassbookLogic.formatRupees(max)} typical range"
+        }
     }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("Professional Profile", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("profile_back_button")) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { onToggleSave(worker.id) },
-                        modifier = Modifier.testTag("toggle_save_worker")
-                    ) {
-                        Icon(
-                            imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                            contentDescription = if (isSaved) "Remove from My Circle" else "Save to My Circle",
-                            tint = if (isSaved) BrandOrange else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            BcTopBar(
+                title = "Professional Profile",
+                onBack = onBack,
+                actionIcon = if (isSaved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                actionContentDescription = if (isSaved) "Remove from saved" else "Save professional",
+                actionTint = if (isSaved) BrandOrange else MaterialTheme.colorScheme.onSurface,
+                actionTestTag = "toggle_save_worker",
+                onAction = { onToggleSave(resolvedWorker.id) }
             )
         },
         bottomBar = {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 10.dp,
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = { IntentActions.dialWorker(context, worker.phone) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("profile_call_button"),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = BrandOrange,
-                            contentColor = OnAccentInk
-                        )
-                    ) {
-                        Icon(Icons.Rounded.Phone, contentDescription = "Call", tint = OnAccentInk, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Call Now", fontWeight = FontWeight.Bold, color = OnAccentInk)
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            IntentActions.openWhatsApp(
-                                context,
-                                worker.phone,
-                                "Hi ${worker.name}, I saw your Builderco profile in ${worker.locality}. Are you available for ${worker.category} work?"
-                            )
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("profile_whatsapp_button"),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp", tint = WhatsAppGreen, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("WhatsApp", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
+            BcStickyActionBar(
+                onCall = { IntentActions.dialWorker(context, resolvedWorker.phone) },
+                onWhatsApp = {
+                    IntentActions.openWhatsApp(
+                        context,
+                        resolvedWorker.phone,
+                        "Hi ${resolvedWorker.name}, I saw your Builderco profile in ${resolvedWorker.locality}. Are you available for ${resolvedWorker.category} work?"
+                    )
+                },
+                callLabel = "Call Now",
+                whatsAppLabel = "WhatsApp",
+                callTestTag = "profile_call_button",
+                whatsAppTestTag = "profile_whatsapp_button"
+            )
         }
     ) { innerPadding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentAlignment = Alignment.TopCenter
         ) {
-            // Identity Hero Card
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 0.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(CircleShape)
-                                    .background(Brush.radialGradient(listOf(Color(0xFFF3DEC9), Color(0xFFEBD0B5))))
-                                    .border(1.5.dp, Color(0xFFE6C8AE), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = worker.name.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString(""),
-                                    fontFamily = SpaceGroteskFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 24.sp,
-                                    color = Color(0xFF27221E)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(worker.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                                    if (worker.verified) {
-                                        Icon(Icons.Rounded.Verified, contentDescription = "ID Verified", tint = VerifiedEmerald, modifier = Modifier.size(17.dp))
-                                    }
-                                }
-                                Text(
-                                    text = "${worker.category} · ${worker.experienceYears} yrs",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                )
-                                Text(
-                                    text = "${worker.locality} • ~${worker.distanceKm} km away",
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = BcContentMaxWidth)
+                    .fillMaxWidth()
+                    .fillMaxHeight(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (loading) {
+                    item { BcProfileCardSkeleton() }
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 120.dp)
+                            BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 16.dp)
+                            BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 16.dp)
+                            BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 16.dp)
+                            BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 16.dp)
+                            BcSkeleton(modifier = Modifier.size(40.dp), height = 40.dp)
                         }
-
+                    }
+                    item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Star, contentDescription = null, tint = StarAmber, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("${worker.rating} (${worker.reviewsCount} reviews)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            }
-                            Surface(
-                                color = if (worker.availableToday) VerifiedEmerald.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    text = if (worker.availableToday) "Available Today" else "Schedule Ahead",
-                                    color = if (worker.availableToday) VerifiedEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
+                            (0..1).forEach {
+                                BcSkeleton(modifier = Modifier.weight(1f), height = 84.dp)
                             }
                         }
+                    }
+                    item { BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 48.dp) }
+                    item { BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 160.dp) }
+                } else {
+                    // Identity and price.
+                    item {
+                        BcProfileCard(
+                            worker = resolvedWorker,
+                            rateRange = rateRange
+                        )
+                    }
 
-                        Text(worker.about, fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
-
-                        worker.agencyName?.let { agName ->
-                            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp)) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Apartment, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(18.dp))
-                                    Text("Affiliated Agency: $agName", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    // Rates first, before biography.
+                    item {
+                        BcCard {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                BcSectionHeader(title = "Rates")
+                                if (workerRates.isEmpty()) {
+                                    Text(
+                                        text = "Ask ${resolvedWorker.name.split(" ").first()} for a quote on larger jobs.",
+                                        fontSize = 15.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    workerRates.forEach { rate ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = rate.serviceLabel,
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Text(
+                                                text = "${PassbookLogic.formatRupees(rate.rateMin)}–${PassbookLogic.formatRupees(rate.rateMax)}",
+                                                fontFamily = SpaceGroteskFontFamily,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 17.sp,
+                                                color = BrandOrange
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            }
 
-            // Trust Triad
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TrustTile(
-                        title = if (worker.verified) "ID Verified" else "Pending ID",
-                        subtitle = "Aadhaar & Phone",
-                        icon = Icons.Rounded.VerifiedUser,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TrustTile(
-                        title = "0% Fee",
-                        subtitle = "Direct Contact",
-                        icon = Icons.Rounded.Handshake,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TrustTile(
-                        title = "~${worker.replyMinutes}m Reply",
-                        subtitle = "${worker.confirmedJobs} Confirmed",
-                        icon = Icons.Rounded.Bolt,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // Request Callback CTA
-            item {
-                OutlinedButton(
-                    onClick = { showCallbackSheet = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("request_callback_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.2.dp, BrandOrange)
-                ) {
-                    Icon(Icons.Rounded.PhoneCallback, contentDescription = null, tint = BrandOrange)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Request Callback Slot", color = BrandOrange, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            // Services Offered
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Services & Proof of Work", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    // About.
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            worker.services.forEach { svc ->
-                                AssistChip(onClick = {}, label = { Text(svc) })
-                            }
+                            BcSectionHeader(title = "About")
+                            Text(
+                                text = resolvedWorker.about,
+                                fontSize = 16.sp,
+                                lineHeight = 24.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
-                        if (worker.portfolioLabels.isNotEmpty()) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                            Text("Verified Site Completed Photos", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            worker.portfolioLabels.forEach { item ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Rounded.PhotoCamera, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(16.dp))
-                                    Text(item, fontSize = 13.sp)
+                    }
+
+                    // Services as flat, non-interactive tags.
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BcSectionHeader(title = "Services")
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                resolvedWorker.services.forEach { service ->
+                                    BcTag(text = service)
                                 }
                             }
                         }
                     }
-                }
-            }
 
-            // Personal Circle Note
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("My Circle Personal Note", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        OutlinedTextField(
-                            value = noteText,
-                            onValueChange = { noteText = it },
-                            placeholder = { Text("e.g. Installed kitchen 32A MCB cleanly, punctual.") },
-                            modifier = Modifier.fillMaxWidth().testTag("worker_personal_note_input"),
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        Button(
-                            onClick = { onUpdateNote(worker.id, noteText) },
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                            modifier = Modifier.height(48.dp).testTag("save_personal_note_button")
+                    // Two trust tiles only.
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(if (isSaved) "Update Circle Note" else "Save & Pin to My Circle", color = Color.White)
+                            TrustTile(
+                                title = if (resolvedWorker.verified) "ID Verified" else "Pending ID",
+                                subtitle = "Aadhaar & phone",
+                                icon = Icons.Rounded.VerifiedUser,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TrustTile(
+                                title = "~${resolvedWorker.replyMinutes}m reply",
+                                subtitle = "${resolvedWorker.confirmedJobs} jobs done",
+                                icon = Icons.Rounded.Bolt,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
-                }
-            }
 
-            // Public Passbook Track Record & Rates
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Public Work Passbook & Rates", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(
-                            text = "Base daily rate: ${PassbookLogic.formatRupees(worker.dailyRate)}/day • ${workerSlips.count { it.status == JobStatus.CONFIRMED }} confirmed slips",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        workerRates.forEach { r ->
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(r.serviceLabel, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                Text(
-                                    "${PassbookLogic.formatRupees(r.rateMin)}–${PassbookLogic.formatRupees(r.rateMax)} ${r.rateUnit.label}",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = BrandOrange
-                                )
+                    // Recent work.
+                    if (workerSlips.isNotEmpty()) {
+                        item {
+                            BcCard {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    BcSectionHeader(title = "Recent work")
+                                    workerSlips.take(3).forEach { slip ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = slip.serviceLabel,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 16.sp,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    text = "${slip.jobDate} · ${slip.locality}",
+                                                    fontSize = 14.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Column(horizontalAlignment = Alignment.End) {
+                                                Text(
+                                                    text = PassbookLogic.formatRupees(slip.agreedRate),
+                                                    fontFamily = SpaceGroteskFontFamily,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 17.sp,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    text = jobStatusLabel(slip.status),
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = if (slip.status == JobStatus.CONFIRMED) VerifiedEmerald else BrandOrange
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
-                        if (workerSlips.isNotEmpty()) {
-                            HorizontalDivider()
-                            workerSlips.take(3).forEach { slip ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                    }
+
+                    // Callback.
+                    item {
+                        OutlinedButton(
+                            onClick = { showCallbackSheet = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("request_callback_button"),
+                            shape = BcControlShape,
+                            border = BorderStroke(1.2.dp, BrandOrange)
+                        ) {
+                            Icon(Icons.Rounded.PhoneCallback, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Request callback slot", color = BrandOrange, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        }
+                    }
+
+                    // Personal note.
+                    item {
+                        BcCard {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                BcSectionHeader(title = "My Circle note")
+                                OutlinedTextField(
+                                    value = noteText,
+                                    onValueChange = { noteText = it },
+                                    placeholder = { Text("e.g. Installed the kitchen 32A MCB cleanly, punctual.") },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("worker_personal_note_input"),
+                                    shape = BcControlShape
+                                )
+                                Button(
+                                    onClick = { onUpdateNote(resolvedWorker.id, noteText) },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = BrandOrange,
+                                        contentColor = OnAccentInk
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("save_personal_note_button")
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(slip.serviceLabel, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                        Text("${slip.jobDate} • ${slip.locality}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
                                     Text(
-                                        text = "${PassbookLogic.formatRupees(slip.agreedRate)} • ${slip.status.name}",
-                                        fontSize = 12.sp,
+                                        text = if (isSaved) "Update Circle note" else "Save & pin to My Circle",
+                                        color = OnAccentInk,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (slip.status == JobStatus.CONFIRMED) VerifiedEmerald else BrandOrange
+                                        fontSize = 16.sp
                                     )
                                 }
                             }
@@ -408,7 +375,7 @@ fun WorkerProfileScreen(
 
         AlertDialog(
             onDismissRequest = { showCallbackSheet = false },
-            title = { Text("Request Callback from ${worker.name}", fontWeight = FontWeight.Bold) },
+            title = { Text("Request callback from ${resolvedWorker.name}", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = clientName, onValueChange = { clientName = it }, label = { Text("Your Name") }, singleLine = true)
@@ -421,13 +388,16 @@ fun WorkerProfileScreen(
                 Button(
                     onClick = {
                         if (clientPhone.filter { it.isDigit() }.length >= 10 && needDesc.isNotBlank()) {
-                            onRequestCallback(worker, clientName, clientPhone, needDesc, preferredTime)
+                            onRequestCallback(resolvedWorker, clientName, clientPhone, needDesc, preferredTime)
                             showCallbackSheet = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = BrandOrange,
+                        contentColor = OnAccentInk
+                    )
                 ) {
-                    Text("Send Request", color = Color.White)
+                    Text("Send Request", color = OnAccentInk, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -437,6 +407,50 @@ fun WorkerProfileScreen(
     }
 }
 
+private fun jobStatusLabel(status: JobStatus): String = when (status) {
+    JobStatus.CONFIRMED -> "Completed"
+    JobStatus.PENDING -> "Awaiting confirmation"
+    JobStatus.DECLINED -> "Declined"
+    JobStatus.CANCELLED -> "Cancelled"
+}
+
+/** Skeleton for the profile card, mirrors BcProfileCard dimensions. */
+@Composable
+private fun BcProfileCardSkeleton() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = BcCardShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BcSkeleton(modifier = Modifier.size(56.dp), height = 56.dp, shape = CircleShape)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    BcSkeleton(modifier = Modifier.width(200.dp), height = 18.dp)
+                    BcSkeleton(modifier = Modifier.width(260.dp), height = 14.dp)
+                    BcSkeleton(modifier = Modifier.width(180.dp), height = 12.dp)
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BcSkeleton(modifier = Modifier.width(120.dp), height = 14.dp)
+                BcSkeleton(modifier = Modifier.width(120.dp), height = 28.dp, shape = RoundedCornerShape(999.dp))
+            }
+            BcSkeleton(modifier = Modifier.width(160.dp), height = 22.dp)
+        }
+    }
+}
+
+/** Trust stat tile: icon, bold title, muted subtitle. */
 @Composable
 private fun TrustTile(
     title: String,
@@ -446,18 +460,32 @@ private fun TrustTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(icon, contentDescription = title, tint = BrandOrange, modifier = Modifier.size(22.dp))
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
-            Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = subtitle,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

@@ -62,7 +62,7 @@ fun WorkerPassbookScreen(
                     if (tab == 0) showNewSlipDialog = true else showAddRateDialog = true
                 },
                 containerColor = BrandOrange,
-                contentColor = Color.White,
+                contentColor = OnAccentInk,
                 modifier = Modifier.testTag("worker_passbook_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
@@ -299,7 +299,7 @@ fun WorkerPassbookScreen(
                         if (err != null) error = err else showNewSlipDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
-                ) { Text("Create Slip", color = Color.White) }
+                ) { Text("Create Slip", color = OnAccentInk) }
             },
             dismissButton = { TextButton(onClick = { showNewSlipDialog = false }) { Text("Cancel") } }
         )
@@ -370,7 +370,7 @@ fun WorkerPassbookScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
-                ) { Text("Save Rate", color = Color.White) }
+                ) { Text("Save Rate", color = OnAccentInk) }
             },
             dismissButton = { TextButton(onClick = { showAddRateDialog = false }) { Text("Cancel") } }
         )
