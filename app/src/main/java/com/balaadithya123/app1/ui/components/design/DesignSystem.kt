@@ -483,39 +483,6 @@ fun BcActionRow(
     }
 }
 
-/** Reusable sticky action bar with the same two actions on both profile screens. */
-@Composable
-fun BcStickyActionBar(
-    onCall: () -> Unit,
-    onWhatsApp: () -> Unit,
-    callLabel: String,
-    whatsAppLabel: String,
-    modifier: Modifier = Modifier,
-    whatsAppEnabled: Boolean = true,
-    callTestTag: String? = null,
-    whatsAppTestTag: String? = null
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding(),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        BcActionRow(
-            onCall = onCall,
-            onWhatsApp = onWhatsApp,
-            callLabel = callLabel,
-            whatsAppLabel = whatsAppLabel,
-            whatsAppEnabled = whatsAppEnabled,
-            callTestTag = callTestTag,
-            whatsAppTestTag = whatsAppTestTag,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-        )
-    }
-}
-
 /** Surface + hairline card used for grouped content. */
 @Composable
 fun BcCard(

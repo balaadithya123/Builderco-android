@@ -89,22 +89,6 @@ fun WorkerProfileScreen(
                 actionTestTag = "toggle_save_worker",
                 onAction = { onToggleSave(resolvedWorker.id) }
             )
-        },
-        bottomBar = {
-            BcStickyActionBar(
-                onCall = { IntentActions.dialWorker(context, resolvedWorker.phone) },
-                onWhatsApp = {
-                    IntentActions.openWhatsApp(
-                        context,
-                        resolvedWorker.phone,
-                        "Hi ${resolvedWorker.name}, I saw your Builderco profile in ${resolvedWorker.locality}. Are you available for ${resolvedWorker.category} work?"
-                    )
-                },
-                callLabel = "Call Now",
-                whatsAppLabel = "WhatsApp",
-                callTestTag = "profile_call_button",
-                whatsAppTestTag = "profile_whatsapp_button"
-            )
         }
     ) { innerPadding ->
         Box(
@@ -361,6 +345,24 @@ fun WorkerProfileScreen(
                                 }
                             }
                         }
+                    }
+
+                    // Contact actions close the page instead of floating over it.
+                    item(key = "profile_actions") {
+                        BcActionRow(
+                            onCall = { IntentActions.dialWorker(context, resolvedWorker.phone) },
+                            onWhatsApp = {
+                                IntentActions.openWhatsApp(
+                                    context,
+                                    resolvedWorker.phone,
+                                    "Hi ${resolvedWorker.name}, I saw your Builderco profile in ${resolvedWorker.locality}. Are you available for ${resolvedWorker.category} work?"
+                                )
+                            },
+                            callLabel = "Call Now",
+                            whatsAppLabel = "WhatsApp",
+                            callTestTag = "profile_call_button",
+                            whatsAppTestTag = "profile_whatsapp_button"
+                        )
                     }
                 }
             }

@@ -55,20 +55,6 @@ fun SupplierProfileScreen(
                 title = "Supplier profile",
                 onBack = onBack
             )
-        },
-        bottomBar = {
-            BcStickyActionBar(
-                onCall = { IntentActions.dialWorker(context, supplier.phone) },
-                onWhatsApp = {
-                    val message = MaterialsLogic.buildQuoteMessage(supplier, selectedPairs, pin)
-                    IntentActions.openWhatsApp(context, supplier.phone, message)
-                },
-                callLabel = "Call",
-                whatsAppLabel = "Get quote",
-                whatsAppEnabled = hasSelection,
-                callTestTag = "supplier_call_button",
-                whatsAppTestTag = "supplier_whatsapp_quote_button"
-            )
         }
     ) { innerPadding ->
         LazyColumn(
@@ -128,6 +114,24 @@ fun SupplierProfileScreen(
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .widthIn(max = BcContentMaxWidth)
+                        .fillMaxWidth()
+                )
+            }
+
+            item(key = "supplier_actions") {
+                BcActionRow(
+                    onCall = { IntentActions.dialWorker(context, supplier.phone) },
+                    onWhatsApp = {
+                        val message = MaterialsLogic.buildQuoteMessage(supplier, selectedPairs, pin)
+                        IntentActions.openWhatsApp(context, supplier.phone, message)
+                    },
+                    callLabel = "Call",
+                    whatsAppLabel = "Get quote",
+                    whatsAppEnabled = hasSelection,
+                    callTestTag = "supplier_call_button",
+                    whatsAppTestTag = "supplier_whatsapp_quote_button",
                     modifier = Modifier
                         .widthIn(max = BcContentMaxWidth)
                         .fillMaxWidth()

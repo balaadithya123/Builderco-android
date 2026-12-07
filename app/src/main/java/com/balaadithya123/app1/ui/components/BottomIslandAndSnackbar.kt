@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
@@ -82,7 +81,7 @@ fun BuildercoDynamicIsland(
             Surface(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .widthIn(min = 236.dp, max = 420.dp),
+                    .widthIn(max = 420.dp),
                 shape = CapsuleShape,
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 0.dp,
@@ -91,9 +90,9 @@ fun BuildercoDynamicIsland(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(64.dp)
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        .height(56.dp)
+                        .padding(horizontal = 5.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEach { tab ->
@@ -161,46 +160,26 @@ private fun RowScope.DynamicIslandCapsuleTab(
                 indication = ripple(bounded = true, color = BrandOrange),
                 onClick = tab.onClick
             )
-            .padding(horizontal = 2.dp)
             .testTag(tab.testTag),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(contentAlignment = Alignment.TopEnd) {
-                Icon(
-                    imageVector = tab.icon,
-                    contentDescription = tab.label,
-                    tint = contentColor,
-                    modifier = Modifier.size(21.dp)
-                )
-                if (tab.badgeCount > 0 && !tab.selected) {
-                    Box(
-                        modifier = Modifier
-                            .offset(x = 4.dp, y = (-3).dp)
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(BrandCoral)
-                            .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(3.dp))
-
-            Text(
-                text = tab.label,
-                fontSize = 11.sp,
-                fontFamily = PlusJakartaFontFamily,
-                fontWeight = FontWeight.Bold,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        Box(contentAlignment = Alignment.TopEnd) {
+            Icon(
+                imageVector = tab.icon,
+                contentDescription = tab.label,
+                tint = contentColor,
+                modifier = Modifier.size(22.dp)
             )
+            if (tab.badgeCount > 0 && !tab.selected) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = 4.dp, y = (-3).dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(BrandCoral)
+                        .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                )
+            }
         }
     }
 }

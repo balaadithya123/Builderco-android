@@ -87,13 +87,14 @@ fun AuthPopupDialog(
                 .padding(horizontal = 16.dp, vertical = 20.dp)
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .fillMaxHeight(0.92f),
+                .heightIn(max = 760.dp)
+                .imePadding(),
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 0.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 BcAuthAccentRule()
 
                 Column(
