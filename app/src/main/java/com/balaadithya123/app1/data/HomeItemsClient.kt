@@ -26,10 +26,7 @@ import java.util.concurrent.TimeUnit
  */
 internal object HomeItemsClient {
     private val json = Json { ignoreUnknownKeys = true }
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .build()
+    private val httpClient = HttpClientProvider.client
     private val mediaType = "application/json; charset=utf-8".toMediaType()
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY

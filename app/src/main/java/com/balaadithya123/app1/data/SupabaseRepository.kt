@@ -77,12 +77,7 @@ class SupabaseRepository(
         isLenient = true
     }
 
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
-        .pingInterval(25, TimeUnit.SECONDS)
-        .build()
+    private val httpClient = HttpClientProvider.client
 
     private val _syncStatus = MutableStateFlow(SupabaseSyncStatus())
     val syncStatus: StateFlow<SupabaseSyncStatus> = _syncStatus.asStateFlow()
