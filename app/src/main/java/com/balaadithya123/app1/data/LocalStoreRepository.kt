@@ -61,11 +61,12 @@ class LocalStoreRepository(private val context: Context) {
     private val stateJsonKey = stringPreferencesKey("persisted_app_data_v1")
     private val userRoleKey = stringPreferencesKey("user_role_preference")
 
-    @Volatile
-    private var lastRawJson: String? = null
+    // Raw JSON and parsed value held in one immutable holder so a reader can never observe
+    // a partially-updated pair (which previously returned stale data under contention).
+    private data class CachedState(val raw: String?, val data: PersistedAppData)
 
     @Volatile
-    private var lastParsedData: PersistedAppData = PersistedAppData()
+    private var cache: CachedState = CachedState(null, PersistedAppData())
 
     /**
      * Older installs persisted a copy of the seed suppliers, including mismatched
@@ -81,12 +82,12 @@ class LocalStoreRepository(private val context: Context) {
 
     private fun decodeOrCached(raw: String?): PersistedAppData {
         if (raw.isNullOrBlank()) return PersistedAppData()
-        if (raw == lastRawJson) return lastParsedData
+        val current = cache
+        if (raw == current.raw) return current.data
         val decoded = runCatching { json.decodeFromString<PersistedAppData>(raw) }
             .getOrElse { PersistedAppData() }
             .let(::reconcileSeedSuppliers)
-        lastRawJson = raw
-        lastParsedData = decoded
+        cache = CachedState(raw, decoded)
         return decoded
     }
 
@@ -119,8 +120,7 @@ class LocalStoreRepository(private val context: Context) {
             if (current.activeRole != role) {
                 val updated = current.copy(activeRole = role)
                 val encoded = json.encodeToString(updated)
-                lastRawJson = encoded
-                lastParsedData = updated
+                cache = CachedState(encoded, updated)
                 prefs[stateJsonKey] = encoded
             }
         }
@@ -131,8 +131,7 @@ class LocalStoreRepository(private val context: Context) {
             val current = decodeOrCached(prefs[stateJsonKey])
             val updated = transform(current)
             val encoded = json.encodeToString(updated)
-            lastRawJson = encoded
-            lastParsedData = updated
+            cache = CachedState(encoded, updated)
             prefs[stateJsonKey] = encoded
             prefs[userRoleKey] = updated.activeRole.toPreferenceLabel()
         }
