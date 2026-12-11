@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.balaadithya123.app1.data.AppLanguage
+import com.balaadithya123.app1.data.SupplierProduct
 import com.balaadithya123.app1.data.UserRole
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.*
@@ -38,8 +39,9 @@ fun AuthPopupDialog(
     onSignUpCustomer: (name: String, phone: String, email: String, password: String, onSuccess: () -> Unit) -> Unit,
     onRegisterWorker: (name: String, category: String, locality: String, phone: String, exp: Int, rate: Int, agencyCode: String, email: String, password: String) -> Unit,
     onRegisterAgency: (name: String, contact: String, phone: String, email: String, location: String, categories: List<String>, band: String, desc: String, password: String) -> Unit,
-    onRegisterSupplier: (String, String, String, String, String, String, String, String, String, Int?) -> Unit,
-    onDismiss: () -> Unit
+    onRegisterSupplier: (name: String, category: String, area: String, city: String, pincodes: String, contactName: String, phone: String, products: List<com.balaadithya123.app1.data.SupplierProduct>) -> Unit,
+    onDismiss: () -> Unit,
+    reason: String? = null
 ) {
     var showRoleRegistration by remember { mutableStateOf(false) }
 
@@ -95,8 +97,6 @@ fun AuthPopupDialog(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                BcAuthAccentRule()
-
                 Column(
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
@@ -134,7 +134,7 @@ fun AuthPopupDialog(
                     BcAuthHeading(
                         title = if (modeTab == 0) "Sign in to Builderco" else "Create your account",
                         subtitle = if (modeTab == 0) {
-                            "Save your profile, track bookings and connect with trusted pros — or continue as a guest."
+                            "Save your profile, track bookings and connect with trusted pros."
                         } else {
                             "Register your details to save bookings and connect with verified pros."
                         }
@@ -150,6 +150,23 @@ fun AuthPopupDialog(
                         },
                         tags = listOf("gate_mode_signin", "gate_mode_signup")
                     )
+
+                    if (!reason.isNullOrBlank()) {
+                        Surface(
+                            color = BrandOrangeSoft,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.35f))
+                        ) {
+                            Text(
+                                text = "Sign in to $reason",
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                fontSize = 14.sp,
+                                lineHeight = 19.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
 
                     if (!state.authError.isNullOrBlank()) {
                         BcAuthNotice(message = state.authError, isError = true)
@@ -230,15 +247,9 @@ fun AuthPopupDialog(
                     )
 
                     BcAuthOutlineButton(
-                        text = "Register as Worker / Agency",
+                        text = "Register as Worker / Agency / Supplier",
                         tag = "gate_register_pro_button",
                         onClick = { showRoleRegistration = true }
-                    )
-
-                    BcAuthTextButton(
-                        text = "Continue as guest",
-                        tag = "gate_continue_guest_button",
-                        onClick = onDismiss
                     )
                 }
             }

@@ -219,13 +219,13 @@ fun LoginScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Are you a Trade Pro or Service Agency?",
+                            text = "Are you a Trade Pro, Service Agency or Material Supplier?",
                             fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
                         Text(
-                            text = "Create a dedicated Worker or Agency login to manage your availability, callbacks, roster and projects.",
+                            text = "Create a dedicated Worker, Agency or Supplier login to manage your availability, callbacks, roster, projects, catalogue and quotes.",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             lineHeight = 20.sp,
@@ -233,7 +233,7 @@ fun LoginScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         BcAuthOutlineButton(
-                            text = "Register Worker or Agency Account",
+                            text = "Register Worker / Agency / Supplier Account",
                             tag = "login_register_pro_button",
                             onClick = onOpenRegisterWorkerOrAgency
                         )

@@ -73,8 +73,9 @@ fun MoreHubScreen(
                         text = when (session?.role) {
                             UserRole.WORKER -> "Worker workspace account"
                             UserRole.AGENCY -> "Agency workspace account"
+                            UserRole.SUPPLIER -> "Supplier workspace account"
                             UserRole.CUSTOMER -> "Customer account"
-                            null -> "Sign in to access your worker, agency or customer account"
+                            null -> "Sign in to access your worker, agency, supplier or customer account"
                         },
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -307,6 +308,47 @@ fun MoreHubScreen(
                     }
                 }
 
+                UserRole.SUPPLIER -> {
+                    item {
+                        BcSectionHeader("Supplier workspace")
+                    }
+                    item {
+                        BcCard {
+                            BcListRow(
+                                icon = Icons.Rounded.Inventory2,
+                                title = "Supplier dashboard",
+                                subtitle = "Catalogue, quotes, price board and profile",
+                                testTag = "hub_supplier_dashboard",
+                                onClick = { onNavigate(AppRoute.SupplierDashboard) }
+                            )
+                            BcDivider()
+                            BcListRow(
+                                icon = Icons.Rounded.Inventory,
+                                title = "Catalogue",
+                                subtitle = "Manage products, prices and stock",
+                                testTag = "hub_supplier_catalogue",
+                                onClick = { onNavigate(AppRoute.SupplierCatalogue) }
+                            )
+                            BcDivider()
+                            BcListRow(
+                                icon = Icons.Rounded.ReceiptLong,
+                                title = "Quotes",
+                                subtitle = "View and respond to quote requests",
+                                testTag = "hub_supplier_quotes",
+                                onClick = { onNavigate(AppRoute.SupplierQuotes) }
+                            )
+                            BcDivider()
+                            BcListRow(
+                                icon = Icons.Rounded.Business,
+                                title = "Business profile",
+                                subtitle = "Update depot details and verification status",
+                                testTag = "hub_supplier_profile",
+                                onClick = { onNavigate(AppRoute.SupplierBusinessProfile) }
+                            )
+                        }
+                    }
+                }
+
                 else -> {
                     item {
                         BcSectionHeader("Your activity")
@@ -359,13 +401,13 @@ fun MoreHubScreen(
 
             if (session == null || session.role == UserRole.CUSTOMER) {
                 item {
-                    BcSectionHeader("For workers & agencies")
+                    BcSectionHeader("For workers, agencies & suppliers")
                 }
                 item {
                     BcCard {
                         BcListRow(
                             icon = Icons.Rounded.Dashboard,
-                            title = "Worker or agency sign in",
+                            title = "Worker / agency / supplier sign in",
                             subtitle = "Open your separate workspace",
                             testTag = "hub_pro_login",
                             onClick = { onNavigate(AppRoute.Login) }

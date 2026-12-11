@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.Base64
 import androidx.lifecycle.viewModelScope
 import com.balaadithya123.app1.data.AuthSession
+import com.balaadithya123.app1.data.ContactValidation
 import com.balaadithya123.app1.data.PassbookLogic
 import com.balaadithya123.app1.data.RateUnit
 import com.balaadithya123.app1.data.UserRole
@@ -23,7 +24,11 @@ internal suspend fun AppViewModel.ensureFreshSession(): AuthSession? {
 }
 
 fun AppViewModel.reconcileProfileNow() {
-    val session = _transient.value.data.authSession ?: return
+    val session = _transient.value.data.authSession
+    if (session == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to sync your profile") }
+        return
+    }
     val workerId = _transient.value.workerStats?.workerId.orEmpty()
     val agencyId = _transient.value.agencyDashboard.agency?.id.orEmpty()
     viewModelScope.launch {
@@ -31,6 +36,7 @@ fun AppViewModel.reconcileProfileNow() {
         when (session.role) {
             UserRole.WORKER -> performRefreshWorkerDashboard()
             UserRole.AGENCY -> performRefreshAgencyDashboard()
+            UserRole.SUPPLIER -> Unit
             UserRole.CUSTOMER -> Unit
         }
         _transient.update { it.copy(statusMessage = "Synced latest profile from Supabase") }
@@ -38,7 +44,11 @@ fun AppViewModel.reconcileProfileNow() {
 }
 
 fun AppViewModel.setWorkerAwayWindow(awayFrom: String?, awayUntil: String?) {
-    val existing = _transient.value.data.authSession ?: return
+    val existing = _transient.value.data.authSession
+    if (existing == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to update availability") }
+        return
+    }
     if (existing.role != UserRole.WORKER) return
     val currentStats = _transient.value.workerStats
     val avail = currentStats?.availableToday ?: true
@@ -74,7 +84,11 @@ fun AppViewModel.setWorkerAwayWindow(awayFrom: String?, awayUntil: String?) {
 }
 
 fun AppViewModel.uploadWorkerPortfolioPhoto(context: Context, uri: Uri) {
-    val existing = _transient.value.data.authSession ?: return
+    val existing = _transient.value.data.authSession
+    if (existing == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to add portfolio photos") }
+        return
+    }
     if (existing.role != UserRole.WORKER) return
     viewModelScope.launch {
         val session = ensureFreshSession() ?: return@launch
@@ -110,7 +124,11 @@ fun AppViewModel.uploadWorkerPortfolioPhoto(context: Context, uri: Uri) {
 }
 
 fun AppViewModel.deleteWorkerPortfolioPhoto(photoId: String) {
-    val existing = _transient.value.data.authSession ?: return
+    val existing = _transient.value.data.authSession
+    if (existing == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to manage portfolio photos") }
+        return
+    }
     if (existing.role != UserRole.WORKER) return
     viewModelScope.launch {
         val session = ensureFreshSession() ?: return@launch
@@ -137,7 +155,15 @@ fun AppViewModel.saveWorkerProfile(
     services: String,
     about: String
 ) {
-    val existing = _transient.value.data.authSession ?: return
+    if (!ContactValidation.isValidMobile(phone)) {
+        _transient.update { it.copy(statusMessage = "Enter a valid 10-digit mobile number") }
+        return
+    }
+    val existing = _transient.value.data.authSession
+    if (existing == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to save your profile") }
+        return
+    }
     if (existing.role != UserRole.WORKER) return
     val servicesList = services.split(",").map { it.trim() }.filter { it.isNotBlank() }
         .ifEmpty { listOf("General Service") }
@@ -170,7 +196,15 @@ fun AppViewModel.saveCustomerProfile(
     phone: String,
     location: String
 ) {
-    val existing = _transient.value.data.authSession ?: return
+    if (!ContactValidation.isValidMobile(phone)) {
+        _transient.update { it.copy(statusMessage = "Enter a valid 10-digit mobile number") }
+        return
+    }
+    val existing = _transient.value.data.authSession
+    if (existing == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to save your profile") }
+        return
+    }
     viewModelScope.launch {
         val outcome = supabaseRepository.saveCustomerProfileAndReconcile(
             sessionInput = existing,
@@ -238,7 +272,10 @@ fun AppViewModel.createWorkerPassbookJob(
 }
 
 fun AppViewModel.cancelWorkerPassbookJob(jobId: String) {
-    if (_transient.value.data.authSession == null) return
+    if (_transient.value.data.authSession == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to manage job slips") }
+        return
+    }
     viewModelScope.launch {
         val session = ensureFreshSession() ?: return@launch
         val ok = VercelApiClient.cancelPassbookJob(vercelUrl, session.accessToken, jobId)
@@ -252,7 +289,10 @@ fun AppViewModel.cancelWorkerPassbookJob(jobId: String) {
 }
 
 fun AppViewModel.saveWorkerPassbookRates(rates: List<WorkerRate>) {
-    if (_transient.value.data.authSession == null) return
+    if (_transient.value.data.authSession == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to save rates") }
+        return
+    }
     viewModelScope.launch {
         val session = ensureFreshSession() ?: return@launch
         _transient.update { it.copy(passbookLoading = true) }
@@ -273,7 +313,15 @@ fun AppViewModel.saveAgencyProfile(
     regNumber: String,
     description: String
 ) {
-    val existing = _transient.value.data.authSession ?: return
+    if (!ContactValidation.isValidMobile(phone)) {
+        _transient.update { it.copy(statusMessage = "Enter a valid 10-digit mobile number") }
+        return
+    }
+    val existing = _transient.value.data.authSession
+    if (existing == null) {
+        _transient.update { it.copy(statusMessage = "Please sign in to save your agency profile") }
+        return
+    }
     if (existing.role != UserRole.AGENCY) return
     val currentAgencyId = _transient.value.agencyDashboard.agency?.id.orEmpty()
 

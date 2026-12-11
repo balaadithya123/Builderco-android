@@ -44,11 +44,13 @@ fun UserRole.toPreferenceLabel(): String = when (this) {
     UserRole.CUSTOMER -> "Customer"
     UserRole.WORKER -> "Worker"
     UserRole.AGENCY -> "Agency"
+    UserRole.SUPPLIER -> "Supplier"
 }
 
 fun parseUserRolePreference(raw: String?): UserRole = when (raw?.trim()?.lowercase()) {
     "worker" -> UserRole.WORKER
     "agency" -> UserRole.AGENCY
+    "supplier" -> UserRole.SUPPLIER
     else -> UserRole.CUSTOMER
 }
 

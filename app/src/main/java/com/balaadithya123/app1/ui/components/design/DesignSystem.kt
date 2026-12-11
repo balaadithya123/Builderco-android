@@ -1,5 +1,10 @@
 package com.balaadithya123.app1.ui.components.design
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +23,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,9 +41,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.R
+import com.balaadithya123.app1.data.LocationDirectory
 import com.balaadithya123.app1.data.PassbookLogic
 import com.balaadithya123.app1.data.Supplier
 import com.balaadithya123.app1.data.Worker
+import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.theme.*
 
 /**
@@ -304,7 +312,7 @@ fun BcWorkerRow(
                             fontSize = 18.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.weight(1f)
                         )
                         if (worker.verified) {
                             Icon(
@@ -317,7 +325,7 @@ fun BcWorkerRow(
                     }
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "${worker.category} · ${worker.locality} · ${worker.distanceKm} km",
+                        text = "${worker.category} · ${worker.locality} · ${LocationDirectory.formatDistance(worker.distanceKm)}",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -463,18 +471,19 @@ fun BcActionRow(
     callTestTag: String? = null,
     whatsAppTestTag: String? = null
 ) {
+    val gate = LocalContactGate.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         BcCallButton(
-            onClick = onCall,
+            onClick = { gate.guard("call professionals") { onCall() } },
             label = callLabel,
             modifier = Modifier.weight(1f),
             testTag = callTestTag
         )
         BcWhatsAppButton(
-            onClick = onWhatsApp,
+            onClick = { gate.guard("message professionals") { onWhatsApp() } },
             label = whatsAppLabel,
             enabled = whatsAppEnabled,
             modifier = Modifier.weight(1f),
@@ -592,24 +601,23 @@ fun BcSkeleton(
     shape: Shape = RoundedCornerShape(4.dp),
     height: Dp = 16.dp
 ) {
+    val transition = rememberInfiniteTransition(label = "bc_skeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.32f,
+        targetValue = 0.72f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bc_skeleton_alpha"
+    )
     Box(
         modifier = modifier
             .height(height)
-            .clip(shape),
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)),
         contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .then(Modifier
-                    .graphicsLayer {
-                        scaleX = 1.05f
-                        scaleY = 1.05f
-                    }
-                )
-        )
-    }
+    ) {}
 }
 
 /**
@@ -652,7 +660,7 @@ fun BcProfileCard(
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.weight(1f)
                         )
                         if (worker.verified) {
                             Row(
@@ -676,7 +684,7 @@ fun BcProfileCard(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${worker.category} · ${worker.locality} · ${worker.distanceKm} km",
+                        text = "${worker.category} · ${worker.locality} · ${LocationDirectory.formatDistance(worker.distanceKm)}",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -720,6 +728,132 @@ fun BcProfileCard(
                 )
             }
         }
+    }
+}
+
+/**
+ * Centred profile hero used by the Professional Profile redesign: avatar,
+ * verified name, category/locality, rating, service chips, fair-rate summary
+ * and a two-up Call/WhatsApp row.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BcProfileHero(
+    worker: Worker,
+    rateRange: String?,
+    onCall: () -> Unit,
+    onWhatsApp: () -> Unit,
+    modifier: Modifier = Modifier,
+    callLabel: String = "Call now",
+    whatsAppLabel: String = "WhatsApp",
+    callTestTag: String = "profile_call_button",
+    whatsAppTestTag: String = "profile_whatsapp_button"
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        BcAvatar(worker.name, 76.dp)
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = worker.name,
+                fontFamily = SpaceGroteskFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 26.sp,
+                lineHeight = 30.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (worker.verified) {
+                Icon(
+                    imageVector = Icons.Rounded.Verified,
+                    contentDescription = "Verified professional",
+                    tint = VerifiedEmerald,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+
+        Text(
+            text = "${worker.category} · ${worker.locality} · ${LocationDirectory.formatDistance(worker.distanceKm)}",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        BcRating(worker.rating.toString(), "(${worker.reviewsCount} reviews)")
+
+        if (worker.services.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                worker.services.take(5).forEach { service -> BcTag(text = service) }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = BcCardShape,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 0.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "FAIR RATE",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    BcPrice(
+                        amount = PassbookLogic.formatRupees(worker.dailyRate),
+                        unit = "/day",
+                        numberSize = 30
+                    )
+                    BcPill(
+                        text = if (rateRange.isNullOrBlank()) "Ask for a quote" else "In range",
+                        tone = BcTone.Trust
+                    )
+                }
+                if (!rateRange.isNullOrBlank()) {
+                    Text(
+                        text = rateRange,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        BcActionRow(
+            onCall = onCall,
+            onWhatsApp = onWhatsApp,
+            callLabel = callLabel,
+            whatsAppLabel = whatsAppLabel,
+            callTestTag = callTestTag,
+            whatsAppTestTag = whatsAppTestTag
+        )
     }
 }
 

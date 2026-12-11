@@ -232,6 +232,7 @@ fun WorkerAccountScreen(
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
+    onOpenRates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val session = state.data.authSession
@@ -363,6 +364,15 @@ fun WorkerAccountScreen(
                 Text("Worker Tools & Settings", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
             }
 
+            item {
+                WorkerToolRow(
+                    title = "Set Your Rates",
+                    subtitle = "Publish transparent per-service ranges on your public profile",
+                    icon = Icons.Rounded.CurrencyRupee,
+                    testTag = "worker_tool_set_rates",
+                    onClick = onOpenRates
+                )
+            }
             item {
                 WorkerToolRow(
                     title = "Portfolio Photo Screener",

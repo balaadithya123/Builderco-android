@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -14,12 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import com.balaadithya123.app1.data.*
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 
@@ -36,9 +39,11 @@ fun WorkerProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val gate = LocalContactGate.current
 
-    val resolvedWorker = remember(data.workers, workerId) {
-        data.workers.find { it.id == workerId } ?: data.workers.firstOrNull()
+    val resolvedWorker = remember(data.workers, workerId, data.selectedLocation) {
+        val base = data.workers.find { it.id == workerId } ?: data.workers.firstOrNull()
+        base?.copy(distanceKm = LocationFilter.distanceFor(base, data.selectedLocation))
     } ?: return
 
     var loading by remember { mutableStateOf(true) }
@@ -87,7 +92,7 @@ fun WorkerProfileScreen(
                 actionContentDescription = if (isSaved) "Remove from saved" else "Save professional",
                 actionTint = if (isSaved) BrandOrange else MaterialTheme.colorScheme.onSurface,
                 actionTestTag = "toggle_save_worker",
-                onAction = { onToggleSave(resolvedWorker.id) }
+                onAction = { gate.guard("save professionals") { onToggleSave(resolvedWorker.id) } }
             )
         }
     ) { innerPadding ->
@@ -133,15 +138,25 @@ fun WorkerProfileScreen(
                     item { BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 48.dp) }
                     item { BcSkeleton(modifier = Modifier.fillMaxWidth(), height = 160.dp) }
                 } else {
-                    // Identity and price.
+                    // Identity, fair rate and contact actions.
                     item {
-                        BcProfileCard(
+                        BcProfileHero(
                             worker = resolvedWorker,
-                            rateRange = rateRange
+                            rateRange = rateRange,
+                            onCall = { IntentActions.dialWorker(context, resolvedWorker.phone) },
+                            onWhatsApp = {
+                                IntentActions.openWhatsApp(
+                                    context,
+                                    resolvedWorker.phone,
+                                    "Hi ${resolvedWorker.name}, I saw your Builderco profile in ${resolvedWorker.locality}. Are you available for ${resolvedWorker.category} work?"
+                                )
+                            },
+                            callTestTag = "profile_call_button",
+                            whatsAppTestTag = "profile_whatsapp_button"
                         )
                     }
 
-                    // Rates first, before biography.
+                    // Rates / work passbook, before biography.
                     item {
                         BcCard {
                             Column(
@@ -201,46 +216,7 @@ fun WorkerProfileScreen(
                         }
                     }
 
-                    // Services as flat, non-interactive tags.
-                    item {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            BcSectionHeader(title = "Services")
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                resolvedWorker.services.forEach { service ->
-                                    BcTag(text = service)
-                                }
-                            }
-                        }
-                    }
-
-                    // Two trust tiles only.
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            TrustTile(
-                                title = if (resolvedWorker.verified) "ID Verified" else "Pending ID",
-                                subtitle = "Aadhaar & phone",
-                                icon = Icons.Rounded.VerifiedUser,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TrustTile(
-                                title = "~${resolvedWorker.replyMinutes}m reply",
-                                subtitle = "${resolvedWorker.confirmedJobs} jobs done",
-                                icon = Icons.Rounded.Bolt,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    // Recent work.
+                    // Work passbook (recent jobs).
                     if (workerSlips.isNotEmpty()) {
                         item {
                             BcCard {
@@ -248,7 +224,7 @@ fun WorkerProfileScreen(
                                     modifier = Modifier.padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    BcSectionHeader(title = "Recent work")
+                                    BcSectionHeader(title = "Work passbook")
                                     workerSlips.take(3).forEach { slip ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -294,7 +270,7 @@ fun WorkerProfileScreen(
                     // Callback.
                     item {
                         OutlinedButton(
-                            onClick = { showCallbackSheet = true },
+                            onClick = { gate.guard("request a callback") { showCallbackSheet = true } },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
@@ -326,7 +302,7 @@ fun WorkerProfileScreen(
                                     shape = BcControlShape
                                 )
                                 Button(
-                                    onClick = { onUpdateNote(resolvedWorker.id, noteText) },
+                                    onClick = { gate.guard("save Circle notes") { onUpdateNote(resolvedWorker.id, noteText) } },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = BrandOrange,
                                         contentColor = OnAccentInk
@@ -346,58 +322,106 @@ fun WorkerProfileScreen(
                             }
                         }
                     }
-
-                    // Contact actions close the page instead of floating over it.
-                    item(key = "profile_actions") {
-                        BcActionRow(
-                            onCall = { IntentActions.dialWorker(context, resolvedWorker.phone) },
-                            onWhatsApp = {
-                                IntentActions.openWhatsApp(
-                                    context,
-                                    resolvedWorker.phone,
-                                    "Hi ${resolvedWorker.name}, I saw your Builderco profile in ${resolvedWorker.locality}. Are you available for ${resolvedWorker.category} work?"
-                                )
-                            },
-                            callLabel = "Call Now",
-                            whatsAppLabel = "WhatsApp",
-                            callTestTag = "profile_call_button",
-                            whatsAppTestTag = "profile_whatsapp_button"
-                        )
-                    }
                 }
             }
         }
     }
 
     if (showCallbackSheet) {
-        var clientName by remember { mutableStateOf(data.userName) }
-        var clientPhone by remember { mutableStateOf("") }
+        var clientName by remember {
+            mutableStateOf(data.authSession?.name?.ifBlank { data.userName } ?: data.userName)
+        }
+        var clientPhone by remember {
+            mutableStateOf(ContactValidation.sanitizeMobileInput(data.authSession?.phone.orEmpty()))
+        }
         var needDesc by remember { mutableStateOf("") }
         var preferredTime by remember { mutableStateOf("Today 5–7 PM") }
+        var showErrors by remember { mutableStateOf(false) }
+
+        val phoneValid = ContactValidation.isValidMobile(clientPhone)
+        val workValid = needDesc.isNotBlank()
+        val formValid = phoneValid && workValid
 
         AlertDialog(
             onDismissRequest = { showCallbackSheet = false },
             title = { Text("Request callback from ${resolvedWorker.name}", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = clientName, onValueChange = { clientName = it }, label = { Text("Your Name") }, singleLine = true)
-                    OutlinedTextField(value = clientPhone, onValueChange = { clientPhone = it }, label = { Text("10-digit Phone") }, singleLine = true)
-                    OutlinedTextField(value = needDesc, onValueChange = { needDesc = it }, label = { Text("Work Needed") })
-                    OutlinedTextField(value = preferredTime, onValueChange = { preferredTime = it }, label = { Text("Preferred Time") }, singleLine = true)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = clientName,
+                        onValueChange = { clientName = it },
+                        label = { Text("Your name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = clientPhone,
+                        onValueChange = { clientPhone = ContactValidation.sanitizeMobileInput(it) },
+                        label = { Text("10-digit mobile") },
+                        singleLine = true,
+                        isError = showErrors && !phoneValid,
+                        supportingText = {
+                            Text(
+                                if (showErrors && !phoneValid) "Enter the full 10-digit number"
+                                else "Digits only, no +91"
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("callback_phone_input")
+                    )
+                    OutlinedTextField(
+                        value = needDesc,
+                        onValueChange = { needDesc = it },
+                        label = { Text("Work needed") },
+                        isError = showErrors && !workValid,
+                        supportingText = if (showErrors && !workValid) {
+                            { Text("Tell the professional what you need") }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("callback_work_input")
+                    )
+                    OutlinedTextField(
+                        value = preferredTime,
+                        onValueChange = { preferredTime = it },
+                        label = { Text("Preferred time") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (showErrors && !formValid) {
+                        Text(
+                            text = "Check the highlighted fields to continue.",
+                            color = DangerRose,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        if (clientPhone.filter { it.isDigit() }.length >= 10 && needDesc.isNotBlank()) {
-                            onRequestCallback(resolvedWorker, clientName, clientPhone, needDesc, preferredTime)
+                        showErrors = true
+                        if (formValid) {
+                            onRequestCallback(
+                                resolvedWorker,
+                                clientName.trim(),
+                                ContactValidation.normalizeMobile(clientPhone),
+                                needDesc.trim(),
+                                preferredTime.trim().ifBlank { "Today" }
+                            )
                             showCallbackSheet = false
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = BrandOrange,
                         contentColor = OnAccentInk
-                    )
+                    ),
+                    modifier = Modifier.testTag("callback_send_button")
                 ) {
                     Text("Send Request", color = OnAccentInk, fontWeight = FontWeight.Bold)
                 }

@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 enum class UserRole {
     CUSTOMER,
     WORKER,
-    AGENCY
+    AGENCY,
+    SUPPLIER
 }
 
 @Serializable
@@ -63,6 +64,8 @@ data class Worker(
     val agencyName: String? = null,
     val trustFlagged: Boolean = false,
     val distanceKm: Double = 2.4,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     val replyMinutes: Int = 10,
     val whatsappClicks7d: Int = 14,
     val confirmedJobs: Int = 18
@@ -85,7 +88,9 @@ data class Agency(
     val rating: Double = 4.8,
     val linkedWorkerIds: List<String> = emptyList(),
     val businessRegistrationNumber: String = "",
-    val logoUrl: String = ""
+    val logoUrl: String = "",
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 @Serializable
@@ -158,7 +163,8 @@ data class CallbackRequest(
     val serviceNeeded: String,
     val preferredTime: String,
     val notes: String = "",
-    val status: String = "new"
+    val status: String = "new",
+    val customerAccountId: String = ""
 )
 
 @Serializable

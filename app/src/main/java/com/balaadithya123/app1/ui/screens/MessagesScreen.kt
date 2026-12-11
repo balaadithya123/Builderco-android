@@ -23,7 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.*
 import com.balaadithya123.app1.ui.AppUiState
+import com.balaadithya123.app1.ui.components.BcGuestLockOverlay
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.components.guestLockBlur
 import com.balaadithya123.app1.ui.theme.*
 
 @Composable
@@ -37,29 +40,11 @@ fun MessagesScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val gate = LocalContactGate.current
     val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
     val globalActions = com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions.current
-    var selectedTab by remember { mutableStateOf(0) } // 0 = AI Concierge, 1 = Post a Need, 2 = Callbacks
+    var selectedTab by remember { mutableStateOf(0) } // 0 = AI Concierge, 1 = Callbacks
     var chatInput by remember { mutableStateOf("") }
-
-    // Post-a-need state
-    var needCategory by remember { mutableStateOf("Electrician") }
-    var needText by remember { mutableStateOf("") }
-    var needLocality by remember(state.data.selectedLocation) { mutableStateOf(state.data.selectedLocation) }
-    var needPhone by remember { mutableStateOf("") }
-    var needSubmitted by remember { mutableStateOf(false) }
-
-    val needMatches = remember(state.data.workers, needCategory, needLocality) {
-        RankingLogic.rankWorkers(
-            workers = state.data.workers,
-            query = "",
-            location = needLocality,
-            category = needCategory,
-            availableOnly = false,
-            verifiedOnly = false,
-            minRating45 = false
-        ).first.take(3)
-    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -109,24 +94,18 @@ fun MessagesScreen(
                 SegmentedButton(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    shape = SegmentedButtonDefaults.itemShape(0, 3),
+                    shape = SegmentedButtonDefaults.itemShape(0, 2),
                     modifier = Modifier.testTag("messages_tab_concierge")
                 ) { Text(s.conciergeTab, fontSize = 12.sp) }
-                SegmentedButton(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    shape = SegmentedButtonDefaults.itemShape(1, 3),
-                    modifier = Modifier.testTag("messages_tab_need")
-                ) { Text(s.postNeedTab, fontSize = 12.sp) }
                 val displayedCallbacksCount = when (state.data.authSession?.role) {
                     UserRole.WORKER -> state.workerCallbacks.size
                     UserRole.AGENCY -> state.agencyDashboard.callbacks.size
                     else -> state.data.callbacks.size
                 }
                 SegmentedButton(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    shape = SegmentedButtonDefaults.itemShape(2, 3),
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    shape = SegmentedButtonDefaults.itemShape(1, 2),
                     modifier = Modifier.testTag("messages_tab_callbacks")
                 ) { Text("${s.callbacksTab} ($displayedCallbacksCount)", fontSize = 11.sp) }
             }
@@ -201,11 +180,17 @@ fun MessagesScreen(
                                                     Text("${w.category} • ${w.locality} • ${w.rating}★", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                 }
                                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    IconButton(onClick = { IntentActions.dialWorker(context, w.phone) }) {
+                                                    IconButton(onClick = {
+                                                        gate.guard("call professionals") {
+                                                            IntentActions.dialWorker(context, w.phone)
+                                                        }
+                                                    }) {
                                                         Icon(Icons.Rounded.Phone, contentDescription = "Call ${w.name}", tint = BrandOrange)
                                                     }
                                                     IconButton(onClick = {
-                                                        IntentActions.openWhatsApp(context, w.phone, "Hi ${w.name}, matched via Builderco Concierge.")
+                                                        gate.guard("message professionals") {
+                                                            IntentActions.openWhatsApp(context, w.phone, "Hi ${w.name}, matched via Builderco Concierge.")
+                                                        }
                                                     }) {
                                                         Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp ${w.name}", tint = WhatsAppGreen)
                                                     }
@@ -249,111 +234,20 @@ fun MessagesScreen(
                 }
 
                 1 -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp)
-                    ) {
-                        item {
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("Broadcast Your Job Need", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                    Row(
-                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        listOf("Electrician", "Plumber", "Carpenter", "Painting", "Cleaning", "AC Repair").forEach { cat ->
-                                            FilterChip(
-                                                selected = needCategory == cat,
-                                                onClick = { needCategory = cat },
-                                                label = { Text(cat) }
-                                            )
-                                        }
-                                    }
-                                    OutlinedTextField(
-                                        value = needText,
-                                        onValueChange = { needText = it },
-                                        label = { Text("What needs to be fixed or built?") },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    OutlinedTextField(
-                                        value = needLocality,
-                                        onValueChange = { needLocality = it },
-                                        label = { Text("Locality") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    OutlinedTextField(
-                                        value = needPhone,
-                                        onValueChange = { needPhone = it },
-                                        label = { Text("Your 10-digit Phone") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Button(
-                                        onClick = { needSubmitted = true },
-                                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("find_matching_pros_button")
-                                    ) {
-                                        Text("Match Top Pros Instantly", color = OnAccentInk, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-
-                        if (needSubmitted || needMatches.isNotEmpty()) {
-                            item {
-                                Text("Top Matches Ready Now (${needMatches.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            }
-                            items(needMatches, key = { it.worker.id }) { ranked ->
-                                val w = ranked.worker
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                ) {
-                                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text("${w.name} • ${w.rating}★ (${w.locality})", fontWeight = FontWeight.Bold)
-                                        Text(ranked.reason, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Button(
-                                                onClick = {
-                                                    val desc = needText.ifBlank { "$needCategory assistance in $needLocality" }
-                                                    IntentActions.openWhatsApp(context, w.phone, "Hi ${w.name}, I need $needCategory help in $needLocality: $desc")
-                                                },
-                                                colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen),
-                                                modifier = Modifier.weight(1f).height(48.dp)
-                                            ) { Text("WhatsApp Need", color = OnAccentInk, fontSize = 12.sp) }
-                                            OutlinedButton(
-                                                onClick = {
-                                                    onCreateCallback(
-                                                        w,
-                                                        state.data.userName,
-                                                        needPhone.ifBlank { "9840011223" },
-                                                        needText.ifBlank { "$needCategory job" },
-                                                        "Today"
-                                                    )
-                                                },
-                                                modifier = Modifier.weight(1f).height(48.dp)
-                                            ) { Text("Save Callback", fontSize = 12.sp) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                else -> {
+                    val locked = !gate.isSignedIn
                     val activeCallbacks = when (state.data.authSession?.role) {
                         UserRole.WORKER -> state.workerCallbacks
                         UserRole.AGENCY -> state.agencyDashboard.callbacks
                         else -> state.data.callbacks
                     }
+                    LaunchedEffect(locked) {
+                        if (locked) gate.requireSignIn("see your callbacks")
+                    }
+                    Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .guestLockBlur(locked),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
@@ -390,6 +284,14 @@ fun MessagesScreen(
                                 }
                             }
                         }
+                    }
+                    if (locked) {
+                        BcGuestLockOverlay(
+                            title = "Sign in to see your callbacks",
+                            body = "Requests, statuses and contact details stay with your Builderco account.",
+                            onSignIn = { gate.requireSignIn("see your callbacks") }
+                        )
+                    }
                     }
                 }
             }

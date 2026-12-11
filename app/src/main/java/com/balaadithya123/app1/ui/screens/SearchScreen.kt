@@ -29,8 +29,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.*
+import com.balaadithya123.app1.ui.components.ComingSoonCard
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.WorkerDirectoryCard
+import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.theme.*
 
 private val searchCategories = listOf(
@@ -50,6 +52,7 @@ fun SearchScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val s = LocalAppStrings.current
     var query by remember(initialQuery) { mutableStateOf(initialQuery) }
     var selectedCategory by remember(initialCategory) {
         mutableStateOf(if (initialCategory.isBlank()) "All" else initialCategory)
@@ -61,12 +64,21 @@ fun SearchScreen(
     var showExcluded by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
 
+    // Hard 60 km service-radius filter applied to every search result set.
+    // Unknown localities fall back to a locality token match inside LocationFilter.
+    val radiusWorkers = remember(data.workers, data.selectedLocation) {
+        LocationFilter.filterWorkers(data.workers, data.selectedLocation).map { it.item }
+    }
+    val radiusAgencies = remember(data.agencies, data.selectedLocation) {
+        LocationFilter.filterAgencies(data.agencies, data.selectedLocation).map { it.item }
+    }
+
     val (rankedWorkers, excludedWorkers) = remember(
-        data.workers, query, data.selectedLocation, selectedCategory,
+        radiusWorkers, query, data.selectedLocation, selectedCategory,
         availableOnly, verifiedOnly, minRating45
     ) {
         RankingLogic.rankWorkers(
-            workers = data.workers,
+            workers = radiusWorkers,
             query = query,
             location = data.selectedLocation,
             category = if (selectedCategory == "All") "" else selectedCategory,
@@ -76,9 +88,9 @@ fun SearchScreen(
         )
     }
 
-    val filteredAgencies = remember(data.agencies, query, selectedCategory, verifiedOnly) {
+    val filteredAgencies = remember(radiusAgencies, query, selectedCategory, verifiedOnly) {
         val q = query.trim().lowercase()
-        data.agencies.filter { ag ->
+        radiusAgencies.filter { ag ->
             val catOk = selectedCategory == "All" || ag.categories.any { it.equals(selectedCategory, ignoreCase = true) }
             val verOk = !verifiedOnly || ag.verified
             val qOk = q.isBlank() ||
@@ -277,7 +289,19 @@ fun SearchScreen(
             }
 
             if (activeTab == 0) {
-                if (rankedWorkers.isEmpty()) {
+                if (radiusWorkers.isEmpty()) {
+                    item {
+                        Box(modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth()) {
+                            ComingSoonCard(
+                                title = s.comingSoonHeadline.replace(
+                                    "{place}", data.selectedLocation.split(",").first().capitalize()
+                                ),
+                                body = s.comingSoonBody.replace("{place}", data.selectedLocation),
+                                onChangeLocation = {}
+                            )
+                        }
+                    }
+                } else if (rankedWorkers.isEmpty()) {
                     item {
                         Box(modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth()) {
                             EmptySearchNotice(
@@ -396,7 +420,19 @@ fun SearchScreen(
                     }
                 }
             } else {
-                if (filteredAgencies.isEmpty()) {
+                if (radiusAgencies.isEmpty()) {
+                    item {
+                        Box(modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth()) {
+                            ComingSoonCard(
+                                title = s.comingSoonHeadline.replace(
+                                    "{place}", data.selectedLocation.split(",").first().capitalize()
+                                ),
+                                body = s.comingSoonBody.replace("{place}", data.selectedLocation),
+                                onChangeLocation = {}
+                            )
+                        }
+                    }
+                } else if (filteredAgencies.isEmpty()) {
                     item {
                         Surface(
                             modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
