@@ -18,7 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.*
+import com.balaadithya123.app1.ui.components.BcGuestLockOverlay
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.components.guestLockBlur
 import com.balaadithya123.app1.ui.theme.*
 import java.time.LocalDate
 
@@ -35,6 +38,11 @@ fun BookingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val gate = LocalContactGate.current
+    val locked = !gate.isSignedIn
+    LaunchedEffect(locked) {
+        if (locked) gate.requireSignIn("see your bookings")
+    }
     var selectedTab by remember { mutableStateOf(0) } // 0 = Maintenance Reminders, 1 = Work Passbook & Slips
     var showAddReminder by remember { mutableStateOf(false) }
     var showAddSlip by remember { mutableStateOf(false) }
@@ -50,7 +58,9 @@ fun BookingsScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
-                    if (selectedTab == 0) showAddReminder = true else showAddSlip = true
+                    gate.guard("add reminders") {
+                        if (selectedTab == 0) showAddReminder = true else showAddSlip = true
+                    }
                 },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
@@ -73,7 +83,8 @@ fun BookingsScreen(
                 modifier = Modifier
                     .widthIn(max = 880.dp)
                     .fillMaxWidth()
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .guestLockBlur(locked),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 92.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -189,6 +200,13 @@ fun BookingsScreen(
                 }
             }
         }
+        if (locked) {
+            BcGuestLockOverlay(
+                title = "Sign in to see your bookings",
+                body = "Reminders, job slips and passbook stay with your Builderco account.",
+                onSignIn = { gate.requireSignIn("see your bookings") }
+            )
+        }
         }
     }
 
@@ -197,6 +215,11 @@ fun BookingsScreen(
         var customLabel by remember { mutableStateOf(selectedCatalog.defaultLabel) }
         var intervalStr by remember { mutableStateOf(selectedCatalog.defaultIntervalMonths.toString()) }
         var lastDateStr by remember { mutableStateOf(LocalDate.now().minusMonths(3).toString()) }
+
+        val nameValid = customLabel.isNotBlank()
+        val dateValid = runCatching { LocalDate.parse(lastDateStr.trim()) }.isSuccess
+        val intervalValid = (intervalStr.toIntOrNull() ?: 0) > 0
+        val formValid = nameValid && dateValid && intervalValid
 
         AlertDialog(
             onDismissRequest = { showAddReminder = false },
@@ -215,26 +238,59 @@ fun BookingsScreen(
                             label = { Text("${cat.defaultLabel} (${cat.defaultIntervalMonths}m)") }
                         )
                     }
-                    OutlinedTextField(value = customLabel, onValueChange = { customLabel = it }, label = { Text("Task Name") }, singleLine = true)
-                    OutlinedTextField(value = intervalStr, onValueChange = { intervalStr = it }, label = { Text("Interval (Months)") }, singleLine = true)
-                    OutlinedTextField(value = lastDateStr, onValueChange = { lastDateStr = it }, label = { Text("Last Serviced (YYYY-MM-DD)") }, singleLine = true)
+                    OutlinedTextField(
+                        value = customLabel,
+                        onValueChange = { customLabel = it },
+                        label = { Text("Task Name") },
+                        singleLine = true,
+                        isError = !nameValid,
+                        supportingText = if (!nameValid) {
+                            { Text("Enter what needs servicing") }
+                        } else {
+                            null
+                        }
+                    )
+                    OutlinedTextField(
+                        value = intervalStr,
+                        onValueChange = { intervalStr = it.filter { c -> c.isDigit() } },
+                        label = { Text("Interval (Months)") },
+                        singleLine = true,
+                        isError = !intervalValid,
+                        supportingText = if (!intervalValid) {
+                            { Text("Use a whole number of months") }
+                        } else {
+                            null
+                        }
+                    )
+                    OutlinedTextField(
+                        value = lastDateStr,
+                        onValueChange = { lastDateStr = it },
+                        label = { Text("Last Serviced (YYYY-MM-DD)") },
+                        singleLine = true,
+                        isError = !dateValid,
+                        supportingText = if (!dateValid) {
+                            { Text("Use the format YYYY-MM-DD") }
+                        } else {
+                            null
+                        }
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        val months = intervalStr.toIntOrNull() ?: selectedCatalog.defaultIntervalMonths
-                        if (customLabel.isNotBlank()) {
+                        if (formValid) {
                             onAddReminder(
                                 selectedCatalog.itemType,
-                                customLabel,
-                                months,
-                                lastDateStr,
+                                customLabel.trim(),
+                                intervalStr.toIntOrNull() ?: selectedCatalog.defaultIntervalMonths,
+                                lastDateStr.trim(),
                                 selectedCatalog.categorySlug
                             )
                             showAddReminder = false
                         }
                     },
+                    enabled = formValid,
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
                 ) { Text("Save", color = OnAccentInk) }
             },

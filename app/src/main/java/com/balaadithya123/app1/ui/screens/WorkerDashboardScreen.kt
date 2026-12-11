@@ -45,6 +45,7 @@ fun WorkerDashboardScreen(
     onOpenLeads: () -> Unit,
     onOpenPassbook: () -> Unit,
     onOpenAccountEdit: () -> Unit,
+    onOpenRates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -117,8 +118,9 @@ fun WorkerDashboardScreen(
             ) {
             if (state.workerDashLoading) {
                 item {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = BrandOrange)
+                    BcDashboardSkeleton(contentPadding = PaddingValues(0.dp), rows = 3)
                 }
+                return@LazyColumn
             }
 
             if (!state.dashboardError.isNullOrBlank()) {
@@ -266,6 +268,15 @@ fun WorkerDashboardScreen(
                         Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = OnAccentInk, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Leads (${state.workerCallbacks.size})", color = OnAccentInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenRates,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("worker_quick_rates")
+                    ) {
+                        Icon(Icons.Rounded.CurrencyRupee, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Rates (${state.passbookRates.size})", color = BrandOrange, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     OutlinedButton(
                         onClick = onOpenPassbook,
@@ -447,15 +458,24 @@ fun WorkerDashboardScreen(
                                 onValueChange = { joinCodeInput = it },
                                 label = { Text("Agency Invite Code (e.g. AGN-85F7)") },
                                 singleLine = true,
+                                isError = joinCodeInput.isNotBlank() && joinCodeInput.trim().length < 4,
+                                supportingText = {
+                                    Text(
+                                        if (joinCodeInput.isNotBlank() && joinCodeInput.trim().length < 4) {
+                                            "That code looks too short"
+                                        } else {
+                                            "Ask your agency for their AGN code"
+                                        }
+                                    )
+                                },
                                 modifier = Modifier.fillMaxWidth().testTag("worker_join_agency_input")
                             )
                             Button(
                                 onClick = {
-                                    if (joinCodeInput.isNotBlank()) {
-                                        onJoinAgency(joinCodeInput)
-                                        joinCodeInput = ""
-                                    }
+                                    onJoinAgency(joinCodeInput.trim())
+                                    joinCodeInput = ""
                                 },
+                                enabled = joinCodeInput.trim().length >= 4,
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("worker_join_agency_button")
                             ) { Text("Join Agency", color = OnAccentInk, fontWeight = FontWeight.Bold) }

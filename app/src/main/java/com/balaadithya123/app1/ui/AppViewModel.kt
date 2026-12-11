@@ -193,6 +193,7 @@ class AppViewModel(
                             launch { refreshWorkerPassbook() }
                         }
                         UserRole.AGENCY -> refreshAgencyDashboard()
+                        UserRole.SUPPLIER -> Unit
                         UserRole.CUSTOMER -> {
                             supabaseRepository.reconcileFromSupabaseNow(activeSession)
                             refreshHomeItems(activeSession)
@@ -250,6 +251,7 @@ class AppViewModel(
                         refreshWorkerPassbook()
                     }
                     UserRole.AGENCY -> refreshAgencyDashboard()
+                    UserRole.SUPPLIER -> Unit
                     UserRole.CUSTOMER -> refreshHomeItems(s)
                 }
                 supabaseRepository.startRealtimeSync(viewModelScope, s)
@@ -584,7 +586,10 @@ class AppViewModel(
     }
 
     fun joinAgencyByCode(agencyCode: String) {
-        if (_transient.value.data.authSession == null) return
+        if (_transient.value.data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to join an agency") }
+            return
+        }
         val stats = _transient.value.workerStats
         viewModelScope.launch {
             val session = ensureFreshSession() ?: return@launch
@@ -601,7 +606,10 @@ class AppViewModel(
     }
 
     fun leaveCurrentAgency() {
-        if (_transient.value.data.authSession == null) return
+        if (_transient.value.data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to leave your agency") }
+            return
+        }
         val stats = _transient.value.workerStats
         viewModelScope.launch {
             val session = ensureFreshSession() ?: return@launch
@@ -617,7 +625,10 @@ class AppViewModel(
     }
 
     fun updateWorkerProjectStatus(projectId: String, status: String) {
-        if (_transient.value.data.authSession == null) return
+        if (_transient.value.data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to update projects") }
+            return
+        }
         val targetProject = _transient.value.workerProjects.firstOrNull { it.id == projectId } ?: return
         if (targetProject.status.equals(status, ignoreCase = true)) return
 
@@ -653,7 +664,10 @@ class AppViewModel(
     }
 
     fun deleteWorkerCallback(callbackId: String) {
-        if (_transient.value.data.authSession == null) return
+        if (_transient.value.data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to manage callbacks") }
+            return
+        }
         viewModelScope.launch {
             val session = ensureFreshSession() ?: return@launch
             val ok = VercelApiClient.deleteWorkerCallback(vercelUrl, session.accessToken, callbackId)
@@ -757,7 +771,10 @@ class AppViewModel(
         location: String,
         deadline: String
     ) {
-        if (_transient.value.data.authSession == null) return
+        if (_transient.value.data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to create a project") }
+            return
+        }
         val agencyId = _transient.value.agencyDashboard.agency?.id.orEmpty()
         viewModelScope.launch {
             val session = ensureFreshSession() ?: return@launch
@@ -780,7 +797,10 @@ class AppViewModel(
     }
 
     fun deleteAgencyProject(projectId: String) {
-        if (_transient.value.data.authSession == null) return
+        if (_transient.value.data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to delete a project") }
+            return
+        }
         viewModelScope.launch {
             val session = ensureFreshSession() ?: return@launch
             val ok = VercelApiClient.deleteAgencyProject(vercelUrl, session.accessToken, projectId)
@@ -800,7 +820,10 @@ class AppViewModel(
     }
 
     fun removeWorkerFromAgency(workerId: String, phone: String) {
-        if (_transient.value.data.authSession == null) return
+        if (_transient.value.data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to manage your roster") }
+            return
+        }
         viewModelScope.launch {
             val session = ensureFreshSession() ?: return@launch
             val (ok, msg) = VercelApiClient.removeWorkerFromAgency(vercelUrl, session.accessToken, workerId, phone)
@@ -810,7 +833,10 @@ class AppViewModel(
     }
 
     fun updateAgencyCallbackStatus(callbackId: String, status: String) {
-        if (_transient.value.data.authSession == null) return
+        if (_transient.value.data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to manage callbacks") }
+            return
+        }
         viewModelScope.launch {
             val session = ensureFreshSession() ?: return@launch
             val ok = VercelApiClient.updateAgencyCallbackStatus(vercelUrl, session.accessToken, callbackId, status)
@@ -839,9 +865,7 @@ class AppViewModel(
         pincodesRaw: String,
         contactName: String,
         phone: String,
-        productName: String,
-        unit: String,
-        price: Int?
+        products: List<SupplierProduct>
     ) {
         val pins = pincodesRaw.split(",").map { it.trim() }.filter { MaterialsLogic.isValidPincode(it) }
         val sup = Supplier(
@@ -856,20 +880,167 @@ class AppViewModel(
             contactName = contactName.trim(),
             phone = phone.filter { it.isDigit() }.take(10),
             rating = 4.8,
-            products = listOf(
-                SupplierProduct(
-                    id = "sp-${System.currentTimeMillis()}",
-                    name = productName.trim().ifBlank { "$category Standard Unit" },
-                    unit = unit.trim().ifBlank { "unit" },
-                    indicativePrice = price,
-                    priceUpdatedAt = LocalDate.now().toString()
-                )
-            )
+            products = products
         )
         viewModelScope.launch {
             store.update { it.copy(suppliers = listOf(sup) + it.suppliers) }
             _transient.update { it.copy(statusMessage = "Supplier ${sup.name} added to directory") }
         }
+    }
+
+    /**
+     * Registers a supplier and signs them into the supplier workspace.
+     * Supplier auth is local-only for now: the supplier row id doubles as the session user id,
+     * so catalogue and profile edits find their own row. Web should replace this with a real
+     * Supabase account + `suppliers.owner_user_id` once the endpoint exists.
+     */
+    fun registerSupplierAccount(
+        name: String,
+        category: String,
+        area: String,
+        city: String,
+        pincodesRaw: String,
+        contactName: String,
+        phone: String,
+        products: List<SupplierProduct>
+    ) {
+        val pins = pincodesRaw.split(",").map { it.trim() }.filter { MaterialsLogic.isValidPincode(it) }
+        val supplierId = "s-${System.currentTimeMillis()}"
+        val cleanPhone = phone.filter { it.isDigit() }.take(10)
+        val contact = contactName.trim().ifBlank { name.trim() }
+        val sup = Supplier(
+            id = supplierId,
+            name = name.trim(),
+            category = category,
+            description = "Direct construction material supplier serving $area, $city.",
+            area = area.trim(),
+            city = city.trim(),
+            deliveryRadiusKm = 20,
+            servicePincodes = pins,
+            contactName = contact,
+            phone = cleanPhone,
+            rating = 4.8,
+            products = products
+        )
+        val session = AuthSession(
+            accessToken = "local-supplier-session",
+            userId = supplierId,
+            name = contact,
+            phone = cleanPhone,
+            role = UserRole.SUPPLIER,
+            category = category,
+            location = "${area.trim()}, ${city.trim()}"
+        )
+        viewModelScope.launch {
+            store.saveUserRole(UserRole.SUPPLIER)
+            store.update { current ->
+                current.copy(
+                    suppliers = listOf(sup) + current.suppliers,
+                    authSession = session,
+                    activeRole = UserRole.SUPPLIER,
+                    userName = contact
+                )
+            }
+            _transient.update {
+                it.copy(
+                    activeRolePreference = UserRole.SUPPLIER,
+                    statusMessage = "Supplier workspace ready"
+                )
+            }
+        }
+    }
+
+    private fun currentSupplier(): Supplier? {
+        val data = _transient.value.data
+        val session = data.authSession ?: return null
+        return data.suppliers.firstOrNull { it.id == session.userId }
+            ?: data.suppliers.firstOrNull {
+                session.name.isNotBlank() && it.contactName.equals(session.name, ignoreCase = true)
+            }
+    }
+
+    private fun updateSupplierRow(transform: (Supplier) -> Supplier) {
+        val id = currentSupplier()?.id ?: return
+        viewModelScope.launch {
+            store.update { current ->
+                current.copy(suppliers = current.suppliers.map { if (it.id == id) transform(it) else it })
+            }
+        }
+    }
+
+    fun saveSupplierProfile(
+        name: String,
+        category: String,
+        area: String,
+        city: String,
+        pincodesRaw: String,
+        contactName: String,
+        phone: String,
+        description: String,
+        deliveryRadiusKm: Int
+    ) {
+        val pins = pincodesRaw.split(",").map { it.trim() }.filter { MaterialsLogic.isValidPincode(it) }
+        updateSupplierRow { supplier ->
+            supplier.copy(
+                name = name.trim(),
+                category = category,
+                area = area.trim(),
+                city = city.trim(),
+                servicePincodes = pins,
+                contactName = contactName.trim().ifBlank { supplier.contactName },
+                phone = ContactValidation.normalizeMobile(phone),
+                description = description.trim(),
+                deliveryRadiusKm = deliveryRadiusKm
+            )
+        }
+        _transient.update { it.copy(statusMessage = "Supplier profile saved") }
+    }
+
+    fun saveSupplierProduct(
+        productId: String?,
+        name: String,
+        unit: String,
+        price: Int?
+    ) {
+        val today = LocalDate.now().toString()
+        updateSupplierRow { supplier ->
+            val existing = productId?.let { id -> supplier.products.firstOrNull { it.id == id } }
+            if (existing != null) {
+                supplier.copy(
+                    products = supplier.products.map {
+                        if (it.id == existing.id) {
+                            it.copy(
+                                name = name.trim(),
+                                unit = unit.trim(),
+                                indicativePrice = price,
+                                priceUpdatedAt = today
+                            )
+                        } else {
+                            it
+                        }
+                    }
+                )
+            } else {
+                val created = SupplierProduct(
+                    id = "p-${System.currentTimeMillis()}",
+                    name = name.trim(),
+                    unit = unit.trim(),
+                    indicativePrice = price,
+                    priceUpdatedAt = today
+                )
+                supplier.copy(products = supplier.products + created)
+            }
+        }
+        _transient.update {
+            it.copy(statusMessage = if (productId == null) "Product added to catalogue" else "Price updated")
+        }
+    }
+
+    fun deleteSupplierProduct(productId: String) {
+        updateSupplierRow { supplier ->
+            supplier.copy(products = supplier.products.filterNot { it.id == productId })
+        }
+        _transient.update { it.copy(statusMessage = "Product removed") }
     }
 
     fun addReminder(itemType: String, label: String, intervalMonths: Int, lastServicedDate: String, categorySlug: String) {
@@ -1031,15 +1202,25 @@ class AppViewModel(
     }
 
     fun createCallbackRequest(worker: Worker, clientName: String, clientPhone: String, serviceNeeded: String, preferredTime: String) {
+        val session = _transient.value.data.authSession
+        if (session == null) {
+            _transient.update { it.copy(statusMessage = "Please sign in to request a callback") }
+            return
+        }
+        if (!ContactValidation.isValidMobile(clientPhone)) {
+            _transient.update { it.copy(statusMessage = "Enter a valid 10-digit mobile number") }
+            return
+        }
         val cb = CallbackRequest(
             id = "cb-${System.currentTimeMillis()}",
             workerId = worker.id,
             workerName = worker.name,
             clientName = clientName.trim(),
-            clientPhone = clientPhone.filter { it.isDigit() }.take(10),
+            clientPhone = ContactValidation.normalizeMobile(clientPhone),
             serviceNeeded = serviceNeeded.trim(),
             preferredTime = preferredTime.trim().ifBlank { "Today" },
-            status = "new"
+            status = "new",
+            customerAccountId = session.userId
         )
         val baseUrl = VercelApiClient.normalizeBaseUrl(
             _transient.value.data.vercelBaseUrl.ifBlank { BuildConfig.VERCEL_BASE_URL }

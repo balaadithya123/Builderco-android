@@ -71,6 +71,19 @@ sealed interface AppRoute {
 
     @Serializable
     data object AgencyAccount : AppRoute
+
+    // Dedicated Supplier App Tabs & Screens
+    @Serializable
+    data object SupplierDashboard : AppRoute
+
+    @Serializable
+    data object SupplierCatalogue : AppRoute
+
+    @Serializable
+    data object SupplierQuotes : AppRoute
+
+    @Serializable
+    data object SupplierBusinessProfile : AppRoute
 }
 
 sealed interface VoiceNavRequest {

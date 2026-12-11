@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -18,6 +19,7 @@ import androidx.navigation.toRoute
 import com.balaadithya123.app1.ui.*
 import com.balaadithya123.app1.ui.components.AgencyBottomNavBar
 import com.balaadithya123.app1.ui.components.BuildercoSnackbarHost
+import com.balaadithya123.app1.ui.components.SupplierBottomNavBar
 import com.balaadithya123.app1.ui.components.WorkerBottomNavBar
 import com.balaadithya123.app1.ui.screens.*
 
@@ -104,8 +106,19 @@ fun WorkerAppShell(
                         onLeaveAgency = vm::leaveCurrentAgency,
                         onUpdateProjectStatus = vm::updateWorkerProjectStatus,
                         onOpenLeads = { navigateWorkerTab(AppRoute.WorkerLeads) },
+                        onOpenRates = { navigateWorkerTab(AppRoute.WorkerPassbook) },
                         onOpenPassbook = { navigateWorkerTab(AppRoute.WorkerPassbook) },
                         onOpenAccountEdit = { navigateWorkerTab(AppRoute.WorkerAccount) }
+                    )
+                }
+
+                composable<AppRoute.WorkerPassbook> {
+                    WorkerPassbookScreen(
+                        state = state,
+                        onRefresh = vm::refreshWorkerPassbook,
+                        onCreateJobSlip = vm::createWorkerPassbookJob,
+                        onCancelJobSlip = vm::cancelWorkerPassbookJob,
+                        onSaveRates = vm::saveWorkerPassbookRates
                     )
                 }
 
@@ -135,7 +148,8 @@ fun WorkerAppShell(
                         onSaveProfile = vm::saveWorkerProfile,
                         onToggleTheme = vm::toggleDarkMode,
                         onSignOut = vm::signOut,
-                        onNavigate = { route -> navController.navigate(route) }
+                        onNavigate = { route -> navController.navigate(route) },
+                        onOpenRates = { navigateWorkerTab(AppRoute.WorkerPassbook) }
                     )
                 }
 
@@ -274,6 +288,107 @@ fun AgencyAppShell(
                         onSaveAgencyProfile = vm::saveAgencyProfile,
                         onToggleTheme = vm::toggleDarkMode,
                         onSignOut = vm::signOut
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SupplierAppShell(
+    state: AppUiState,
+    vm: AppViewModel,
+    snackbarHostState: SnackbarHostState,
+    pendingVoiceNav: VoiceNavRequest? = null,
+    onConsumeVoiceNav: () -> Unit = {}
+) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val dest = backStackEntry?.destination
+
+    LaunchedEffect(pendingVoiceNav) {
+        when (pendingVoiceNav) {
+            is VoiceNavRequest.Route -> {
+                navController.navigate(pendingVoiceNav.route)
+                onConsumeVoiceNav()
+            }
+            is VoiceNavRequest.Search, is VoiceNavRequest.WorkerProfile -> onConsumeVoiceNav()
+            null -> Unit
+        }
+    }
+
+    val currentTopRoute: AppRoute? = when {
+        dest == null -> AppRoute.SupplierDashboard
+        dest.hasRoute<AppRoute.SupplierDashboard>() -> AppRoute.SupplierDashboard
+        dest.hasRoute<AppRoute.SupplierCatalogue>() -> AppRoute.SupplierCatalogue
+        dest.hasRoute<AppRoute.SupplierQuotes>() -> AppRoute.SupplierQuotes
+        dest.hasRoute<AppRoute.SupplierBusinessProfile>() -> AppRoute.SupplierBusinessProfile
+        else -> null
+    }
+
+    val navigateSupplierTab: (AppRoute) -> Unit = { target ->
+        navController.navigate(target) {
+            popUpTo(AppRoute.SupplierDashboard) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (currentTopRoute != null) {
+                SupplierBottomNavBar(
+                    currentRoute = currentTopRoute,
+                    newQuotesCount = 0,
+                    onNavigate = navigateSupplierTab
+                )
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = AppRoute.SupplierDashboard,
+                enterTransition = { fadeIn(animationSpec = tween(150)) },
+                exitTransition = { fadeOut(animationSpec = tween(120)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+                popExitTransition = { fadeOut(animationSpec = tween(120)) }
+            ) {
+                composable<AppRoute.SupplierDashboard> {
+                    SupplierDashboardScreen(
+                        state = state,
+                        onRefresh = {},
+                        onNavigate = navigateSupplierTab
+                    )
+                }
+
+                composable<AppRoute.SupplierCatalogue> {
+                    SupplierCatalogueScreen(
+                        state = state,
+                        onRefresh = {},
+                        onSaveProduct = vm::saveSupplierProduct,
+                        onDeleteProduct = vm::deleteSupplierProduct
+                    )
+                }
+
+                composable<AppRoute.SupplierQuotes> {
+                    SupplierQuotesScreen(
+                        state = state,
+                        onRefresh = {}
+                    )
+                }
+
+                composable<AppRoute.SupplierBusinessProfile> {
+                    SupplierBusinessProfileScreen(
+                        state = state,
+                        onSaveProfile = vm::saveSupplierProfile
                     )
                 }
             }

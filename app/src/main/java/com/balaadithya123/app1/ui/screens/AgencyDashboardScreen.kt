@@ -88,8 +88,9 @@ fun AgencyDashboardScreen(
             ) {
             if (state.agencyDashLoading) {
                 item {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = BrandOrange)
+                    BcDashboardSkeleton(contentPadding = PaddingValues(0.dp), rows = 3)
                 }
+                return@LazyColumn
             }
 
             if (!state.dashboardError.isNullOrBlank()) {

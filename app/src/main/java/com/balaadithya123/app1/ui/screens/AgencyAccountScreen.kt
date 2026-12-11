@@ -2,7 +2,6 @@ package com.balaadithya123.app1.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -57,8 +56,7 @@ fun AgencyAccountScreen(
     val session = state.data.authSession
     val agency = state.agencyDashboard.agency
     val callbacks = state.agencyDashboard.callbacks
-    val systemDark = isSystemInDarkTheme()
-    val effectiveDark = state.data.darkMode ?: systemDark
+    val effectiveDark = state.data.darkMode ?: true
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
     val activeLang = AppLanguage.fromCode(state.data.appLanguageCode)
@@ -328,7 +326,7 @@ fun AgencyAccountScreen(
                                 }
                                 Switch(
                                     checked = effectiveDark,
-                                    onCheckedChange = { onToggleTheme(systemDark) },
+                                    onCheckedChange = { onToggleTheme(effectiveDark) },
                                     modifier = Modifier.testTag("agency_theme_switch")
                                 )
                             }

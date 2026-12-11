@@ -62,7 +62,6 @@ val TamilStrings = AppStrings(
     messagesSubtitle = "வாய்ஸ் உதவி, ஆள் தேடல் & கால்பேக்",
     resetLabel = "ரீசெட்",
     conciergeTab = "உதவி சாட்",
-    postNeedTab = "தேவை போடு",
     callbacksTab = "கால்பேக்ஸ்",
     chatInputPlaceholder = "என்ன ரிப்பேர் அல்லது வேலை வேணும்...",
 
@@ -175,7 +174,6 @@ val TeluguStrings = AppStrings(
     messagesSubtitle = "వాయిస్ సహాయం, వర్కర్ మ్యాచింగ్ & కాల్‌బ్యాక్స్",
     resetLabel = "రీసెట్",
     conciergeTab = "అసిస్టెంట్",
-    postNeedTab = "పని పోస్ట్",
     callbacksTab = "కాల్‌బ్యాక్స్",
     chatInputPlaceholder = "ఏ రిపేర్ లేదా పని కావాలో రాయండి...",
 
@@ -288,7 +286,6 @@ val MalayalamStrings = AppStrings(
     messagesSubtitle = "വോയ്സ് സഹായം, വർക്കർ മാച്ചിംഗ് & കോൾബാക്ക്",
     resetLabel = "റീസെറ്റ്",
     conciergeTab = "അസിസ്റ്റന്റ്",
-    postNeedTab = "ആവശ്യം ഇടൂ",
     callbacksTab = "കോൾബാക്ക്",
     chatInputPlaceholder = "എന്ത് പണി അല്ലെങ്കിൽ റിപ്പയർ വേണം...",
 

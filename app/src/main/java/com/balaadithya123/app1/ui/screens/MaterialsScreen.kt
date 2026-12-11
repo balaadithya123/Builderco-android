@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.*
@@ -27,7 +29,7 @@ fun MaterialsScreen(
     data: PersistedAppData,
     initialCategory: String = "All",
     onBack: () -> Unit,
-    onAddSupplier: (String, String, String, String, String, String, String, String, String, Int?) -> Unit,
+    onAddSupplier: (String, String, String, String, String, String, String, List<SupplierProduct>) -> Unit,
     onOpenSupplier: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
@@ -235,7 +237,18 @@ fun MaterialsScreen(
                     OutlinedTextField(value = pins, onValueChange = { pins = it }, label = { Text("Service Pincodes (comma-sep)") }, singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(value = contact, onValueChange = { contact = it }, label = { Text("Contact") }, modifier = Modifier.weight(1f), singleLine = true)
-                        OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(
+                            value = phone,
+                            onValueChange = { phone = ContactValidation.sanitizeMobileInput(it) },
+                            label = { Text("Phone") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            isError = phone.isNotBlank() && !ContactValidation.isValidMobile(phone),
+                            supportingText = {
+                                Text(if (phone.isNotBlank() && !ContactValidation.isValidMobile(phone)) "10 digits needed" else "10 digits")
+                            },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
                     }
                     OutlinedTextField(value = prodName, onValueChange = { prodName = it }, label = { Text("Primary Material") }, singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -247,11 +260,17 @@ fun MaterialsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (name.isNotBlank() && phone.filter { it.isDigit() }.length >= 10) {
-                            onAddSupplier(name, cat, area, city, pins, contact.ifBlank { name }, phone, prodName, unit, price.toIntOrNull())
-                            showAddDialog = false
-                        }
+                        val product = SupplierProduct(
+                            id = "p-${System.currentTimeMillis()}",
+                            name = prodName.trim(),
+                            unit = unit.trim(),
+                            indicativePrice = price.toIntOrNull(),
+                            priceUpdatedAt = java.time.LocalDate.now().toString()
+                        )
+                        onAddSupplier(name, cat, area, city, pins, contact.ifBlank { name }, ContactValidation.normalizeMobile(phone), listOf(product))
+                        showAddDialog = false
                     },
+                    enabled = name.isNotBlank() && ContactValidation.isValidMobile(phone),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = BrandOrange,
                         contentColor = OnAccentInk

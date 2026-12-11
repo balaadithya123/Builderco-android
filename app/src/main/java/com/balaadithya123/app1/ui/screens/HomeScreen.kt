@@ -61,7 +61,11 @@ fun HomeScreen(
     var searchInput by remember { mutableStateOf("") }
     var showLocationSheet by remember { mutableStateOf(false) }
     var customLocation by remember { mutableStateOf(data.selectedLocation) }
+    var locationQuery by remember { mutableStateOf("") }
     var gpsStatus by remember { mutableStateOf<String?>(null) }
+    val locationSuggestions = remember(locationQuery) {
+        LocationDirectory.search(locationQuery)
+    }
 
     val locationPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -91,17 +95,24 @@ fun HomeScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val isTablet = maxWidth >= 680.dp
+        // Landscape tablets get a wider single column and a two-up pro grid;
+        // phone landscape (~800dp wide) stays on the phone layout.
+        val isLandscapeTablet = maxWidth >= 900.dp && maxWidth > maxHeight
+        val contentMaxWidth = if (isLandscapeTablet) BcLandscapeMaxWidth else BcContentMaxWidth
+        val sidePad = if (isTablet) 0.dp else BcSpace.gutter
 
         val featuredPros = remember(data.workers, data.selectedLocation, isTablet) {
-            val locToken = data.selectedLocation.split(",").first().trim().lowercase()
-            val sorted = data.workers.sortedWith(
-                compareByDescending<Worker> { it.locality.lowercase().contains(locToken) }
-                    .thenByDescending { it.verified }
+            // Hard 60 km service-radius filter; unknown localities fall back to a token match.
+            val ranged = LocationFilter.filterWorkers(data.workers, data.selectedLocation)
+            val sorted = ranged.map { it.item }.sortedWith(
+                compareByDescending<Worker> { it.verified }
                     .thenByDescending { it.availableToday }
                     .thenByDescending { it.rating }
             )
             sorted.take(if (isTablet) 4 else 3)
         }
+
+        val landscapeProRows = remember(featuredPros) { featuredPros.chunked(2) }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -117,9 +128,9 @@ fun HomeScreen(
                 ) {
                     Column(
                         modifier = Modifier
-                            .widthIn(max = BcContentMaxWidth)
+                            .widthIn(max = contentMaxWidth)
                             .fillMaxWidth()
-                            .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter)
+                            .padding(horizontal = sidePad)
                     ) {
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -252,6 +263,7 @@ fun HomeScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(if (isLandscapeTablet) Modifier.widthIn(max = 620.dp) else Modifier)
                             .height(56.dp),
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
@@ -338,9 +350,9 @@ fun HomeScreen(
         item(key = "home_categories", contentType = "categories") {
             Column(
                 modifier = Modifier
-                    .widthIn(max = BcContentMaxWidth)
+                    .widthIn(max = contentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter, vertical = 22.dp)
+                    .padding(horizontal = sidePad, vertical = 22.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -404,57 +416,137 @@ fun HomeScreen(
             }
         }
 
-        item(key = "home_pros_header", contentType = "section_header") {
-            Row(
-                modifier = Modifier
-                    .widthIn(max = BcContentMaxWidth)
-                    .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = s.prosNearYou,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontSize = 20.sp
+        if (!isLandscapeTablet) {
+            item(key = "home_materials_entry", contentType = "materials_entry") {
+                BcMaterialsEntryCard(
+                    onClick = { onOpenMaterials("All") },
+                    modifier = Modifier
+                        .widthIn(max = BcContentMaxWidth)
+                        .padding(horizontal = sidePad)
                 )
+            }
+        }
+
+        if (featuredPros.isEmpty()) {
+            item(key = "home_coming_soon", contentType = "empty_state") {
+                ComingSoonCard(
+                    title = "We're growing in ${data.selectedLocation.split(",").first().capitalize()} 🌱",
+                    body = "No verified professionals listed within 60 km of ${data.selectedLocation} yet. We're onboarding pros nearby, so please check back soon — or choose a nearby area.",
+                    onChangeLocation = {
+                        customLocation = data.selectedLocation
+                        showLocationSheet = true
+                    },
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
+        } else {
+            item(key = "home_pros_header", contentType = "section_header") {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onSearchSubmit("", "") }
-                        .padding(horizontal = 4.dp, vertical = 4.dp)
-                        .testTag("pros_see_all"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = sidePad),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = s.seeAll,
-                        color = BrandOrange,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        text = s.prosNearYou,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontSize = 20.sp
                     )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = s.seeAll,
-                        tint = BrandOrange,
-                        modifier = Modifier.size(15.dp)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSearchSubmit("", "") }
+                            .padding(horizontal = 4.dp, vertical = 4.dp)
+                            .testTag("pros_see_all"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = s.seeAll,
+                            color = BrandOrange,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = s.seeAll,
+                            tint = BrandOrange,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            if (isLandscapeTablet) {
+                items(
+                    items = landscapeProRows,
+                    key = { row -> row.joinToString("|") { it.id } },
+                    contentType = { "worker_pair" }
+                ) { row ->
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = contentMaxWidth)
+                            .fillMaxWidth()
+                            .padding(horizontal = sidePad, vertical = 6.dp)
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        row.forEach { worker ->
+                            BcWorkerRow(
+                                worker = worker,
+                                onOpen = { onOpenWorkerProfile(worker.id) },
+                                onCall = { IntentActions.dialWorker(context, worker.phone) },
+                                onWhatsApp = {
+                                    IntentActions.openWhatsApp(
+                                        context,
+                                        worker.phone,
+                                        "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?"
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                        if (row.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            } else {
+                items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
+                    BcWorkerRow(
+                        worker = worker,
+                        onOpen = { onOpenWorkerProfile(worker.id) },
+                        onCall = { IntentActions.dialWorker(context, worker.phone) },
+                        onWhatsApp = {
+                            IntentActions.openWhatsApp(
+                                context,
+                                worker.phone,
+                                "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?"
+                            )
+                        },
+                        modifier = Modifier
+                            .widthIn(max = BcContentMaxWidth)
+                            .fillMaxWidth()
+                            .padding(horizontal = sidePad, vertical = 6.dp)
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
         }
 
-        items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
-            BcWorkerRow(
-                worker = worker,
-                onOpen = { onOpenWorkerProfile(worker.id) },
-                onCall = { IntentActions.dialWorker(context, worker.phone) },
-                onWhatsApp = { IntentActions.openWhatsApp(context, worker.phone, "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?") },
-                modifier = Modifier
-                    .widthIn(max = BcContentMaxWidth)
-                    .fillMaxWidth()
-                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter, vertical = 6.dp)
-            )
+        if (isLandscapeTablet) {
+            item(key = "home_materials_entry", contentType = "materials_entry") {
+                BcMaterialsEntryCard(
+                    onClick = { onOpenMaterials("All") },
+                    modifier = Modifier
+                        .widthIn(max = BcContentMaxWidth)
+                        .padding(horizontal = sidePad, vertical = 10.dp)
+                )
+            }
         }
 
         item(key = "home_trusted_banner", contentType = "banner") {
@@ -500,27 +592,83 @@ fun HomeScreen(
                     }
 
                     OutlinedTextField(
-                        value = customLocation,
-                        onValueChange = { customLocation = it },
+                        value = locationQuery,
+                        onValueChange = { locationQuery = it },
                         label = { Text("City or Neighborhood") },
+                        placeholder = { Text("Type a locality…") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text("Popular Localities", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SeedDirectory.popularLocalities.chunked(2).forEach { pair ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                pair.forEach { loc ->
-                                    AssistChip(
-                                        onClick = {
-                                            onLocationSelected(loc)
+                    if (locationQuery.isBlank()) {
+                        Text(
+                            text = "Popular Localities",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SeedDirectory.popularLocalities.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    pair.forEach { loc ->
+                                        AssistChip(
+                                            onClick = {
+                                                locationQuery = loc
+                                                customLocation = loc
+                                                onLocationSelected(loc)
+                                                showLocationSheet = false
+                                            },
+                                            label = { Text(loc.split(",").first(), fontSize = 14.sp) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "Suggestions",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            locationSuggestions.forEach { place ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(PaddingValues(vertical = 8.dp, horizontal = 4.dp))
+                                        .clickable {
+                                            val label = "${place.name}, ${place.region}"
+                                            locationQuery = label
+                                            customLocation = label
+                                            onLocationSelected(label)
                                             showLocationSheet = false
-                                        },
-                                        label = { Text(loc.split(",").first(), fontSize = 14.sp) },
-                                        modifier = Modifier.weight(1f)
+                                        }
+                                ) {
+                                    Text(
+                                        text = place.name,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = " · ",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = place.region,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                            }
+                            if (locationSuggestions.isEmpty()) {
+                                Text(
+                                    text = "No matching locality — try a nearby city",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
@@ -529,7 +677,10 @@ fun HomeScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        onLocationSelected(customLocation)
+                        val next = locationQuery.ifBlank { customLocation }
+                        customLocation = next
+                        locationQuery = next
+                        onLocationSelected(next)
                         showLocationSheet = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)

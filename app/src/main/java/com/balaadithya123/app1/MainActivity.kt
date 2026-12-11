@@ -33,9 +33,11 @@ import androidx.compose.animation.fadeOut
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.AppViewModel
 import com.balaadithya123.app1.ui.saveCustomerProfile
-import com.balaadithya123.app1.ui.components.BuildercoBrandLogo
 import com.balaadithya123.app1.ui.components.BuildercoSnackbarHost
+import com.balaadithya123.app1.ui.components.BcHomeSkeleton
+import com.balaadithya123.app1.ui.components.ContactGate
 import com.balaadithya123.app1.ui.components.LanguageSelectionDialog
+import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.components.MobileBottomNavBar
 import com.balaadithya123.app1.ui.components.VoiceAssistantCallSheet
 import com.balaadithya123.app1.ui.i18n.GlobalAssistantActions
@@ -44,6 +46,7 @@ import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.i18n.stringsForLanguage
 import com.balaadithya123.app1.ui.navigation.AgencyAppShell
 import com.balaadithya123.app1.ui.navigation.AppRoute
+import com.balaadithya123.app1.ui.navigation.SupplierAppShell
 import com.balaadithya123.app1.ui.navigation.VoiceNavRequest
 import com.balaadithya123.app1.ui.navigation.WorkerAppShell
 import com.balaadithya123.app1.ui.screens.*
@@ -116,15 +119,7 @@ private fun BuildercoAppRoot(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                BuildercoBrandLogo()
-                Spacer(modifier = Modifier.height(18.dp))
-                CircularProgressIndicator(color = BrandOrange, strokeWidth = 3.dp)
-            }
+            BcHomeSkeleton()
         }
         return
     }
@@ -170,14 +165,31 @@ private fun BuildercoAppRoot(
     // Role-based navigation driven directly by the DataStore user_role_preference ('Customer', 'Worker', 'Agency')
     val activeShellRole = state.activeRolePreference
     var dismissedAuthPopup by remember { mutableStateOf(false) }
+    var authReason by remember { mutableStateOf<String?>(null) }
+    var pendingAuthAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    LaunchedEffect(state.data.authSession) {
-        if (state.data.authSession != null) {
+    val isSignedIn = state.data.authSession != null
+    val contactGate = remember(isSignedIn) {
+        ContactGate(isSignedIn = isSignedIn) { reason, action ->
+            authReason = reason
+            pendingAuthAction = action
             dismissedAuthPopup = false
         }
     }
 
-    CompositionLocalProvider(LocalGlobalAssistantActions provides globalActions) {
+    LaunchedEffect(state.data.authSession) {
+        if (state.data.authSession != null) {
+            dismissedAuthPopup = false
+            authReason = null
+            pendingAuthAction?.invoke()
+            pendingAuthAction = null
+        }
+    }
+
+    CompositionLocalProvider(
+        LocalGlobalAssistantActions provides globalActions,
+        LocalContactGate provides contactGate
+    ) {
         key(activeShellRole) {
             when (activeShellRole) {
                 UserRole.WORKER -> WorkerAppShell(
@@ -189,6 +201,14 @@ private fun BuildercoAppRoot(
                 )
 
                 UserRole.AGENCY -> AgencyAppShell(
+                    state = state,
+                    vm = vm,
+                    snackbarHostState = snackbarHostState,
+                    pendingVoiceNav = pendingVoiceNav,
+                    onConsumeVoiceNav = { pendingVoiceNav = null }
+                )
+
+                UserRole.SUPPLIER -> SupplierAppShell(
                     state = state,
                     vm = vm,
                     snackbarHostState = snackbarHostState,
@@ -210,14 +230,19 @@ private fun BuildercoAppRoot(
             AuthPopupDialog(
                 state = state,
                 currentLanguage = currentLanguage,
+                reason = authReason,
                 onOpenLanguagePicker = { showLanguageDialog = true },
                 onClearError = vm::clearAuthError,
                 onSignIn = vm::signIn,
                 onSignUpCustomer = vm::signUpCustomer,
                 onRegisterWorker = vm::registerWorker,
                 onRegisterAgency = vm::registerAgency,
-                onRegisterSupplier = vm::registerSupplier,
-                onDismiss = { dismissedAuthPopup = true }
+                onRegisterSupplier = vm::registerSupplierAccount,
+                onDismiss = {
+                    dismissedAuthPopup = true
+                    pendingAuthAction = null
+                    authReason = null
+                }
             )
         }
 
@@ -476,7 +501,7 @@ private fun CustomerAppShell(
                             onBack = { navController.popBackStack() },
                             onRegisterWorker = vm::registerWorker,
                             onRegisterAgency = vm::registerAgency,
-                            onRegisterSupplier = vm::registerSupplier
+                            onRegisterSupplier = vm::registerSupplierAccount
                         )
                     }
 

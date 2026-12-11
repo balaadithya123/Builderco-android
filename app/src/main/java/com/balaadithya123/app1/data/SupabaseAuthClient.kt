@@ -363,6 +363,7 @@ object SupabaseAuthClient {
         val role = when (roleStr) {
             "worker" -> UserRole.WORKER
             "agency" -> UserRole.AGENCY
+            "supplier" -> UserRole.SUPPLIER
             else -> UserRole.CUSTOMER
         }
         val name = meta?.get("name")?.jsonPrimitive?.contentOrNull

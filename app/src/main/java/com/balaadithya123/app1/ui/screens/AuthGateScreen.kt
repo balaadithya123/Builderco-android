@@ -4,29 +4,25 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.balaadithya123.app1.data.AppLanguage
+import com.balaadithya123.app1.data.SupplierProduct
 import com.balaadithya123.app1.data.UserRole
 import com.balaadithya123.app1.ui.AppUiState
-import com.balaadithya123.app1.ui.components.BuildercoBrandLogo
-import com.balaadithya123.app1.ui.components.LanguagePickerChip
+import com.balaadithya123.app1.ui.components.*
 import com.balaadithya123.app1.ui.theme.*
 
 /**
@@ -43,8 +39,9 @@ fun AuthPopupDialog(
     onSignUpCustomer: (name: String, phone: String, email: String, password: String, onSuccess: () -> Unit) -> Unit,
     onRegisterWorker: (name: String, category: String, locality: String, phone: String, exp: Int, rate: Int, agencyCode: String, email: String, password: String) -> Unit,
     onRegisterAgency: (name: String, contact: String, phone: String, email: String, location: String, categories: List<String>, band: String, desc: String, password: String) -> Unit,
-    onRegisterSupplier: (String, String, String, String, String, String, String, String, String, Int?) -> Unit,
-    onDismiss: () -> Unit
+    onRegisterSupplier: (name: String, category: String, area: String, city: String, pincodes: String, contactName: String, phone: String, products: List<com.balaadithya123.app1.data.SupplierProduct>) -> Unit,
+    onDismiss: () -> Unit,
+    reason: String? = null
 ) {
     var showRoleRegistration by remember { mutableStateOf(false) }
 
@@ -89,234 +86,171 @@ fun AuthPopupDialog(
 
         Surface(
             modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 24.dp)
-                .widthIn(max = 460.dp)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
+                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .widthIn(max = 480.dp)
+                .fillMaxWidth()
+                .heightIn(max = 760.dp)
+                .imePadding(),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 0.dp,
-            border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.25f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    BuildercoBrandLogo()
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LanguagePickerChip(
-                            currentLanguage = currentLanguage,
-                            onClick = onOpenLanguagePicker,
-                            compact = true
-                        )
-                        IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.testTag("gate_close_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Close sign in",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = if (modeTab == 0) "Sign in to Builderco" else "Create your account",
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp
-                    )
-                    Text(
-                        text = if (modeTab == 0) {
-                            "Sign in to save your profile, track bookings, and connect with trusted pros—or continue as a guest."
-                        } else {
-                            "Register your details to save bookings and connect with verified pros."
-                        },
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 18.sp
-                    )
-                }
-
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = modeTab == 0,
-                        onClick = {
-                            modeTab = 0
-                            confirmationNotice = null
-                            onClearError()
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        modifier = Modifier.testTag("gate_mode_signin")
-                    ) { Text("Sign In") }
-                    SegmentedButton(
-                        selected = modeTab == 1,
-                        onClick = {
-                            modeTab = 1
-                            confirmationNotice = null
-                            onClearError()
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        modifier = Modifier.testTag("gate_mode_signup")
-                    ) { Text("Create Account") }
-                }
-
-                if (!state.authError.isNullOrBlank()) {
-                    Surface(
-                        color = DangerRose.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, DangerRose.copy(alpha = 0.4f))
-                    ) {
+                        BuildercoBrandLogo()
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = DangerRose, modifier = Modifier.size(18.dp))
-                            Text(state.authError, color = DangerRose, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                }
-
-                if (!confirmationNotice.isNullOrBlank()) {
-                    Surface(
-                        color = VerifiedEmerald.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, VerifiedEmerald.copy(alpha = 0.4f))
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Rounded.MarkEmailRead, contentDescription = null, tint = VerifiedEmerald, modifier = Modifier.size(18.dp))
-                            Text(confirmationNotice!!, color = VerifiedEmerald, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                }
-
-                if (modeTab == 1) {
-                    OutlinedTextField(
-                        value = fullName,
-                        onValueChange = { fullName = it; onClearError() },
-                        label = { Text("Full Name") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().testTag("gate_signup_name_input")
-                    )
-                    OutlinedTextField(
-                        value = phone,
-                        onValueChange = { phone = it; onClearError() },
-                        label = { Text("10-digit Phone Number") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().testTag("gate_signup_phone_input")
-                    )
-                }
-
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it; onClearError() },
-                    label = { Text("Email Address") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("gate_email_input")
-                )
-
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it; onClearError() },
-                    label = { Text(if (modeTab == 1) "Password (min 6 chars)" else "Password") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { showPassword = !showPassword }) {
-                            Icon(
-                                imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = if (showPassword) "Hide password" else "Show password"
+                            LanguagePickerChip(
+                                currentLanguage = currentLanguage,
+                                onClick = onOpenLanguagePicker,
+                                compact = true
                             )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("gate_password_input")
-                )
-
-                if (modeTab == 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Checkbox(
-                            checked = rememberMe,
-                            onCheckedChange = { rememberMe = it }
-                        )
-                        Text("Remember my email", fontSize = 13.sp)
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        confirmationNotice = null
-                        if (modeTab == 0) {
-                            onSignIn(email, password, rememberMe) { _ -> onDismiss() }
-                        } else {
-                            onSignUpCustomer(fullName, phone, email, password) {
-                                confirmationNotice = "Account saved! Check your inbox if confirmation is needed, or sign in."
-                                modeTab = 0
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.testTag("gate_close_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Close sign in",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
-                    },
-                    enabled = !state.authLoading,
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(50.dp).testTag("gate_submit_button")
-                ) {
-                    if (state.authLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = OnAccentInk,
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text(
-                        text = if (modeTab == 0) "Sign In" else "Create Account",
-                        color = OnAccentInk,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { showRoleRegistration = true },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("gate_register_pro_button")
-                    ) {
-                        Text("Worker / Agency", color = BrandOrange, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    BcAuthHeading(
+                        title = if (modeTab == 0) "Sign in to Builderco" else "Create your account",
+                        subtitle = if (modeTab == 0) {
+                            "Save your profile, track bookings and connect with trusted pros."
+                        } else {
+                            "Register your details to save bookings and connect with verified pros."
+                        }
+                    )
+
+                    BcAuthTabs(
+                        labels = listOf("Sign In", "Create Account"),
+                        selectedIndex = modeTab,
+                        onSelect = {
+                            modeTab = it
+                            confirmationNotice = null
+                            onClearError()
+                        },
+                        tags = listOf("gate_mode_signin", "gate_mode_signup")
+                    )
+
+                    if (!reason.isNullOrBlank()) {
+                        Surface(
+                            color = BrandOrangeSoft,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.35f))
+                        ) {
+                            Text(
+                                text = "Sign in to $reason",
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                fontSize = 14.sp,
+                                lineHeight = 19.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("gate_continue_guest_button")
-                    ) {
-                        Text("Continue as Guest", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+
+                    if (!state.authError.isNullOrBlank()) {
+                        BcAuthNotice(message = state.authError, isError = true)
                     }
+
+                    if (!confirmationNotice.isNullOrBlank()) {
+                        BcAuthNotice(message = confirmationNotice!!)
+                    }
+
+                    if (modeTab == 1) {
+                        BcAuthField(
+                            label = "Full name",
+                            value = fullName,
+                            onValueChange = { fullName = it; onClearError() },
+                            tag = "gate_signup_name_input"
+                        )
+                        BcAuthField(
+                            label = "10-digit phone number",
+                            value = phone,
+                            onValueChange = { phone = it; onClearError() },
+                            keyboardType = KeyboardType.Phone,
+                            tag = "gate_signup_phone_input"
+                        )
+                    }
+
+                    BcAuthField(
+                        label = "Email address",
+                        value = email,
+                        onValueChange = { email = it; onClearError() },
+                        keyboardType = KeyboardType.Email,
+                        tag = "gate_email_input"
+                    )
+
+                    BcAuthField(
+                        label = if (modeTab == 1) "Password (min 6 characters)" else "Password",
+                        value = password,
+                        onValueChange = { password = it; onClearError() },
+                        isPassword = true,
+                        showPassword = showPassword,
+                        onTogglePassword = { showPassword = !showPassword },
+                        tag = "gate_password_input"
+                    )
+
+                    if (modeTab == 0) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = rememberMe,
+                                onCheckedChange = { rememberMe = it }
+                            )
+                            Text(
+                                text = "Remember my email",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    BcAuthPrimaryButton(
+                        text = if (modeTab == 0) "Sign In" else "Create Account",
+                        loading = state.authLoading,
+                        tag = "gate_submit_button",
+                        onClick = {
+                            confirmationNotice = null
+                            if (modeTab == 0) {
+                                onSignIn(email, password, rememberMe) { _ -> onDismiss() }
+                            } else {
+                                onSignUpCustomer(fullName, phone, email, password) {
+                                    confirmationNotice = "Account saved! Check your inbox if confirmation is needed, or sign in."
+                                    modeTab = 0
+                                }
+                            }
+                        }
+                    )
+
+                    BcAuthOutlineButton(
+                        text = "Register as Worker / Agency / Supplier",
+                        tag = "gate_register_pro_button",
+                        onClick = { showRoleRegistration = true }
+                    )
                 }
             }
         }

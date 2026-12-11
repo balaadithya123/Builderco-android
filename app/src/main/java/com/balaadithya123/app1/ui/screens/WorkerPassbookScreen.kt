@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.*
 import com.balaadithya123.app1.ui.AppUiState
+import com.balaadithya123.app1.ui.components.BcDashboardSkeleton
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.PortalEmptyCard
 import com.balaadithya123.app1.ui.components.PortalTopAppBar
@@ -78,8 +79,9 @@ fun WorkerPassbookScreen(
         ) {
             if (state.passbookLoading) {
                 item {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = BrandOrange)
+                    BcDashboardSkeleton(contentPadding = PaddingValues(0.dp), rows = 3)
                 }
+                return@LazyColumn
             }
 
             if (!state.passbookError.isNullOrBlank()) {

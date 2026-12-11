@@ -7,6 +7,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 private val DarkColorScheme = darkColorScheme(
@@ -80,3 +81,10 @@ fun LocalWorkerTheme(
         content = content
     )
 }
+
+/**
+ * The app's theme, not the system's. Components must use this instead of
+ * isSystemInDarkTheme() so a light app theme stays light on a dark device.
+ */
+val isAppDarkTheme: Boolean
+    @Composable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f

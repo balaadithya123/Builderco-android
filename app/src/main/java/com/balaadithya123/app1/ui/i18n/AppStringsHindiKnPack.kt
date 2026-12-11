@@ -62,7 +62,6 @@ val HindiStrings = AppStrings(
     messagesSubtitle = "वॉइस मदद, कारीगर मैच और कॉलबैक",
     resetLabel = "रीसेट",
     conciergeTab = "असिस्टेंट",
-    postNeedTab = "काम डालें",
     callbacksTab = "कॉलबैक",
     chatInputPlaceholder = "कौन सा रिपेयर या काम चाहिए लिखें...",
 
@@ -175,7 +174,6 @@ val KannadaStrings = AppStrings(
     messagesSubtitle = "ವಾಯ್ಸ್ ಸಹಾಯ, ಕೆಲಸಗಾರರ ಹುಡುಕಾಟ & ಕಾಲ್‌ಬ್ಯಾಕ್",
     resetLabel = "ರೀಸೆಟ್",
     conciergeTab = "ಅಸಿಸ್ಟೆಂಟ್",
-    postNeedTab = "ಕೆಲಸ ಹಾಕಿ",
     callbacksTab = "ಕಾಲ್‌ಬ್ಯಾಕ್",
     chatInputPlaceholder = "ಯಾವ ರಿಪೇರಿ ಅಥವಾ ಕೆಲಸ ಬೇಕು ಬರೆಯಿರಿ...",
 

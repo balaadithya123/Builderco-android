@@ -50,6 +50,10 @@ data class AppStrings(
     val applyLabel: String = "Apply",
     val cancelLabel: String = "Cancel",
 
+    // Soft empty-state shown when nothing is registered within the 60 km radius.
+    val comingSoonHeadline: String = "We're growing in {place} 🌱",
+    val comingSoonBody: String = "No verified professionals listed within 60 km of {place} yet. We're onboarding pros nearby, so please check back soon — or choose a nearby area.",
+
     // Categories
     val catElectrician: String = "Electrician",
     val catPlumber: String = "Plumber",
@@ -66,7 +70,6 @@ data class AppStrings(
     val messagesSubtitle: String = "Concierge matching, voice help & callbacks",
     val resetLabel: String = "Reset",
     val conciergeTab: String = "Concierge",
-    val postNeedTab: String = "Post Need",
     val callbacksTab: String = "Callbacks",
     val chatInputPlaceholder: String = "Describe the repair or job...",
 

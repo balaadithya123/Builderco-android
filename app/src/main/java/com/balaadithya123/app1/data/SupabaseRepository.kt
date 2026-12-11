@@ -503,6 +503,7 @@ class SupabaseRepository(
                         _syncEvents.tryEmit(SupabaseProfileSyncEvent.CustomerUpdated(freshMeta))
                     }
                 }
+                UserRole.SUPPLIER -> Unit
             }
             markSynced("Verified sync with Supabase")
         }

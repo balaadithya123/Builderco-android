@@ -417,3 +417,44 @@ fun AgencyBottomNavBar(
         )
     )
 }
+
+@Composable
+fun SupplierBottomNavBar(
+    currentRoute: AppRoute,
+    newQuotesCount: Int,
+    onNavigate: (AppRoute) -> Unit
+) {
+    FloatingNavIsland(
+        tabs = listOf(
+            FloatingIslandTab(
+                label = "Dashboard",
+                selected = currentRoute == AppRoute.SupplierDashboard,
+                icon = Icons.Rounded.Dashboard,
+                testTag = "supplier_nav_dashboard",
+                onClick = { onNavigate(AppRoute.SupplierDashboard) }
+            ),
+            FloatingIslandTab(
+                label = "Catalogue",
+                selected = currentRoute == AppRoute.SupplierCatalogue,
+                icon = Icons.Rounded.Inventory2,
+                testTag = "supplier_nav_catalogue",
+                onClick = { onNavigate(AppRoute.SupplierCatalogue) }
+            ),
+            FloatingIslandTab(
+                label = "Quotes",
+                selected = currentRoute == AppRoute.SupplierQuotes,
+                icon = Icons.Rounded.ReceiptLong,
+                badgeCount = newQuotesCount,
+                testTag = "supplier_nav_quotes",
+                onClick = { onNavigate(AppRoute.SupplierQuotes) }
+            ),
+            FloatingIslandTab(
+                label = "Profile",
+                selected = currentRoute == AppRoute.SupplierBusinessProfile,
+                icon = Icons.Rounded.Business,
+                testTag = "supplier_nav_profile",
+                onClick = { onNavigate(AppRoute.SupplierBusinessProfile) }
+            )
+        )
+    )
+}

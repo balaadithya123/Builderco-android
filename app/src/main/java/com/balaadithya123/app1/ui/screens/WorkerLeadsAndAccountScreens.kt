@@ -3,7 +3,6 @@ package com.balaadithya123.app1.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -233,12 +232,12 @@ fun WorkerAccountScreen(
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
+    onOpenRates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val session = state.data.authSession
     val stats = state.workerStats
-    val systemDark = isSystemInDarkTheme()
-    val effectiveDark = state.data.darkMode ?: systemDark
+    val effectiveDark = state.data.darkMode ?: true
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
     val activeLang = AppLanguage.fromCode(state.data.appLanguageCode)
@@ -367,6 +366,15 @@ fun WorkerAccountScreen(
 
             item {
                 WorkerToolRow(
+                    title = "Set Your Rates",
+                    subtitle = "Publish transparent per-service ranges on your public profile",
+                    icon = Icons.Rounded.CurrencyRupee,
+                    testTag = "worker_tool_set_rates",
+                    onClick = onOpenRates
+                )
+            }
+            item {
+                WorkerToolRow(
                     title = "Portfolio Photo Screener",
                     subtitle = "Check 6-point quality & moderation rules",
                     icon = Icons.Rounded.PhotoLibrary,
@@ -436,7 +444,7 @@ fun WorkerAccountScreen(
                             }
                             Switch(
                                 checked = effectiveDark,
-                                onCheckedChange = { onToggleTheme(systemDark) },
+                                onCheckedChange = { onToggleTheme(effectiveDark) },
                                 modifier = Modifier.testTag("worker_theme_switch")
                             )
                         }
