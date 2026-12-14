@@ -21,7 +21,11 @@ import com.balaadithya123.app1.ui.components.AgencyBottomNavBar
 import com.balaadithya123.app1.ui.components.BuildercoSnackbarHost
 import com.balaadithya123.app1.ui.components.SupplierBottomNavBar
 import com.balaadithya123.app1.ui.components.WorkerBottomNavBar
-import com.balaadithya123.app1.ui.screens.*
+import com.balaadithya123.app1.ui.screens.agency.*
+import com.balaadithya123.app1.ui.screens.customer.*
+import com.balaadithya123.app1.ui.screens.shared.*
+import com.balaadithya123.app1.ui.screens.supplier.*
+import com.balaadithya123.app1.ui.screens.worker.*
 
 @Composable
 fun WorkerAppShell(

@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches:
+      - "task/**"
       - "phase-*"
   workflow_dispatch:
 
@@ -51,5 +52,8 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleDebug --no-daemon --stacktrace

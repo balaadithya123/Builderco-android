@@ -2,7 +2,7 @@ package com.balaadithya123.app1.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.balaadithya123.app1.data.Worker
+import com.balaadithya123.app1.data.model.Worker
 import com.balaadithya123.app1.ui.components.design.BcWorkerRow
 
 /**

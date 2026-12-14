@@ -1,7 +1,7 @@
 package com.balaadithya123.app1.ui.i18n
 
 import androidx.compose.runtime.compositionLocalOf
-import com.balaadithya123.app1.data.AppLanguage
+import com.balaadithya123.app1.data.model.AppLanguage
 
 data class AppStrings(
     val language: AppLanguage = AppLanguage.ENGLISH,
