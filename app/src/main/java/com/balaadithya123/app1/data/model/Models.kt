@@ -86,6 +86,7 @@ data class Agency(
     val description: String,
     val agencyCode: String,
     val rating: Double = 4.8,
+    val reviewsCount: Int = 0,
     val linkedWorkerIds: List<String> = emptyList(),
     val businessRegistrationNumber: String = "",
     val logoUrl: String = "",
@@ -189,7 +190,19 @@ data class Supplier(
     val contactName: String,
     val phone: String,
     val rating: Double,
-    val products: List<SupplierProduct>
+    val products: List<SupplierProduct>,
+    val reviewsCount: Int = 0
+)
+
+@Serializable
+data class RatingReview(
+    val id: String,
+    val targetType: String,
+    val targetId: String,
+    val rating: Int,
+    val feedback: String = "",
+    val authorName: String = "Builderco customer",
+    val createdAt: String = ""
 )
 
 @Serializable

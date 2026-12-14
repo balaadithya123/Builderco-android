@@ -1,6 +1,7 @@
 package com.balaadithya123.app1.ui.screens.supplier
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -21,6 +22,8 @@ import com.balaadithya123.app1.data.model.*
 import com.balaadithya123.app1.data.remote.*
 import com.balaadithya123.app1.data.seed.*
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.components.RatingReviewSheet
 import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 
@@ -31,9 +34,11 @@ fun SupplierProfileScreen(
     pincode: String,
     data: PersistedAppData,
     onBack: () -> Unit,
+    onAddRating: (String, String, Int, String) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val gate = LocalContactGate.current
     val supplier = remember(data.suppliers, supplierId) {
         data.suppliers.find { it.id == supplierId }
     } ?: return
@@ -48,6 +53,10 @@ fun SupplierProfileScreen(
     val pin = pincode.trim()
     val validPin = MaterialsLogic.isValidPincode(pin)
     val deliversToPin = validPin && MaterialsLogic.supplierCoversPincode(supplier, pin)
+    var showRatingSheet by remember { mutableStateOf(false) }
+    val supplierReviews = remember(data.ratingReviews, supplier.id) {
+        data.ratingReviews.filter { it.targetType == "supplier" && it.targetId == supplier.id }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -77,6 +86,21 @@ fun SupplierProfileScreen(
                         .widthIn(max = BcContentMaxWidth)
                         .fillMaxWidth()
                 )
+            }
+            item {
+                Surface(
+                    modifier = Modifier.widthIn(max = BcContentMaxWidth).fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = BcCardShape
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { showRatingSheet = true }.padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("★ ${"%.1f".format(supplier.rating)} · ${supplier.reviewsCount} reviews",
+                            fontWeight = FontWeight.Bold, color = BrandOrange)
+                    }
+                }
             }
 
             item {
@@ -140,6 +164,18 @@ fun SupplierProfileScreen(
                 )
             }
         }
+    }
+    if (showRatingSheet) {
+        RatingReviewSheet(
+            targetName = supplier.name,
+            reviews = supplierReviews,
+            isAuthenticated = data.authSession != null,
+            onDismiss = { showRatingSheet = false },
+            onSubmit = { rating, feedback ->
+                onAddRating("supplier", supplier.id, rating, feedback)
+            },
+            onRequestSignIn = { gate.requireSignIn("leave a rating") }
+        )
     }
 }
 

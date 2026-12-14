@@ -432,6 +432,55 @@ class AppViewModel(
         }
     }
 
+    fun addRating(targetType: String, targetId: String, rating: Int, feedback: String) {
+        viewModelScope.launch {
+            store.update { current ->
+                val target = when (targetType) {
+                    "worker" -> current.workers.find { it.id == targetId }
+                    "supplier" -> current.suppliers.find { it.id == targetId }
+                    "agency" -> current.agencies.find { it.id == targetId }
+                    else -> null
+                }
+                val priorCount = when (target) {
+                    is Worker -> target.reviewsCount
+                    is Supplier -> target.reviewsCount
+                    is Agency -> target.reviewsCount
+                    else -> 0
+                }
+                val priorRating = when (target) {
+                    is Worker -> target.rating
+                    is Supplier -> target.rating
+                    is Agency -> target.rating
+                    else -> 0.0
+                }
+                val count = priorCount + 1
+                val nextRating = ((priorRating * priorCount) + rating) / count
+                val review = RatingReview(
+                    id = "${targetType}_${targetId}_${System.currentTimeMillis()}",
+                    targetType = targetType,
+                    targetId = targetId,
+                    rating = rating,
+                    feedback = feedback.trim(),
+                    authorName = current.authSession?.name?.ifBlank { current.userName }
+                        ?: current.userName,
+                    createdAt = LocalDate.now().toString()
+                )
+                current.copy(
+                    ratingReviews = current.ratingReviews + review,
+                    workers = if (targetType == "worker") current.workers.map {
+                        if (it.id == targetId) it.copy(rating = nextRating, reviewsCount = count) else it
+                    } else current.workers,
+                    suppliers = if (targetType == "supplier") current.suppliers.map {
+                        if (it.id == targetId) it.copy(rating = nextRating, reviewsCount = count) else it
+                    } else current.suppliers,
+                    agencies = if (targetType == "agency") current.agencies.map {
+                        if (it.id == targetId) it.copy(rating = nextRating, reviewsCount = count) else it
+                    } else current.agencies
+                )
+            }
+        }
+    }
+
     fun toggleSavedWorker(workerId: String) {
         viewModelScope.launch {
             store.update { current ->

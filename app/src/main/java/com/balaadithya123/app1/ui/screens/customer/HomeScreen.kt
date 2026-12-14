@@ -191,7 +191,7 @@ fun HomeScreen(
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             LanguagePickerChip(
                                 currentLanguage = s.language,
@@ -694,7 +694,7 @@ fun HomeScreen(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = " · ",
+                                        text = " \u00B7 ",
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

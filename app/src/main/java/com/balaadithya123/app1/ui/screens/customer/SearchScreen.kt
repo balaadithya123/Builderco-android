@@ -35,7 +35,9 @@ import com.balaadithya123.app1.data.remote.*
 import com.balaadithya123.app1.data.seed.*
 import com.balaadithya123.app1.ui.components.ComingSoonCard
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.components.WorkerDirectoryCard
+import com.balaadithya123.app1.ui.components.RatingReviewSheet
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.theme.*
 
@@ -54,10 +56,12 @@ fun SearchScreen(
     onOpenWorkerProfile: (String) -> Unit,
     onOpenRateGuide: () -> Unit,
     onToggleSaveWorker: (String) -> Unit = {},
+    onAddRating: (String, String, Int, String) -> Unit = { _, _, _, _ -> },
     initialShowFilters: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val gate = LocalContactGate.current
     val s = LocalAppStrings.current
     var query by remember(initialQuery) { mutableStateOf(initialQuery) }
     var selectedCategory by remember(initialCategory) {
@@ -69,6 +73,7 @@ fun SearchScreen(
     var activeTab by remember { mutableStateOf(0) } // 0 = Workers, 1 = Agencies
     var showExcluded by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(initialShowFilters) }
+    var ratingTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
 
     val savedIds = remember(data.savedWorkers) {
         data.savedWorkers.map { it.workerId }.toSet()
@@ -346,6 +351,7 @@ fun SearchScreen(
                                     },
                                     saved = ranked.worker.id in savedIds,
                                     onToggleSave = { onToggleSaveWorker(ranked.worker.id) },
+                                    onOpenRating = { ratingTarget = Triple("worker", ranked.worker.id, ranked.worker.name) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -369,6 +375,7 @@ fun SearchScreen(
                             },
                             saved = ranked.worker.id in savedIds,
                             onToggleSave = { onToggleSaveWorker(ranked.worker.id) },
+                            onOpenRating = { ratingTarget = Triple("worker", ranked.worker.id, ranked.worker.name) },
                             modifier = Modifier.widthIn(max = maxContentWidth)
                         )
                     }
@@ -470,6 +477,7 @@ fun SearchScreen(
                             pair.forEach { agency ->
                                 AgencySearchCard(
                                     agency = agency,
+                                    onOpenRating = { ratingTarget = Triple("agency", agency.id, agency.name) },
                                     onCall = { IntentActions.dialWorker(context, agency.phone) },
                                     onWhatsApp = {
                                         IntentActions.openWhatsApp(
@@ -490,6 +498,7 @@ fun SearchScreen(
                     items(filteredAgencies, key = { it.id }, contentType = { "agency_card" }) { agency ->
                         AgencySearchCard(
                             agency = agency,
+                            onOpenRating = { ratingTarget = Triple("agency", agency.id, agency.name) },
                             onCall = { IntentActions.dialWorker(context, agency.phone) },
                             onWhatsApp = {
                                 IntentActions.openWhatsApp(
@@ -506,6 +515,18 @@ fun SearchScreen(
         }
         }
     }
+    ratingTarget?.let { (targetType, targetId, targetName) ->
+        RatingReviewSheet(
+            targetName = targetName,
+            reviews = data.ratingReviews.filter {
+                it.targetType == targetType && it.targetId == targetId
+            },
+            isAuthenticated = data.authSession != null,
+            onDismiss = { ratingTarget = null },
+            onSubmit = { rating, feedback -> onAddRating(targetType, targetId, rating, feedback) },
+            onRequestSignIn = { gate.requireSignIn("leave a rating") }
+        )
+    }
 }
 
 @Composable
@@ -516,24 +537,42 @@ private fun RankedWorkerResultCard(
     onWhatsApp: () -> Unit,
     modifier: Modifier = Modifier,
     saved: Boolean = false,
-    onToggleSave: (() -> Unit)? = null
+    onToggleSave: (() -> Unit)? = null,
+    onOpenRating: () -> Unit = {}
 ) {
-    WorkerDirectoryCard(
-        worker = ranked.worker,
-        onOpen = onOpenProfile,
-        onCall = onCall,
-        onWhatsApp = onWhatsApp,
-        highlight = ranked.reason,
-        testTagPrefix = "search_worker_card",
-        modifier = modifier,
-        saved = saved,
-        onToggleSave = onToggleSave
-    )
+    Column(modifier = modifier) {
+        WorkerDirectoryCard(
+            worker = ranked.worker,
+            onOpen = onOpenProfile,
+            onCall = onCall,
+            onWhatsApp = onWhatsApp,
+            highlight = ranked.reason,
+            testTagPrefix = "search_worker_card",
+            modifier = Modifier.fillMaxWidth(),
+            saved = saved,
+            onToggleSave = onToggleSave
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenRating)
+                .padding(start = 8.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "★ ${"%.1f".format(ranked.worker.rating)} · ${ranked.worker.reviewsCount} reviews",
+                color = BrandOrange,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp
+            )
+        }
+    }
 }
 
 @Composable
 private fun AgencySearchCard(
     agency: Agency,
+    onOpenRating: () -> Unit,
     onCall: () -> Unit,
     onWhatsApp: () -> Unit,
     modifier: Modifier = Modifier
@@ -568,6 +607,19 @@ private fun AgencySearchCard(
                 }
             }
             Text(agency.description, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenRating),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "★ ${"%.1f".format(agency.rating)} · ${agency.reviewsCount} reviews",
+                    color = BrandOrange,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                )
+            }
             Text(
                 text = "Lead: ${agency.contactPersonName} • ${agency.location} • Code ${agency.agencyCode}",
                 fontSize = 12.sp,

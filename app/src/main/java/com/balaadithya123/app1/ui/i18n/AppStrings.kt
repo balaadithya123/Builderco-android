@@ -119,8 +119,8 @@ data class AppStrings(
     val signInTitle: String = "Sign in to Builderco",
     val signInButton: String = "Sign In",
     val signOutButton: String = "Sign Out",
-    val darkThemeTitle: String = "Obsidian Dark Theme",
-    val darkThemeSubtitle: String = "Warm cream light / Obsidian dark",
+    val darkThemeTitle: String = "Dark",
+    val darkThemeSubtitle: String = "Light / Dark",
 
     // Live Voice Assistant Call UI
     val voiceLiveBadge: String = "LIVE VOICE CALL",

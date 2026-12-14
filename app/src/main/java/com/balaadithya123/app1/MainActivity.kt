@@ -432,7 +432,8 @@ private fun CustomerAppShell(
                                 navController.navigate(AppRoute.WorkerProfile(workerId))
                             },
                             onOpenRateGuide = { navController.navigate(AppRoute.RateGuide) },
-                            onToggleSaveWorker = vm::toggleSavedWorker
+                            onToggleSaveWorker = vm::toggleSavedWorker,
+                            onAddRating = vm::addRating
                         )
                     }
 
@@ -445,7 +446,8 @@ private fun CustomerAppShell(
                             onToggleSave = vm::toggleSavedWorker,
                             onUpdateNote = vm::updateSavedWorkerNote,
                             onRequestCallback = vm::createCallbackRequest,
-                            onRecordView = vm::recordWorkerView
+                            onRecordView = vm::recordWorkerView,
+                            onAddRating = vm::addRating
                         )
                     }
 
@@ -480,7 +482,8 @@ private fun CustomerAppShell(
                             supplierId = args.supplierId,
                             pincode = args.pincode,
                             data = state.data,
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            onAddRating = vm::addRating
                         )
                     }
 

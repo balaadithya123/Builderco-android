@@ -36,7 +36,7 @@ fun LanguagePickerChip(
     val isDark = isAppDarkTheme
     Surface(
         modifier = modifier
-            .height(if (compact) 44.dp else 40.dp)
+            .then(if (compact) Modifier.size(44.dp) else Modifier.height(40.dp))
             .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
             .testTag("language_picker_chip"),
@@ -48,10 +48,10 @@ fun LanguagePickerChip(
         Row(
             modifier = Modifier
                 .fillMaxHeight()
-                .then(if (compact) Modifier.widthIn(min = 44.dp) else Modifier)
+                .then(if (compact) Modifier.fillMaxWidth() else Modifier)
                 .padding(horizontal = if (compact) 6.dp else 11.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 5.dp)
+            horizontalArrangement = Arrangement.Center
         ) {
             if (!compact) {
                 Icon(

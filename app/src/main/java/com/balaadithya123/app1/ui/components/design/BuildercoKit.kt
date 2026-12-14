@@ -8,16 +8,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,6 +82,13 @@ fun BcServiceTile(
     iconColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val iconScale by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.86f,
+        animationSpec = tween(durationMillis = 240),
+        label = "service_icon_enter"
+    )
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
@@ -94,12 +109,17 @@ fun BcServiceTile(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(28.dp)
-            )
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
+                )
         }
         Text(
             text = label,
@@ -342,31 +362,6 @@ fun BcProCard(
                         .padding(end = 44.dp)
                         .size(104.dp)
                 )
-                if (worker.verified) {
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(start = 12.dp, top = 12.dp)
-                            .clip(BcPillShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Verified,
-                            contentDescription = null,
-                            tint = BrandGreenDeep,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "Verified",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = BrandGreenDeep
-                        )
-                    }
-                }
                 if (showSave) {
                     Box(
                         modifier = Modifier
@@ -429,17 +424,32 @@ fun BcProCard(
                             .padding(top = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = worker.name,
+                                fontSize = 17.sp,
+                                lineHeight = 21.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (worker.verified) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Verified,
+                                    contentDescription = "Verified professional",
+                                    tint = BrandGreenDeep,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
                         Text(
-                            text = worker.name,
-                            fontSize = 17.sp,
-                            lineHeight = 21.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${worker.category} Â· ${worker.locality}",
+                            text = "${worker.category} \u00B7 ${worker.locality}",
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -665,6 +675,32 @@ fun BcSameDayBanner(
                     topLeft = Offset(size.width * 0.72f, size.height * 0.62f),
                     size = androidx.compose.ui.geometry.Size(size.width * 0.2f, size.height * 0.12f),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f, 12f)
+                )
+                // A simple hard-hat illustration: crown, band, brim and highlight.
+                val capCenter = Offset(size.width * 0.79f, size.height * 0.48f)
+                drawRoundRect(
+                    color = StarAmber,
+                    topLeft = Offset(capCenter.x - 38.dp.toPx(), capCenter.y - 25.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(76.dp.toPx(), 42.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                )
+                drawRoundRect(
+                    color = StarAmber,
+                    topLeft = Offset(capCenter.x - 54.dp.toPx(), capCenter.y + 5.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(108.dp.toPx(), 13.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                )
+                drawRoundRect(
+                    color = BannerDarkBg,
+                    topLeft = Offset(capCenter.x - 38.dp.toPx(), capCenter.y - 1.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(76.dp.toPx(), 7.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = 0.75f),
+                    start = Offset(capCenter.x - 22.dp.toPx(), capCenter.y - 13.dp.toPx()),
+                    end = Offset(capCenter.x - 5.dp.toPx(), capCenter.y - 18.dp.toPx()),
+                    strokeWidth = 3.dp.toPx()
                 )
             }
             Column(

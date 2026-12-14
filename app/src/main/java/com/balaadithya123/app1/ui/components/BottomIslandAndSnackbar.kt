@@ -85,7 +85,7 @@ fun BuildercoDynamicIsland(
                     .height(68.dp)
                     .shadow(18.dp, CapsuleShape),
                 shape = CapsuleShape,
-                color = BannerDarkBg,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 0.dp
             ) {
                 Row(
@@ -139,7 +139,13 @@ fun FloatingNavIsland(
 private fun RowScope.DynamicIslandCapsuleTab(
     tab: FloatingIslandTab
 ) {
-    val contentColor = if (tab.selected) OnAccentInk else Color.White.copy(alpha = 0.82f)
+    val contentColor = if (tab.selected) OnAccentInk
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    val tabScale by animateFloatAsState(
+        targetValue = if (tab.selected) 1.03f else 1f,
+        animationSpec = tween(180),
+        label = "nav_tab_scale"
+    )
 
     Box(
         modifier = Modifier
@@ -158,6 +164,10 @@ private fun RowScope.DynamicIslandCapsuleTab(
                 indication = ripple(bounded = true, color = Color.White),
                 onClick = tab.onClick
             )
+            .graphicsLayer {
+                scaleX = tabScale
+                scaleY = tabScale
+            }
             .testTag(tab.testTag),
         contentAlignment = Alignment.Center
     ) {
@@ -179,7 +189,7 @@ private fun RowScope.DynamicIslandCapsuleTab(
                             .size(9.dp)
                             .clip(CircleShape)
                             .background(BrandOrange)
-                            .border(2.dp, BannerDarkBg, CircleShape)
+                            .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
                     )
                 }
             }
@@ -236,7 +246,7 @@ fun BuildercoSnackbarHost(
                 .fillMaxWidth()
                 .widthIn(max = 520.dp),
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF1C1917),
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 0.dp,
             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
         ) {
