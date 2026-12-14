@@ -1,6 +1,10 @@
 package com.balaadithya123.app1.voice
 
-import com.balaadithya123.app1.data.*
+import com.balaadithya123.app1.data.domain.*
+import com.balaadithya123.app1.data.local.*
+import com.balaadithya123.app1.data.model.*
+import com.balaadithya123.app1.data.remote.*
+import com.balaadithya123.app1.data.seed.*
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.navigation.AppRoute
 

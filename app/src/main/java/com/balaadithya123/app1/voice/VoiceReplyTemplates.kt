@@ -1,8 +1,8 @@
 package com.balaadithya123.app1.voice
 
-import com.balaadithya123.app1.data.AppLanguage
-import com.balaadithya123.app1.data.UserRole
-import com.balaadithya123.app1.data.Worker
+import com.balaadithya123.app1.data.model.AppLanguage
+import com.balaadithya123.app1.data.model.UserRole
+import com.balaadithya123.app1.data.model.Worker
 
 object VoiceReplyTemplates {
 

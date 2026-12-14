@@ -41,8 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.balaadithya123.app1.BuildConfig
-import com.balaadithya123.app1.data.AppLanguage
-import com.balaadithya123.app1.data.Worker
+import com.balaadithya123.app1.data.model.AppLanguage
+import com.balaadithya123.app1.data.model.Worker
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.theme.*

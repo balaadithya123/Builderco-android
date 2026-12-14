@@ -41,10 +41,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.R
-import com.balaadithya123.app1.data.LocationDirectory
-import com.balaadithya123.app1.data.PassbookLogic
-import com.balaadithya123.app1.data.Supplier
-import com.balaadithya123.app1.data.Worker
+import com.balaadithya123.app1.data.domain.LocationDirectory
+import com.balaadithya123.app1.data.domain.PassbookLogic
+import com.balaadithya123.app1.data.model.Supplier
+import com.balaadithya123.app1.data.model.Worker
 import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.theme.*
 

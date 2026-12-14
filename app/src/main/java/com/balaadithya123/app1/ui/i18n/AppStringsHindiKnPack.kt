@@ -1,6 +1,6 @@
 package com.balaadithya123.app1.ui.i18n
 
-import com.balaadithya123.app1.data.AppLanguage
+import com.balaadithya123.app1.data.model.AppLanguage
 
 // Everyday conversational Hindi and Kannada (simple spoken style for common people)
 

@@ -4,7 +4,11 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.balaadithya123.app1.BuildConfig
-import com.balaadithya123.app1.data.*
+import com.balaadithya123.app1.data.domain.*
+import com.balaadithya123.app1.data.local.*
+import com.balaadithya123.app1.data.model.*
+import com.balaadithya123.app1.data.remote.*
+import com.balaadithya123.app1.data.seed.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
