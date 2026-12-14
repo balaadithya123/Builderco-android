@@ -321,16 +321,16 @@ Also:
 
 | Concern | Android file |
 | --- | --- |
-| `Supplier`, `SupplierProduct`, `WorkerRate`, `RateUnit` models | `app/src/main/java/com/balaadithya123/app1/data/Models.kt` |
-| Supplier dashboard/catalogue/quotes/profile UI | `.../ui/screens/SupplierScreens.kt` |
+| `Supplier`, `SupplierProduct`, `WorkerRate`, `RateUnit` models | `app/src/main/java/com/balaadithya123/app1/data/model/Models.kt` |
+| Supplier dashboard/catalogue/quotes/profile UI | `.../ui/screens/supplier/SupplierScreens.kt` |
 | Supplier shell + 4-tab nav | `.../ui/navigation/RoleAppShells.kt`, `.../ui/components/BrandComponents.kt` |
-| Supplier registration (multi-product) | `.../ui/screens/PortalsAndRegisterScreens.kt` |
+| Supplier registration (multi-product) | `.../ui/screens/shared/PortalsAndRegisterScreens.kt` |
 | Supplier product/profile mutations | `.../ui/AppViewModel.kt` (`registerSupplierAccount`, `saveSupplierProfile`, `saveSupplierProduct`, `deleteSupplierProduct`) |
-| Worker rates editor | `.../ui/screens/WorkerPassbookScreen.kt` |
-| Rates quick actions | `.../ui/screens/WorkerDashboardScreen.kt`, `WorkerLeadsAndAccountScreens.kt` |
-| 2-tab messages (Post a Need removed) | `.../ui/screens/MessagesScreen.kt` |
-| Offline location directory + filter | `.../data/LocationDirectory.kt`, `.../data/LocationFilter.kt` |
-| Location tests to port | `app/src/test/.../LocationDirectoryTest.kt`, `LocationFilterTest.kt` |
+| Worker rates editor | `.../ui/screens/worker/WorkerPassbookScreen.kt` |
+| Rates quick actions | `.../ui/screens/worker/WorkerDashboardScreen.kt`, `WorkerLeadsAndAccountScreens.kt` |
+| 2-tab messages (Post a Need removed) | `.../ui/screens/customer/MessagesScreen.kt` |
+| Offline location directory + filter | `.../data/domain/LocationDirectory.kt`, `.../data/domain/LocationFilter.kt` |
+| Location tests to port | `app/src/test/.../data/domain/LocationDirectoryTest.kt`, `LocationFilterTest.kt` |
 | Existing parity doc | `docs/android-db-parity.md` |
 
 ## Definition of done

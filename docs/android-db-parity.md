@@ -49,7 +49,8 @@ The web app resolves the same values in `client/lib/supabase.ts`.
 | Saved workers | `SavedWorkersScreen` | Local DataStore only | **Local** |
 | Home reminders | `MainActivity` → `AppViewModel` | Supabase `home_items` (direct) with local cache | Wired |
 | Customer job slips / bookings | `BookingsScreen` | Local DataStore only | **Local** |
-| Materials & suppliers | `MaterialsScreen` | Local seed + DataStore | **Local** |
+| Materials & suppliers | `MaterialsScreen`, `SupplierProfileScreen` | Local seed + DataStore | **Local** |
+| Supplier workspace (dashboard/catalogue/quotes/profile) | `SupplierScreens` | Local DataStore only | **Local** (see gaps) |
 | Service history | `AppViewModel` | Local DataStore only | **Local** |
 
 ## Known gaps
@@ -69,6 +70,10 @@ account will not see each other's data:
 4. **Materials & suppliers** — web reads a Supabase-backed supplier directory
    (migration `20261013000000_materials_suppliers.sql`); native still uses the
    seeded local list.
+5. **Supplier workspace** — supplier rows, products, prices and profile edits are
+   written only to the device DataStore. There is no `auth.users` link yet, so
+   `suppliers.owner_user_id` scoping and remote catalogue sync are still to do.
+   The web parity prompt defines the server contract.
 
 ## Security notes
 
