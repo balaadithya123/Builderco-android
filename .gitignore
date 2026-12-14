@@ -27,3 +27,6 @@ Thumbs.db
 *.jks
 *.keystore
 upload.keystore
+
+# Local logs
+*.log

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/balaadithya123/Builderco-android/security/policy
+    about: Report security issues privately. Do not open a public issue.
+  - name: Development guide
+    url: https://github.com/balaadithya123/Builderco-android/blob/main/docs/development.md
+    about: Setup, build and test commands.
