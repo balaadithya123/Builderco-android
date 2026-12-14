@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.ui.theme.BrandOrange
 import com.balaadithya123.app1.ui.theme.BrandOrangeSoft
 import com.balaadithya123.app1.ui.theme.OnAccentInk
-import com.balaadithya123.app1.ui.theme.SpaceGroteskFontFamily
+import com.balaadithya123.app1.ui.theme.DisplayFontFamily
 
 /**
  * Central switch for "browsing only" guest mode. Buttons call [guard]; when the
@@ -109,7 +109,7 @@ fun BcGuestLockOverlay(
                 }
                 Text(
                     text = title,
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     textAlign = TextAlign.Center,

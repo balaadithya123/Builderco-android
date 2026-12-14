@@ -191,7 +191,7 @@ fun WorkerProfileScreen(
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
                                                 text = "${PassbookLogic.formatRupees(rate.rateMin)}–${PassbookLogic.formatRupees(rate.rateMax)}",
-                                                fontFamily = SpaceGroteskFontFamily,
+                                                fontFamily = DisplayFontFamily,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 17.sp,
                                                 color = BrandOrange
@@ -252,7 +252,7 @@ fun WorkerProfileScreen(
                                             Column(horizontalAlignment = Alignment.End) {
                                                 Text(
                                                     text = PassbookLogic.formatRupees(slip.agreedRate),
-                                                    fontFamily = SpaceGroteskFontFamily,
+                                                    fontFamily = DisplayFontFamily,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 17.sp,
                                                     color = MaterialTheme.colorScheme.onSurface

@@ -36,31 +36,36 @@ fun LanguagePickerChip(
     val isDark = isAppDarkTheme
     Surface(
         modifier = modifier
-            .height(if (compact) 36.dp else 40.dp)
+            .height(if (compact) 44.dp else 40.dp)
             .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
             .testTag("language_picker_chip"),
         shape = RoundedCornerShape(999.dp),
         color = if (isDark) Color(0xFF202028) else MaterialTheme.colorScheme.surface,
-        shadowElevation = if (isDark) 0.dp else 2.dp,
-        border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.42f))
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, if (isDark) BrandOrange.copy(alpha = 0.42f) else LightBorderStrong)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = if (compact) 9.dp else 11.dp),
+            modifier = Modifier
+                .fillMaxHeight()
+                .then(if (compact) Modifier.widthIn(min = 44.dp) else Modifier)
+                .padding(horizontal = if (compact) 6.dp else 11.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 5.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Translate,
-                contentDescription = "Change app language",
-                tint = BrandOrange,
-                modifier = Modifier.size(15.dp)
-            )
+            if (!compact) {
+                Icon(
+                    imageVector = Icons.Rounded.Translate,
+                    contentDescription = "Change app language",
+                    tint = BrandOrange,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
             Text(
                 text = if (compact) currentLanguage.shortBadge else currentLanguage.nativeLabel,
-                fontFamily = PlusJakartaFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
+                fontFamily = BodyFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = if (compact) 13.sp else 12.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -90,7 +95,7 @@ fun LanguageSelectionDialog(
                     Icon(Icons.Rounded.Translate, contentDescription = null, tint = BrandOrange)
                     Text(
                         text = s.chooseLanguageTitle,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
                     )
@@ -159,7 +164,7 @@ fun LanguageSelectionDialog(
                                 ) {
                                     Text(
                                         text = lang.nativeLabel,
-                                        fontFamily = PlusJakartaFontFamily,
+                                        fontFamily = BodyFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -255,7 +260,7 @@ fun VoiceCallLauncherBanner(
                 ) {
                     Text(
                         text = s.voiceCallBannerTitle,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = OnAccentInk

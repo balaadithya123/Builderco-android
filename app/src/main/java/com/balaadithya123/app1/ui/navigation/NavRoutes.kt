@@ -17,7 +17,11 @@ sealed interface AppRoute {
     data object MoreHub : AppRoute
 
     @Serializable
-    data class Search(val category: String = "", val initialQuery: String = "") : AppRoute
+    data class Search(
+    val category: String = "",
+    val initialQuery: String = "",
+    val showFilters: Boolean = false
+) : AppRoute
 
     @Serializable
     data class WorkerProfile(val workerId: String) : AppRoute

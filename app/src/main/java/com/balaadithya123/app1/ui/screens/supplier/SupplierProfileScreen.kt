@@ -1,10 +1,8 @@
 package com.balaadithya123.app1.ui.screens.supplier
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -84,7 +82,7 @@ fun SupplierProfileScreen(
             item {
                 Text(
                     text = "Items",
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -153,20 +151,14 @@ private fun SupplierHeaderCard(
     deliversToPincode: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        shape = BcCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    BcCard(modifier = modifier) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = supplier.name,
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DisplayFontFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
                 lineHeight = 27.sp,
@@ -265,13 +257,7 @@ private fun SupplierItemRow(
 ) {
     val stale = MaterialsLogic.isPriceStale(product.priceUpdatedAt)
 
-    Surface(
-        modifier = modifier,
-        shape = BcCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    BcCard(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -304,29 +290,7 @@ private fun SupplierItemRow(
                 }
                 if (stale) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Surface(
-                        color = WarningAmber.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Schedule,
-                                contentDescription = null,
-                                tint = WarningAmber,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Older quote (>14d)",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = WarningAmber
-                            )
-                        }
-                    }
+                    BcPill("Older quote (>14d)", tone = BcTone.Accent)
                 }
             }
 
@@ -348,7 +312,7 @@ private fun SupplierItemRow(
                 }
                 Text(
                     text = quantity.toString(),
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onSurface,

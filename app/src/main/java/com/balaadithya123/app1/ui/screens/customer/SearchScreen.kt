@@ -53,6 +53,8 @@ fun SearchScreen(
     onBack: () -> Unit,
     onOpenWorkerProfile: (String) -> Unit,
     onOpenRateGuide: () -> Unit,
+    onToggleSaveWorker: (String) -> Unit = {},
+    initialShowFilters: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -66,7 +68,11 @@ fun SearchScreen(
     var minRating45 by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(0) } // 0 = Workers, 1 = Agencies
     var showExcluded by remember { mutableStateOf(false) }
-    var showFilters by remember { mutableStateOf(false) }
+    var showFilters by remember { mutableStateOf(initialShowFilters) }
+
+    val savedIds = remember(data.savedWorkers) {
+        data.savedWorkers.map { it.workerId }.toSet()
+    }
 
     // Hard 60 km service-radius filter applied to every search result set.
     // Unknown localities fall back to a locality token match inside LocationFilter.
@@ -115,7 +121,7 @@ fun SearchScreen(
                     Column {
                         Text(
                             text = if (selectedCategory == "All") "Find Professionals" else selectedCategory,
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp
                         )
@@ -338,6 +344,8 @@ fun SearchScreen(
                                             "Hi ${ranked.worker.name}, I found you on Builderco for ${ranked.worker.category} work in ${data.selectedLocation}. Are you available?"
                                         )
                                     },
+                                    saved = ranked.worker.id in savedIds,
+                                    onToggleSave = { onToggleSaveWorker(ranked.worker.id) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -359,6 +367,8 @@ fun SearchScreen(
                                     "Hi ${ranked.worker.name}, I found you on Builderco for ${ranked.worker.category} work in ${data.selectedLocation}. Are you available?"
                                 )
                             },
+                            saved = ranked.worker.id in savedIds,
+                            onToggleSave = { onToggleSaveWorker(ranked.worker.id) },
                             modifier = Modifier.widthIn(max = maxContentWidth)
                         )
                     }
@@ -504,7 +514,9 @@ private fun RankedWorkerResultCard(
     onOpenProfile: () -> Unit,
     onCall: () -> Unit,
     onWhatsApp: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    saved: Boolean = false,
+    onToggleSave: (() -> Unit)? = null
 ) {
     WorkerDirectoryCard(
         worker = ranked.worker,
@@ -513,7 +525,9 @@ private fun RankedWorkerResultCard(
         onWhatsApp = onWhatsApp,
         highlight = ranked.reason,
         testTagPrefix = "search_worker_card",
-        modifier = modifier
+        modifier = modifier,
+        saved = saved,
+        onToggleSave = onToggleSave
     )
 }
 
@@ -538,7 +552,7 @@ private fun AgencySearchCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(agency.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(agency.name, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     if (agency.verified) {
                         Icon(Icons.Rounded.Verified, contentDescription = "Verified Agency", tint = VerifiedEmerald, modifier = Modifier.size(16.dp))
                     }

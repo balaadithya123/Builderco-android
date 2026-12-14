@@ -39,79 +39,60 @@ import com.balaadithya123.app1.ui.theme.*
 import com.balaadithya123.app1.ui.components.design.BcCardShape
 
 /**
- * Exact Jetpack Compose port of client/components/BrandLogo.tsx:
- * Bold dark/light 'B' monogram with bottom-right #F95738 coral square + "Builderco" in Space Grotesk.
+ * Header brand mark from the Home redesign: an ink rounded square with the
+ * accent notch, followed by the "Builderco" wordmark with "co" in the accent.
  */
 @Composable
-fun BuildercoBrandLogo(modifier: Modifier = Modifier) {
-    val primaryInk = MaterialTheme.colorScheme.onBackground
-    val cutoutBg = MaterialTheme.colorScheme.background
-    val coral = BrandCoral
-
+fun BuildercoBrandLogo(
+    modifier: Modifier = Modifier,
+    showWordmark: Boolean = true
+) {
+    val ink = MaterialTheme.colorScheme.onBackground
     Row(
         modifier = modifier.semantics { contentDescription = "Builderco Logo" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Canvas(modifier = Modifier.size(30.dp)) {
-            val w = size.width
-            val h = size.height
-            val sx = w / 32f
-            val sy = h / 39f
-
-            val outerB = Path().apply {
-                moveTo(0f, 0f)
-                lineTo(18f * sx, 0f)
-                cubicTo(23.5f * sx, 0f, 28f * sx, 4.48f * sy, 28f * sx, 10f * sy)
-                cubicTo(28f * sx, 13.63f * sy, 26.06f * sx, 16.8f * sy, 23.16f * sx, 18.54f * sy)
-                cubicTo(26.7f * sx, 20.19f * sy, 29.14f * sx, 23.81f * sy, 29.14f * sx, 28f * sy)
-                cubicTo(29.14f * sx, 34.08f * sy, 24.22f * sx, 39f * sy, 18.14f * sx, 39f * sy)
-                lineTo(0f, 39f * sy)
-                close()
-            }
-            drawPath(path = outerB, color = primaryInk)
-
-            val upperCut = Path().apply {
-                moveTo(9f * sx, 7.5f * sy)
-                lineTo(16.5f * sx, 7.5f * sy)
-                cubicTo(18.43f * sx, 7.5f * sy, 20f * sx, 9.07f * sy, 20f * sx, 11f * sy)
-                cubicTo(20f * sx, 12.93f * sy, 18.43f * sx, 14.5f * sy, 16.5f * sx, 14.5f * sy)
-                lineTo(9f * sx, 14.5f * sy)
-                close()
-            }
-            drawPath(path = upperCut, color = cutoutBg)
-
-            val lowerCut = Path().apply {
-                moveTo(9f * sx, 22f * sy)
-                lineTo(17.5f * sx, 22f * sy)
-                cubicTo(19.98f * sx, 22f * sy, 22f * sx, 24.01f * sy, 22f * sx, 26.5f * sy)
-                cubicTo(22f * sx, 28.99f * sy, 19.98f * sx, 31f * sy, 17.5f * sx, 31f * sy)
-                lineTo(9f * sx, 31f * sy)
-                close()
-            }
-            drawPath(path = lowerCut, color = cutoutBg)
-
-            drawRoundRect(
-                color = coral,
-                topLeft = Offset(22.5f * sx, 27f * sy),
-                size = Size(9.5f * sx, 9.5f * sy),
-                cornerRadius = CornerRadius(2.2f * sx, 2.2f * sy)
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(ink),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "B",
+                fontFamily = DisplayFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 20.sp,
+                lineHeight = 20.sp,
+                color = MaterialTheme.colorScheme.background
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 5.dp, bottom = 5.dp)
+                    .size(7.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(BrandOrange)
             )
         }
 
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(color = primaryInk, fontWeight = FontWeight.Bold)) {
-                    append("Builder")
-                }
-                withStyle(SpanStyle(color = coral, fontWeight = FontWeight.Bold)) {
-                    append("co")
-                }
-            },
-            fontFamily = SpaceGroteskFontFamily,
-            fontSize = 21.sp,
-            letterSpacing = (-0.6).sp
-        )
+        if (showWordmark) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = ink, fontWeight = FontWeight.ExtraBold)) {
+                        append("Builder")
+                    }
+                    withStyle(SpanStyle(color = BrandOrange, fontWeight = FontWeight.ExtraBold)) {
+                        append("co")
+                    }
+                },
+                fontFamily = DisplayFontFamily,
+                fontSize = 18.sp,
+                letterSpacing = (-0.36).sp
+            )
+        }
     }
 }
 
@@ -224,7 +205,7 @@ fun TrustedVerifiedBanner(
             Text(
                 text = s.trustedTitle,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontFamily = PlusJakartaFontFamily,
+                fontFamily = BodyFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
@@ -280,7 +261,7 @@ fun ServiceCategoryTile(
             )
             Text(
                 text = s.categoryLabel(title),
-                fontFamily = PlusJakartaFontFamily,
+                fontFamily = BodyFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.onSurface,

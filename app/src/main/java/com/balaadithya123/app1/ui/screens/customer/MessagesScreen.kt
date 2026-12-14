@@ -75,7 +75,7 @@ fun MessagesScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(s.messagesTitle, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                    Text(s.messagesTitle, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
                     Text(s.messagesSubtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -7,11 +7,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -28,7 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +57,8 @@ fun HomeScreen(
     onOpenTrustedPortal: () -> Unit,
     onOpenMoreServices: () -> Unit,
     onOpenMaterials: (String) -> Unit = {},
+    onToggleSaveWorker: (String) -> Unit = {},
+    onOpenFilters: (query: String) -> Unit = { onSearchSubmit(it, "") },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -67,6 +70,8 @@ fun HomeScreen(
     var customLocation by remember { mutableStateOf(data.selectedLocation) }
     var locationQuery by remember { mutableStateOf("") }
     var gpsStatus by remember { mutableStateOf<String?>(null) }
+    var proSort by remember { mutableStateOf(0) }
+    val listState = rememberLazyListState()
     val locationSuggestions = remember(locationQuery) {
         LocationDirectory.search(locationQuery)
     }
@@ -99,57 +104,94 @@ fun HomeScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val isTablet = maxWidth >= 680.dp
-        // Landscape tablets get a wider single column and a two-up pro grid;
-        // phone landscape (~800dp wide) stays on the phone layout.
+        // Landscape tablets get a wider canvas and a two-up pro grid; phone
+        // landscape (~800dp wide) keeps the phone layout.
         val isLandscapeTablet = maxWidth >= 900.dp && maxWidth > maxHeight
         val contentMaxWidth = if (isLandscapeTablet) BcLandscapeMaxWidth else BcContentMaxWidth
-        val sidePad = if (isTablet) 0.dp else BcSpace.gutter
+        val sidePad = if (isTablet) 24.dp else 20.dp
+        val compactHeader = maxWidth < 372.dp
+        val locationMaxWidth = if (compactHeader) 96.dp else 118.dp
 
-        val featuredPros = remember(data.workers, data.selectedLocation, isTablet) {
-            // Hard 60 km service-radius filter; unknown localities fall back to a token match.
-            val ranged = LocationFilter.filterWorkers(data.workers, data.selectedLocation)
-            val sorted = ranged.map { it.item }.sortedWith(
-                compareByDescending<Worker> { it.verified }
-                    .thenByDescending { it.availableToday }
-                    .thenByDescending { it.rating }
-            )
-            sorted.take(if (isTablet) 4 else 3)
+        val savedIds = remember(data.savedWorkers) {
+            data.savedWorkers.map { it.workerId }.toSet()
         }
 
-        val landscapeProRows = remember(featuredPros) { featuredPros.chunked(2) }
+        val nearbyPros = remember(data.workers, data.selectedLocation) {
+            // Hard 60 km service-radius filter; unknown localities fall back to
+            // a locality token match inside LocationFilter.
+            LocationFilter.filterWorkers(data.workers, data.selectedLocation).map { it.item }
+        }
+
+        val sortedPros = remember(nearbyPros, proSort) {
+            when (proSort) {
+                1 -> nearbyPros.sortedBy { it.distanceKm }
+                2 -> nearbyPros.sortedBy { it.dailyRate }
+                else -> nearbyPros.sortedWith(
+                    compareByDescending<Worker> { it.rating }
+                        .thenByDescending { it.reviewsCount }
+                        .thenByDescending { it.verified }
+                )
+            }
+        }
+
+        val visiblePros = remember(sortedPros, isTablet) {
+            sortedPros.take(if (isTablet) 6 else 3)
+        }
+        val proRows = remember(visiblePros, isTablet) {
+            visiblePros.chunked(if (isTablet) 2 else 1)
+        }
+
+        val serviceGrid = remember {
+            listOf(
+                "Electrician" to "Electrician",
+                "Plumber" to "Plumber",
+                "Cleaning" to "Cleaning",
+                "Painting" to "Painting",
+                "Carpenter" to "Carpenter",
+                "Mason" to "Mason",
+                "AC Repair" to "AC Repair",
+                "All services" to ""
+            )
+        }
+
+        val materialGrid = remember {
+            listOf(
+                "Cement" to "Cement",
+                "Tiles" to "Tiles",
+                "Paint" to "Paint",
+                "Electrical" to "Electrical"
+            )
+        }
+
+        // Banner "Find a pro" scrolls to the professionals section (5th item).
+        val proSectionIndex = 5
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            item(key = "home_hero", contentType = "hero") {
+            item(key = "home_header", contentType = "header") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding(),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier
                             .widthIn(max = contentMaxWidth)
                             .fillMaxWidth()
-                            .padding(horizontal = sidePad)
-                    ) {
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
+                            .padding(horizontal = sidePad, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        BuildercoBrandLogo(
-                            modifier = Modifier.clickable { }
-                        )
+                        BuildercoBrandLogo(showWordmark = !compactHeader)
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             LanguagePickerChip(
                                 currentLanguage = s.language,
@@ -159,43 +201,46 @@ fun HomeScreen(
 
                             Surface(
                                 modifier = Modifier
-                                    .height(36.dp)
-                                    .clip(RoundedCornerShape(24.dp))
+                                    .widthIn(max = locationMaxWidth)
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(22.dp))
                                     .clickable {
                                         customLocation = data.selectedLocation
                                         gpsStatus = null
                                         showLocationSheet = true
                                     }
                                     .testTag("location_picker_pill"),
-                                shape = RoundedCornerShape(24.dp),
+                                shape = RoundedCornerShape(22.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 shadowElevation = 0.dp,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                                border = BorderStroke(1.dp, LightBorderStrong)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.LocationOn,
                                         contentDescription = "Selected locality",
                                         tint = BrandOrange,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = data.selectedLocation.split(",").first(),
-                                        fontFamily = PlusJakartaFontFamily,
+                                        fontFamily = BodyFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 15.sp,
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                     Icon(
                                         imageVector = Icons.Rounded.KeyboardArrowDown,
                                         contentDescription = "Change area",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(14.dp)
                                     )
                                 }
                             }
@@ -203,24 +248,20 @@ fun HomeScreen(
                             val session = data.authSession
                             Surface(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(44.dp)
                                     .clip(CircleShape)
                                     .clickable(onClick = onOpenProfileHub)
                                     .testTag("profile_avatar_button"),
                                 shape = CircleShape,
-                                color = if (session != null) BrandOrangeSoft else MaterialTheme.colorScheme.surface,
+                                color = MaterialTheme.colorScheme.surface,
                                 shadowElevation = 0.dp,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (session != null) BrandOrange.copy(alpha = 0.6f)
-                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
-                                )
+                                border = BorderStroke(1.dp, LightBorderStrong)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     if (session != null && session.name.isNotBlank()) {
                                         Text(
                                             text = session.name.first().uppercase(),
-                                            fontFamily = SpaceGroteskFontFamily,
+                                            fontFamily = DisplayFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 16.sp,
                                             color = BrandOrange
@@ -229,266 +270,287 @@ fun HomeScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.Person,
                                             contentDescription = "Sign In or Account Hub",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(22.dp)
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
                             }
                         }
                     }
+                }
+            }
 
-                    Spacer(modifier = Modifier.height(if (isTablet) 20.dp else 26.dp))
-
-                    Column(modifier = Modifier.fillMaxWidth()) {
+            item(key = "home_hero", contentType = "hero") {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = sidePad, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Text(
-                            text = s.heroLine1,
-                            style = MaterialTheme.typography.displayLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            text = buildAnnotatedString {
+                                pushStyle(
+                                    SpanStyle(color = MaterialTheme.colorScheme.onBackground)
+                                )
+                                append(s.heroLine1)
+                                append("\n")
+                                pop()
+                                pushStyle(SpanStyle(color = BrandOrange))
+                                append(s.heroLine2)
+                                pop()
+                            },
+                            fontFamily = DisplayFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 36.sp,
+                            lineHeight = 38.sp,
+                            letterSpacing = (-1.08).sp
                         )
-                        Text(
-                            text = s.heroLine2,
-                            style = MaterialTheme.typography.displayLarge,
-                            color = BrandOrange
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = s.heroSubtitle,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontSize = 16.sp,
-                            lineHeight = 24.sp,
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.widthIn(max = 520.dp)
+                            modifier = Modifier.widthIn(max = 300.dp)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(if (isLandscapeTablet) Modifier.widthIn(max = 620.dp) else Modifier)
-                            .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 0.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
+                        Surface(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(start = 18.dp, end = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .weight(1f)
+                                .height(56.dp),
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 0.dp,
+                            border = BorderStroke(1.5.dp, LightOutlineStrong)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Search,
-                                contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (searchInput.isEmpty()) {
-                                    Text(
-                                        text = s.searchPlaceholder,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 16.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                BasicTextField(
-                                    value = searchInput,
-                                    onValueChange = { searchInput = it },
-                                    singleLine = true,
-                                    textStyle = TextStyle(
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontSize = 15.sp,
-                                        fontFamily = InterFontFamily
-                                    ),
-                                    cursorBrush = SolidColor(BrandOrange),
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions(
-                                        onSearch = { onSearchSubmit(searchInput, "") }
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("home_search_input")
-                                )
-                            }
-                            IconButton(
-                                onClick = globalActions.onOpenVoiceAssistant,
-                                modifier = Modifier.testTag("home_search_voice_button")
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(start = 18.dp, end = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Mic,
-                                    contentDescription = s.startVoiceCall,
-                                    tint = BrandOrange,
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = "Search",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Box(modifier = Modifier.weight(1f)) {
+                                    if (searchInput.isEmpty()) {
+                                        Text(
+                                            text = s.searchPlaceholder,
+                                            color = LightTextMuted,
+                                            fontSize = 16.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    BasicTextField(
+                                        value = searchInput,
+                                        onValueChange = { searchInput = it },
+                                        singleLine = true,
+                                        textStyle = TextStyle(
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontSize = 16.sp,
+                                            fontFamily = BodyFontFamily
+                                        ),
+                                        cursorBrush = SolidColor(BrandOrange),
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                        keyboardActions = KeyboardActions(
+                                            onSearch = { onSearchSubmit(searchInput, "") }
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("home_search_input")
+                                    )
+                                }
+                                IconButton(
+                                    onClick = globalActions.onOpenVoiceAssistant,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .testTag("home_search_voice_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Mic,
+                                        contentDescription = s.startVoiceCall,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable { onOpenFilters(searchInput) }
+                                .testTag("home_search_submit_button"),
+                            shape = RoundedCornerShape(20.dp),
+                            color = BrandOrange,
+                            shadowElevation = 0.dp
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Tune,
+                                    contentDescription = "Filters",
+                                    tint = OnAccentInk,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-                            Surface(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .clickable { onSearchSubmit(searchInput, "") }
-                                    .testTag("home_search_submit_button"),
-                                shape = CircleShape,
-                                color = BrandOrange
+                        }
+                    }
+                }
+            }
+
+            item(key = "home_services", contentType = "services") {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = sidePad, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    BcSectionHeading(
+                        title = s.exploreServices,
+                        actionLabel = s.viewAll,
+                        actionTestTag = "explore_view_all",
+                        onAction = { onSearchSubmit("", "") }
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        serviceGrid.chunked(4).forEach { row ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                        contentDescription = "Search services",
-                                        tint = OnAccentInk,
-                                        modifier = Modifier.size(22.dp)
+                                row.forEach { (label, category) ->
+                                    val isAll = category.isEmpty()
+                                    BcCategoryTile(
+                                        category = if (isAll) "All services" else category,
+                                        label = if (isAll) s.allServices else s.categoryLabel(label),
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            if (isAll) onOpenMoreServices()
+                                            else onSearchSubmit("", category)
+                                        }
                                     )
+                                }
+                                repeat(4 - row.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
                     }
                 }
             }
-        }
 
-        item(key = "home_categories", contentType = "categories") {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = contentMaxWidth)
-                    .fillMaxWidth()
-                    .padding(horizontal = sidePad, vertical = 22.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = s.exploreServices,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = 20.sp
-                    )
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSearchSubmit("", "") }
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                            .testTag("explore_view_all"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = s.viewAll,
-                            color = BrandOrange,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = s.viewAll,
-                            tint = BrandOrange,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                val allCategories = remember {
-                    listOf("Electrician", "Plumber", "Cleaning", "Painting", "Carpenter", "Materials", "More")
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    allCategories.forEach { title ->
-                        ServiceCategoryTile(
-                            title = title,
-                            onClick = {
-                                when (title) {
-                                    "More" -> onOpenMoreServices()
-                                    "Materials" -> onOpenMaterials("All")
-                                    else -> onSearchSubmit("", title)
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        if (!isLandscapeTablet) {
-            item(key = "home_materials_entry", contentType = "materials_entry") {
-                BcMaterialsEntryCard(
-                    onClick = { onOpenMaterials("All") },
-                    modifier = Modifier
-                        .widthIn(max = BcContentMaxWidth)
-                        .padding(horizontal = sidePad)
-                )
-            }
-        }
-
-        if (featuredPros.isEmpty()) {
-            item(key = "home_coming_soon", contentType = "empty_state") {
-                ComingSoonCard(
-                    title = "We're growing in ${data.selectedLocation.split(",").first().capitalize()} 🌱",
-                    body = "No verified professionals listed within 60 km of ${data.selectedLocation} yet. We're onboarding pros nearby, so please check back soon — or choose a nearby area.",
-                    onChangeLocation = {
-                        customLocation = data.selectedLocation
-                        showLocationSheet = true
+            item(key = "home_banner", contentType = "banner") {
+                BcSameDayBanner(
+                    onFindPro = {
+                        scope.launch { listState.animateScrollToItem(proSectionIndex) }
                     },
-                    modifier = Modifier.padding(vertical = 12.dp)
+                    title = s.fixItTodayTitle,
+                    body = s.fixItTodayBody,
+                    actionLabel = s.findAPro,
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .padding(horizontal = sidePad, vertical = 14.dp)
                 )
             }
-        } else {
-            item(key = "home_pros_header", contentType = "section_header") {
-                Row(
+
+            item(key = "home_materials", contentType = "materials") {
+                Column(
                     modifier = Modifier
                         .widthIn(max = contentMaxWidth)
                         .fillMaxWidth()
-                        .padding(horizontal = sidePad),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = sidePad, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = s.prosNearYou,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = 20.sp
+                    BcSectionHeading(
+                        title = s.materialsSuppliersTitle,
+                        subtitle = s.materialsSuppliersSubtitle,
+                        actionLabel = s.seeAll,
+                        actionTestTag = "materials_see_all",
+                        onAction = { onOpenMaterials("All") }
                     )
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSearchSubmit("", "") }
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                            .testTag("pros_see_all"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = s.seeAll,
-                            color = BrandOrange,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = s.seeAll,
-                            tint = BrandOrange,
-                            modifier = Modifier.size(15.dp)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        materialGrid.chunked(2).forEach { row ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                row.forEach { (label, kind) ->
+                                    BcMaterialTile(
+                                        label = label,
+                                        kind = kind,
+                                        onClick = { onOpenMaterials(kind) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "home_pros_header", contentType = "section_header") {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(start = sidePad, end = sidePad, top = 18.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    BcSectionHeading(
+                        title = s.prosNearYou,
+                        actionLabel = s.seeAll,
+                        actionTestTag = "pros_see_all",
+                        onAction = { onSearchSubmit("", "") }
+                    )
+                    if (nearbyPros.isNotEmpty()) {
+                        BcSortTabs(
+                            labels = listOf(s.sortTopRated, s.sortNearest, s.sortLowestPrice),
+                            selectedIndex = proSort,
+                            onSelect = { proSort = it }
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            if (isLandscapeTablet) {
+            if (visiblePros.isEmpty()) {
+                item(key = "home_coming_soon", contentType = "empty_state") {
+                    ComingSoonCard(
+                        title = "We're growing in ${data.selectedLocation.split(",").first().replaceFirstChar { it.uppercase() }} 🌱",
+                        body = "No verified professionals listed within 60 km of ${data.selectedLocation} yet. We're onboarding pros nearby, so please check back soon — or choose a nearby area.",
+                        onChangeLocation = {
+                            customLocation = data.selectedLocation
+                            showLocationSheet = true
+                        },
+                        modifier = Modifier
+                            .widthIn(max = contentMaxWidth)
+                            .padding(horizontal = sidePad, vertical = 12.dp)
+                    )
+                }
+            } else {
                 items(
-                    items = landscapeProRows,
+                    items = proRows,
                     key = { row -> row.joinToString("|") { it.id } },
-                    contentType = { "worker_pair" }
+                    contentType = { if (isTablet) "worker_pair" else "worker_card" }
                 ) { row ->
                     Row(
                         modifier = Modifier
@@ -499,9 +561,11 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         row.forEach { worker ->
-                            BcWorkerRow(
+                            BcProCard(
                                 worker = worker,
+                                saved = worker.id in savedIds,
                                 onOpen = { onOpenWorkerProfile(worker.id) },
+                                onToggleSave = { onToggleSaveWorker(worker.id) },
                                 onCall = { IntentActions.dialWorker(context, worker.phone) },
                                 onWhatsApp = {
                                     IntentActions.openWhatsApp(
@@ -512,63 +576,36 @@ fun HomeScreen(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxHeight()
+                                    .fillMaxHeight(),
+                                testTagPrefix = "pro_card"
                             )
                         }
-                        if (row.size == 1) {
+                        if (row.size == 1 && isTablet) {
                             Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
-            } else {
-                items(featuredPros, key = { it.id }, contentType = { "worker_card" }) { worker ->
-                    BcWorkerRow(
-                        worker = worker,
-                        onOpen = { onOpenWorkerProfile(worker.id) },
-                        onCall = { IntentActions.dialWorker(context, worker.phone) },
-                        onWhatsApp = {
-                            IntentActions.openWhatsApp(
-                                context,
-                                worker.phone,
-                                "Hi ${worker.name}, I found you on Builderco. Are you available for ${worker.category} work?"
-                            )
-                        },
-                        modifier = Modifier
-                            .widthIn(max = BcContentMaxWidth)
-                            .fillMaxWidth()
-                            .padding(horizontal = sidePad, vertical = 6.dp)
-                    )
+            }
+
+            item(key = "home_trusted_banner", contentType = "banner") {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = sidePad, vertical = 14.dp)
+                ) {
+                    TrustedVerifiedBanner(onClick = onOpenTrustedPortal)
                 }
             }
         }
-
-        if (isLandscapeTablet) {
-            item(key = "home_materials_entry", contentType = "materials_entry") {
-                BcMaterialsEntryCard(
-                    onClick = { onOpenMaterials("All") },
-                    modifier = Modifier
-                        .widthIn(max = BcContentMaxWidth)
-                        .padding(horizontal = sidePad, vertical = 10.dp)
-                )
-            }
-        }
-
-        item(key = "home_trusted_banner", contentType = "banner") {
-            Spacer(modifier = Modifier.height(12.dp))
-            TrustedVerifiedBanner(
-                onClick = onOpenTrustedPortal,
-                modifier = Modifier
-                    .widthIn(max = BcContentMaxWidth)
-                    .padding(horizontal = if (isTablet) 0.dp else BcSpace.gutter)
-            )
-        }
-    }
     }
 
     if (showLocationSheet) {
         AlertDialog(
             onDismissRequest = { showLocationSheet = false },
-            title = { Text("Select Area / Locality", fontWeight = FontWeight.Bold) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = BcCardShape,
+            title = { Text(s.selectAreaTitle, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
@@ -588,7 +625,7 @@ fun HomeScreen(
                     ) {
                         Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = BrandOrange)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Use Current GPS Location")
+                        Text(s.useGpsLocation)
                     }
 
                     gpsStatus?.let {
@@ -601,12 +638,13 @@ fun HomeScreen(
                         label = { Text("City or Neighborhood") },
                         placeholder = { Text("Type a locality…") },
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     if (locationQuery.isBlank()) {
                         Text(
-                            text = "Popular Localities",
+                            text = s.popularLocalities,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -689,12 +727,12 @@ fun HomeScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandOrange)
                 ) {
-                    Text("Apply", color = OnAccentInk)
+                    Text(s.applyLabel, color = OnAccentInk)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLocationSheet = false }) {
-                    Text("Cancel")
+                    Text(s.cancelLabel)
                 }
             }
         )

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.*
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.theme.*
@@ -94,11 +95,13 @@ fun WorkerDashboardScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PortalTopAppBar(
-                portalBadge = "WORKER PORTAL",
-                isRefreshing = state.workerDashLoading,
-                onRefresh = onRefresh,
-                refreshTestTag = "worker_dash_refresh"
+            BcTopBar(
+                title = "Worker portal",
+                subtitle = displayName,
+                actionIcon = Icons.Rounded.Refresh,
+                actionContentDescription = "Refresh worker dashboard",
+                actionTestTag = "worker_dash_refresh",
+                onAction = onRefresh
             )
         }
     ) { innerPadding ->
@@ -125,16 +128,12 @@ fun WorkerDashboardScreen(
 
             if (!state.dashboardError.isNullOrBlank()) {
                 item {
-                    Surface(
-                        color = DangerRose.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, DangerRose.copy(alpha = 0.4f))
-                    ) {
+                    BcCard {
                         Text(
                             text = state.dashboardError,
                             color = DangerRose,
                             fontSize = 12.sp,
-                            modifier = Modifier.padding(12.dp)
+                            modifier = Modifier.padding(16.dp)
                         )
                     }
                 }
@@ -142,11 +141,7 @@ fun WorkerDashboardScreen(
 
             // Worker Identity & Live Availability + Away Window
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
+                BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -154,7 +149,7 @@ fun WorkerDashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(displayName, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                                Text(displayName, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
                                 Text("$categoryLabel • $localityLabel", color = BrandOrange, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                 if (!session?.email.isNullOrBlank()) {
                                     Text(session!!.email, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -249,44 +244,19 @@ fun WorkerDashboardScreen(
             // Profile Reach & Leads Summary
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PortalStatTile("7d Reach", "${stats?.profileViewsThisWeek ?: 0}", Modifier.weight(1f))
-                    PortalStatTile("Total Views", "${stats?.profileViewsTotal ?: 0}", Modifier.weight(1f))
-                    PortalStatTile("New Leads", "${state.workerCallbacks.count { it.status == "new" }}", Modifier.weight(1f), VerifiedEmerald)
-                    PortalStatTile("Jobs", "${state.workerProjects.size}", Modifier.weight(1f), BrandCoral)
+                    BcStatTile("${stats?.profileViewsThisWeek ?: 0}", "7d Reach", Icons.Rounded.Visibility, Modifier.weight(1f))
+                    BcStatTile("${stats?.profileViewsTotal ?: 0}", "Total Views", Icons.Rounded.Visibility, Modifier.weight(1f))
+                    BcStatTile("${state.workerCallbacks.count { it.status == "new" }}", "New Leads", Icons.Rounded.NotificationsActive, Modifier.weight(1f))
+                    BcStatTile("${state.workerProjects.size}", "Jobs", Icons.Rounded.Work, Modifier.weight(1f))
                 }
             }
 
             // Quick Portal Actions
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onOpenLeads,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("worker_quick_leads")
-                    ) {
-                        Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = OnAccentInk, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Leads (${state.workerCallbacks.size})", color = OnAccentInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    OutlinedButton(
-                        onClick = onOpenRates,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("worker_quick_rates")
-                    ) {
-                        Icon(Icons.Rounded.CurrencyRupee, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Rates (${state.passbookRates.size})", color = BrandOrange, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    OutlinedButton(
-                        onClick = onOpenPassbook,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("worker_quick_passbook")
-                    ) {
-                        Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Passbook (${state.passbookJobs.size})", color = BrandOrange, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
+                    BcSolidButton("Leads (${state.workerCallbacks.size})", Icons.Rounded.NotificationsActive, onOpenLeads, Modifier.weight(1f), testTag = "worker_quick_leads")
+                    BcSolidButton("Rates (${state.passbookRates.size})", Icons.Rounded.CurrencyRupee, onOpenRates, Modifier.weight(1f), container = MaterialTheme.colorScheme.onSurface, testTag = "worker_quick_rates")
+                    BcSolidButton("Passbook (${state.passbookJobs.size})", Icons.Rounded.ReceiptLong, onOpenPassbook, Modifier.weight(1f), container = MaterialTheme.colorScheme.onSurface, testTag = "worker_quick_passbook")
                 }
             }
 
@@ -303,11 +273,7 @@ fun WorkerDashboardScreen(
 
             // Worker Referral Code Card
             item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = BrandOrangeSoft,
-                    border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.25f))
-                ) {
+                BcCard {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -315,7 +281,7 @@ fun WorkerDashboardScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Worker Referral Code", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandCoral)
-                            Text(referralCode, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = BrandOrange)
+                            Text(referralCode, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = BrandOrange)
                             Text("Invite fellow tradespeople to Builderco", fontSize = 11.sp, color = BrandCoral)
                         }
                         Row {
@@ -344,11 +310,7 @@ fun WorkerDashboardScreen(
 
             // Work Portfolio Photos (Upload + Delete)
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
+                BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -356,7 +318,7 @@ fun WorkerDashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Work Portfolio (${state.workerPortfolio.size})", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text("Work Portfolio (${state.workerPortfolio.size})", fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text("Real site photos boost customer trust", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Button(
@@ -422,11 +384,7 @@ fun WorkerDashboardScreen(
 
             // Agency Affiliation Card
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
+                BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val aff = state.workerAffiliation
                         if (aff != null) {
@@ -436,7 +394,7 @@ fun WorkerDashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Agency Affiliation", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text("Agency Affiliation", fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                     Text("${aff.agencyName} (${aff.agencyCode})", fontWeight = FontWeight.SemiBold, color = BrandOrange, fontSize = 14.sp)
                                     if (aff.agencyLocation.isNotBlank()) {
                                         Text(aff.agencyLocation, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -451,23 +409,15 @@ fun WorkerDashboardScreen(
                                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("worker_unlink_agency_button")
                             ) { Text("Unlink from Agency", color = DangerRose, fontWeight = FontWeight.SemiBold) }
                         } else {
-                            Text("Join a Service Agency", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text("Join a Service Agency", fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Text("Enter your agency's AGN-XXXX code to receive crew project assignments.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OutlinedTextField(
+                            BcFormField(
                                 value = joinCodeInput,
                                 onValueChange = { joinCodeInput = it },
-                                label = { Text("Agency Invite Code (e.g. AGN-85F7)") },
+                                label = "Agency Invite Code (e.g. AGN-85F7)",
                                 singleLine = true,
                                 isError = joinCodeInput.isNotBlank() && joinCodeInput.trim().length < 4,
-                                supportingText = {
-                                    Text(
-                                        if (joinCodeInput.isNotBlank() && joinCodeInput.trim().length < 4) {
-                                            "That code looks too short"
-                                        } else {
-                                            "Ask your agency for their AGN code"
-                                        }
-                                    )
-                                },
+                                supportingText = if (joinCodeInput.isNotBlank() && joinCodeInput.trim().length < 4) "That code looks too short" else "Ask your agency for their AGN code",
                                 modifier = Modifier.fillMaxWidth().testTag("worker_join_agency_input")
                             )
                             Button(
@@ -500,7 +450,7 @@ fun WorkerDashboardScreen(
                 ) {
                     Text(
                         "${s.assignedProjectsHeader} (${activeProjects.size})",
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
@@ -545,7 +495,7 @@ fun WorkerDashboardScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "${s.completedJobsHeader} (${completedProjects.size})",
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

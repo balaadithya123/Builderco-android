@@ -6,8 +6,8 @@ import com.balaadithya123.app1.data.model.Worker
 import com.balaadithya123.app1.ui.components.design.BcWorkerRow
 
 /**
- * Shared worker row used by Home, Search and Saved. The visual implementation now
- * lives in the Quiet Workshop design system so every directory list matches.
+ * Shared worker card used by Search. The visual implementation lives in the
+ * prototype design system so every directory list matches Home.
  */
 @Composable
 fun WorkerDirectoryCard(
@@ -17,7 +17,9 @@ fun WorkerDirectoryCard(
     onWhatsApp: () -> Unit,
     modifier: Modifier = Modifier,
     highlight: String? = null,
-    testTagPrefix: String = "worker_card"
+    testTagPrefix: String = "worker_card",
+    saved: Boolean = false,
+    onToggleSave: (() -> Unit)? = null
 ) {
     BcWorkerRow(
         worker = worker,
@@ -26,6 +28,8 @@ fun WorkerDirectoryCard(
         onWhatsApp = onWhatsApp,
         modifier = modifier,
         highlight = highlight,
-        testTagPrefix = testTagPrefix
+        testTagPrefix = testTagPrefix,
+        saved = saved,
+        onToggleSave = onToggleSave
     )
 }

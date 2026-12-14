@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.ui.AppUiState
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 import java.io.File
 
@@ -95,14 +96,11 @@ fun VoiceOnboardingScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("Voice Onboarding", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("voice_back_button")) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            BcTopBar(
+                title = "Voice onboarding",
+                subtitle = "Turn your introduction into a profile",
+                onBack = onBack,
+                modifier = Modifier.testTag("voice_back_button")
             )
         }
     ) { innerPadding ->
@@ -112,11 +110,7 @@ fun VoiceOnboardingScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Surface(
-                    color = BrandOrangeSoft,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.35f))
-                ) {
+                    BcCard {
                     Row(
                         modifier = Modifier.padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -133,12 +127,9 @@ fun VoiceOnboardingScreen(
             }
 
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
+                BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BcStepBar(step = if (extracted == null) 0 else 1, total = 2)
                         Text("1. Choose Language & Speak", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -189,10 +180,12 @@ fun VoiceOnboardingScreen(
                             AssistChip(onClick = { onExtractProfile("ಕನ್ನಡ", true) }, label = { Text("ಕನ್ನಡ") })
                         }
 
-                        OutlinedTextField(
+                        BcFormField(
                             value = manualTranscript,
                             onValueChange = { manualTranscript = it },
-                            label = { Text("Paste / Type Spoken Intro") },
+                            label = "Paste / Type Spoken Intro",
+                            singleLine = false,
+                            minHeight = 90.dp,
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedButton(
@@ -207,22 +200,18 @@ fun VoiceOnboardingScreen(
 
             if (extracted != null) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
+                    BcCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("2. Review & Publish Profile", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Text("Transcript: \"${extracted.rawTranscript}\"", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("Full Name") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Trade Category") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = area, onValueChange = { area = it }, label = { Text("Service Area") }, modifier = Modifier.fillMaxWidth())
+                            BcFormField(value = fullName, onValueChange = { fullName = it }, label = "Full Name", modifier = Modifier.fillMaxWidth())
+                            BcFormField(value = category, onValueChange = { category = it }, label = "Trade Category", modifier = Modifier.fillMaxWidth())
+                            BcFormField(value = area, onValueChange = { area = it }, label = "Service Area", modifier = Modifier.fillMaxWidth())
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(value = years, onValueChange = { years = it }, label = { Text("Years Exp") }, modifier = Modifier.weight(1f))
-                                OutlinedTextField(value = dailyRate, onValueChange = { dailyRate = it }, label = { Text("Daily Rate ₹") }, modifier = Modifier.weight(1f))
+                                BcFormField(value = years, onValueChange = { years = it }, label = "Years Exp", modifier = Modifier.weight(1f))
+                                BcFormField(value = dailyRate, onValueChange = { dailyRate = it }, label = "Daily Rate ₹", modifier = Modifier.weight(1f))
                             }
-                            OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("10-digit WhatsApp Phone") }, modifier = Modifier.fillMaxWidth())
+                            BcFormField(value = phone, onValueChange = { phone = it }, label = "10-digit WhatsApp Phone", modifier = Modifier.fillMaxWidth())
                             Button(
                                 onClick = {
                                     onSaveExtractedWorker(

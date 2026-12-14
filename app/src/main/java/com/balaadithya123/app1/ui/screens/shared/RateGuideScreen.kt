@@ -66,7 +66,7 @@ fun RateGuideScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Fair Rate Guide", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold)
+                        Text("Fair Rate Guide", fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold)
                         Text("25th / 50th / 75th percentile market rates", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
@@ -175,7 +175,7 @@ private fun PercentileStat(label: String, value: Int, modifier: Modifier = Modif
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = PassbookLogic.formatRupees(value),
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = if (highlight) 20.sp else 16.sp,
             color = if (highlight) BrandOrange else MaterialTheme.colorScheme.onSurface

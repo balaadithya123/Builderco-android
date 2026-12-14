@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material3.*
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,16 +55,15 @@ data class FloatingIslandTab(
 private val CapsuleShape = RoundedCornerShape(999.dp)
 
 /**
- * New Floating Dynamic Island dock:
- * Compact centered capsule with an expanding BrandOrange->BrandCoral active tab pill
- * alongside a detached floating Voice AI quick-launch orb. Works cleanly on both phones and tablets.
+ * Floating navigation from the Home redesign: a dark 68dp island holding
+ * icon+label tabs with an accent pill on the active tab, plus a detached
+ * accent voice orb. Works on phones and tablets (capped at 560dp wide).
  */
 @Composable
 fun BuildercoDynamicIsland(
     tabs: List<FloatingIslandTab>,
     modifier: Modifier = Modifier
 ) {
-    val isDark = isAppDarkTheme
     val globalActions = LocalGlobalAssistantActions.current
     val s = LocalAppStrings.current
 
@@ -70,46 +71,44 @@ fun BuildercoDynamicIsland(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
-            modifier = Modifier.widthIn(max = 500.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            modifier = Modifier.widthIn(max = 560.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 modifier = Modifier
-                    .weight(1f, fill = false)
-                    .widthIn(max = 420.dp),
+                    .weight(1f)
+                    .height(68.dp)
+                    .shadow(18.dp, CapsuleShape),
                 shape = CapsuleShape,
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 0.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                color = BannerDarkBg,
+                shadowElevation = 0.dp
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .padding(horizontal = 5.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .fillMaxSize()
+                        .padding(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEach { tab ->
-                        DynamicIslandCapsuleTab(tab = tab, isDark = isDark)
+                        DynamicIslandCapsuleTab(tab = tab)
                     }
                 }
             }
 
-            // Voice entry point stays available, but reads as a quiet secondary action.
             Surface(
                 onClick = globalActions.onOpenVoiceAssistant,
                 shape = CircleShape,
                 color = BrandOrange,
                 shadowElevation = 0.dp,
-                border = BorderStroke(1.dp, OnAccentInk.copy(alpha = 0.12f)),
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(68.dp)
+                    .shadow(18.dp, CircleShape)
                     .testTag("island_voice_orb")
             ) {
                 Box(
@@ -117,10 +116,10 @@ fun BuildercoDynamicIsland(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.RecordVoiceOver,
+                        imageVector = Icons.Rounded.GraphicEq,
                         contentDescription = s.startVoiceCall,
                         tint = OnAccentInk,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
@@ -138,10 +137,9 @@ fun FloatingNavIsland(
 
 @Composable
 private fun RowScope.DynamicIslandCapsuleTab(
-    tab: FloatingIslandTab,
-    isDark: Boolean
+    tab: FloatingIslandTab
 ) {
-    val contentColor = if (tab.selected) OnAccentInk else MaterialTheme.colorScheme.onSurfaceVariant
+    val contentColor = if (tab.selected) OnAccentInk else Color.White.copy(alpha = 0.82f)
 
     Box(
         modifier = Modifier
@@ -157,29 +155,43 @@ private fun RowScope.DynamicIslandCapsuleTab(
             )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = BrandOrange),
+                indication = ripple(bounded = true, color = Color.White),
                 onClick = tab.onClick
             )
             .testTag(tab.testTag),
         contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.TopEnd) {
-            Icon(
-                imageVector = tab.icon,
-                contentDescription = tab.label,
-                tint = contentColor,
-                modifier = Modifier.size(22.dp)
-            )
-            if (tab.badgeCount > 0 && !tab.selected) {
-                Box(
-                    modifier = Modifier
-                        .offset(x = 4.dp, y = (-3).dp)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(BrandCoral)
-                        .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Box(contentAlignment = Alignment.TopEnd) {
+                Icon(
+                    imageVector = tab.icon,
+                    contentDescription = tab.label,
+                    tint = contentColor,
+                    modifier = Modifier.size(22.dp)
                 )
+                if (tab.badgeCount > 0 && !tab.selected) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = 5.dp, y = (-2).dp)
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(BrandOrange)
+                            .border(2.dp, BannerDarkBg, CircleShape)
+                    )
+                }
             }
+            Text(
+                text = tab.label,
+                fontSize = 12.sp,
+                lineHeight = 12.sp,
+                fontWeight = if (tab.selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = contentColor,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
         }
     }
 }

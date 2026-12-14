@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
                 }
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
-            val darkTheme = state.data.darkMode ?: true
+            val darkTheme = state.data.darkMode ?: false
             SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                     .isAppearanceLightStatusBars = !darkTheme
@@ -368,6 +368,16 @@ private fun CustomerAppShell(
                             onOpenMoreServices = { navigateTopLevel(AppRoute.MoreHub) },
                             onOpenMaterials = { category ->
                                 navController.navigate(AppRoute.Materials(initialCategory = category))
+                            },
+                            onToggleSaveWorker = vm::toggleSavedWorker,
+                            onOpenFilters = { query ->
+                                navController.navigate(
+                                    AppRoute.Search(
+                                        category = "",
+                                        initialQuery = query,
+                                        showFilters = true
+                                    )
+                                )
                             }
                         )
                     }
@@ -416,11 +426,13 @@ private fun CustomerAppShell(
                             data = state.data,
                             initialCategory = args.category,
                             initialQuery = args.initialQuery,
+                            initialShowFilters = args.showFilters,
                             onBack = { navController.popBackStack() },
                             onOpenWorkerProfile = { workerId ->
                                 navController.navigate(AppRoute.WorkerProfile(workerId))
                             },
-                            onOpenRateGuide = { navController.navigate(AppRoute.RateGuide) }
+                            onOpenRateGuide = { navController.navigate(AppRoute.RateGuide) },
+                            onToggleSaveWorker = vm::toggleSavedWorker
                         )
                     }
 

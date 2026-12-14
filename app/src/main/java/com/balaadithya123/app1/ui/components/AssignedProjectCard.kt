@@ -184,7 +184,7 @@ fun AssignedProjectCard(
                                 Text(
                                     text = if (willComplete) s.swipeReleaseLabel else s.swipeDragLabel,
                                     color = OnAccentInk,
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DisplayFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
                                 )
@@ -219,7 +219,7 @@ fun AssignedProjectCard(
                                 Text(
                                     text = if (willComplete) s.swipeReleaseLabel else s.swipeDragLabel,
                                     color = OnAccentInk,
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DisplayFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
                                 )
@@ -258,7 +258,7 @@ fun AssignedProjectCard(
                 Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(
                         text = project.title,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.onSurface,

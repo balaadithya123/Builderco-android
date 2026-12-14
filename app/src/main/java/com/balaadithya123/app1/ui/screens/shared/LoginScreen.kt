@@ -109,7 +109,7 @@ fun LoginScreen(
                                 }
                                 Text(
                                     text = "One login, any role",
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DisplayFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -220,7 +220,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = "Are you a Trade Pro, Service Agency or Material Supplier?",
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )

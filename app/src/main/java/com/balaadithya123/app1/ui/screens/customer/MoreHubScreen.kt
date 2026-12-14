@@ -63,7 +63,7 @@ fun MoreHubScreen(
                 Column {
                     Text(
                         text = s.accountPortalsTitle,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                         letterSpacing = (-0.5).sp
@@ -130,7 +130,7 @@ fun MoreHubScreen(
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     session.name,
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DisplayFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 17.sp
                                 )

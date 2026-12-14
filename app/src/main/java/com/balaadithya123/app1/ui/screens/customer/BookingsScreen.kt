@@ -95,7 +95,7 @@ fun BookingsScreen(
             item {
                 Text(
                     text = "Bookings",
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 26.sp,
                     letterSpacing = (-0.5).sp

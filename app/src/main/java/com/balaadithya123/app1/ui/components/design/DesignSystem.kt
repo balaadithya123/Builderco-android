@@ -87,7 +87,7 @@ fun BcSectionHeader(
     ) {
         Text(
             text = title,
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.onBackground,
@@ -176,7 +176,7 @@ fun BcAvatar(name: String, size: Dp = 44.dp, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = initial,
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.ExtraBold,
             fontSize = (size.value * 0.34f).sp,
             color = BrandOrange
@@ -196,7 +196,7 @@ fun BcRating(value: String, mutedSuffix: String? = null, modifier: Modifier = Mo
         Spacer(modifier = Modifier.width(3.dp))
         Text(
             text = value,
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
             color = MaterialTheme.colorScheme.onSurface
@@ -229,7 +229,7 @@ fun BcPrice(
     ) {
         Text(
             text = amount,
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.ExtraBold,
             fontSize = numberSize.sp,
             lineHeight = (numberSize + 4).sp,
@@ -269,9 +269,8 @@ fun BcTag(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * The one worker card used on Home, Search and Saved. The card opens the profile;
- * the two actions are solid 48dp buttons on their own row so they can never collide
- * with the name, rating or price.
+ * The one worker card used on Home, Search and Saved. Kept as a named entry
+ * point so older call sites compile; the visual lives in [BcProCard].
  */
 @Composable
 fun BcWorkerRow(
@@ -281,101 +280,22 @@ fun BcWorkerRow(
     onWhatsApp: () -> Unit,
     modifier: Modifier = Modifier,
     highlight: String? = null,
-    testTagPrefix: String = "worker_card"
+    testTagPrefix: String = "worker_card",
+    saved: Boolean = false,
+    onToggleSave: (() -> Unit)? = null
 ) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(BcCardShape)
-            .clickable(onClick = onOpen)
-            .testTag("${testTagPrefix}_${worker.id}"),
-        shape = BcCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                BcAvatar(worker.name, 48.dp)
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = worker.name,
-                            fontFamily = SpaceGroteskFontFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (worker.verified) {
-                            Icon(
-                                imageVector = Icons.Rounded.Verified,
-                                contentDescription = "Verified professional",
-                                tint = VerifiedEmerald,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = "${worker.category} · ${worker.locality} · ${LocationDirectory.formatDistance(worker.distanceKm)}",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    BcRating(worker.rating.toString(), "(${worker.reviewsCount})")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BcPrice(
-                    amount = PassbookLogic.formatRupees(worker.dailyRate),
-                    unit = "/day",
-                    numberSize = 22
-                )
-                if (worker.availableToday) {
-                    BcPill(text = "Available today", tone = BcTone.Trust)
-                }
-            }
-
-            if (!highlight.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = highlight,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = BrandOrange,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            BcActionRow(
-                onCall = onCall,
-                onWhatsApp = onWhatsApp,
-                callTestTag = "${testTagPrefix}_call_${worker.id}",
-                whatsAppTestTag = "${testTagPrefix}_whatsapp_${worker.id}"
-            )
-        }
-    }
+    BcProCard(
+        worker = worker,
+        saved = saved,
+        onOpen = onOpen,
+        onToggleSave = onToggleSave ?: {},
+        onCall = onCall,
+        onWhatsApp = onWhatsApp,
+        modifier = modifier,
+        testTagPrefix = testTagPrefix,
+        showSave = onToggleSave != null,
+        note = highlight
+    )
 }
 
 /** Solid 48dp Call button. Orange fill, ink label. */
@@ -653,7 +573,7 @@ fun BcProfileCard(
                     ) {
                         Text(
                             text = worker.name,
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 22.sp,
                             lineHeight = 26.sp,
@@ -711,7 +631,7 @@ fun BcProfileCard(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = rateRange,
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 24.sp,
@@ -762,7 +682,7 @@ fun BcProfileHero(
         ) {
             Text(
                 text = worker.name,
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DisplayFontFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 26.sp,
                 lineHeight = 30.sp,
@@ -900,7 +820,7 @@ fun BcTopBar(
             Column {
                 Text(
                     text = title,
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     maxLines = 1,
@@ -1048,7 +968,7 @@ fun BcMaterialsEntryCard(
             }
             Text(
                 text = "Materials & Suppliers",
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DisplayFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -1100,7 +1020,7 @@ fun BcSupplierCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = supplier.name,
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 17.sp,
                     lineHeight = 22.sp,

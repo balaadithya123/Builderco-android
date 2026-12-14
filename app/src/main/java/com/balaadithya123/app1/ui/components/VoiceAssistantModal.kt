@@ -612,7 +612,7 @@ private fun VoiceCallOrbHeader(
                         VoiceCallPhase.SPEAKING -> s.speakingNow
                         VoiceCallPhase.IDLE -> s.tapMicToTalk
                     },
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface
