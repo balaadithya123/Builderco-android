@@ -349,7 +349,6 @@ private fun CustomerAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
         ) {
                 NavHost(
                     navController = navController,

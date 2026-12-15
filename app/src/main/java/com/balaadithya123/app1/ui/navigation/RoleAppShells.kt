@@ -88,7 +88,6 @@ fun WorkerAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
         ) {
             NavHost(
                 navController = navController,
@@ -247,7 +246,6 @@ fun AgencyAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
         ) {
             NavHost(
                 navController = navController,
@@ -355,7 +353,6 @@ fun SupplierAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
         ) {
             NavHost(
                 navController = navController,

@@ -170,7 +170,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
-                bottom = 28.dp
+                bottom = 120.dp
             ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

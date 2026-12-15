@@ -56,7 +56,7 @@ fun MoreHubScreen(
                 .widthIn(max = 880.dp)
                 .fillMaxWidth()
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(horizontal = BcSpaceGutter, vertical = 16.dp),
+            contentPadding = PaddingValues(start = BcSpaceGutter, end = BcSpaceGutter, top = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {

@@ -253,7 +253,7 @@ fun MessagesScreen(
                             .fillMaxSize()
                             .guestLockBlur(locked),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp)
+                        contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         items(activeCallbacks, key = { it.id }) { cb ->
                             Surface(
