@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin:0; background:#E9E2D6; display:flex; align-items:center; justify-content:center; height:100vh; font-family:system-ui,sans-serif; }
+  .banner { width:1040px; height:540px; border-radius:78px; background:#CF4510; position:relative; overflow:hidden; }
+  .glow { position:absolute; right:-70px; bottom:-90px; width:660px; height:660px; border-radius:50%; background:rgba(255,255,255,.14); }
+  .headline { position:absolute; left:66px; top:66px; color:#fff; }
+  .headline h1 { font-size:84px; margin:0; letter-spacing:-2px; }
+  .headline p { font-size:42px; margin:18px 0 0; width:520px; line-height:1.35; color:rgba(255,255,255,.92); }
+  .cta { position:absolute; left:66px; bottom:66px; background:#fff; color:#1A1411; border-radius:66px; padding:0 48px; height:132px; display:flex; align-items:center; gap:24px; font-weight:600; font-size:42px; }
+  .cap { position:absolute; left:calc(79% - 340px); top:calc(53% - 300px); }
+</style>
+</head>
+<body>
+<div class="banner">
+  <div class="glow"></div>
+  <div class="headline">
+    <h1>Fix it today.</h1>
+    <p>Book verified pros who are available right now.</p>
+  </div>
+  <div class="cta">Find a pro <span>&rarr;</span></div>
+  <svg class="cap" width="680" height="600" viewBox="-340 -300 680 600">
+    <circle cx="0" cy="-12" r="147" fill="#F7E8D4"/>
+    <path d="M -126 12 L -126 -66 C -126 -102 126 -102 126 -66 L 126 12 Z" fill="#E8A317" stroke="#1A1411" stroke-width="12"/>
+    <rect x="-15" y="-90" width="30" height="102" rx="12" fill="#FFF0C9"/>
+    <line x1="-15" y1="-84" x2="-15" y2="6" stroke="#1A1411" stroke-width="6"/>
+    <line x1="15" y1="-84" x2="15" y2="6" stroke="#1A1411" stroke-width="6"/>
+    <rect x="-180" y="-18" width="360" height="36" rx="18" fill="#1A1411"/>
+    <rect x="-158" y="-4" width="316" height="8" rx="4" fill="#E8A317" fill-opacity=".45"/>
+    <line x1="-86" y1="-54" x2="-47" y2="-78" stroke="#fff" stroke-opacity=".85" stroke-width="8" stroke-linecap="round"/>
+  </svg>
+</div>
+</body>
+</html>

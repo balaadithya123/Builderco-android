@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -318,7 +320,8 @@ fun BcProCard(
     modifier: Modifier = Modifier,
     testTagPrefix: String = "pro_card",
     showSave: Boolean = true,
-    note: String? = null
+    note: String? = null,
+    onOpenRating: (() -> Unit)? = null
 ) {
     val visual = bcTileVisual(worker.category)
     val gate = LocalContactGate.current
@@ -362,6 +365,31 @@ fun BcProCard(
                         .padding(end = 44.dp)
                         .size(104.dp)
                 )
+                if (worker.verified) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(10.dp)
+                            .clip(BcPillShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Verified,
+                            contentDescription = null,
+                            tint = BrandGreenDeep,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "Verified",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
                 if (showSave) {
                     Box(
                         modifier = Modifier
@@ -439,14 +467,6 @@ fun BcProCard(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
-                            if (worker.verified) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Verified,
-                                    contentDescription = "Verified professional",
-                                    tint = BrandGreenDeep,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
                         }
                         Text(
                             text = "${worker.category} \u00B7 ${worker.locality}",
@@ -458,11 +478,17 @@ fun BcProCard(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.padding(top = 3.dp)
+                            modifier = Modifier
+                                .padding(top = 3.dp)
+                                .then(
+                                    if (onOpenRating != null) {
+                                        Modifier.clickable(onClick = onOpenRating)
+                                    } else Modifier
+                                )
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Star,
-                                contentDescription = null,
+                                contentDescription = "View ratings",
                                 tint = StarAmber,
                                 modifier = Modifier.size(15.dp)
                             )
@@ -676,31 +702,83 @@ fun BcSameDayBanner(
                     size = androidx.compose.ui.geometry.Size(size.width * 0.2f, size.height * 0.12f),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f, 12f)
                 )
-                // A simple hard-hat illustration: crown, band, brim and highlight.
-                val capCenter = Offset(size.width * 0.79f, size.height * 0.48f)
-                drawRoundRect(
-                    color = StarAmber,
-                    topLeft = Offset(capCenter.x - 38.dp.toPx(), capCenter.y - 25.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(76.dp.toPx(), 42.dp.toPx()),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                // Hard-hat illustration copied from the prototype artwork:
+                // cream disc, outlined yellow dome with a cream centre stripe,
+                // and a long dark brim with a thin highlight.
+                val capCenter = Offset(size.width * 0.79f, size.height * 0.54f)
+                val outline = BannerDarkBg
+                val stroke = 4.dp.toPx()
+
+                drawCircle(
+                    color = Color(0xFFF7E8D4),
+                    radius = 49.dp.toPx(),
+                    center = Offset(capCenter.x, capCenter.y - 4.dp.toPx())
                 )
+
+                val halfDomeWidth = 42.dp.toPx()
+                val domeBottom = capCenter.y + 4.dp.toPx()
+                val domeTop = capCenter.y - 34.dp.toPx()
+                val shoulder = domeTop + 12.dp.toPx()
+
+                val dome = Path().apply {
+                    moveTo(capCenter.x - halfDomeWidth, domeBottom)
+                    lineTo(capCenter.x - halfDomeWidth, shoulder)
+                    cubicTo(
+                        capCenter.x - halfDomeWidth, domeTop - 6.dp.toPx(),
+                        capCenter.x + halfDomeWidth, domeTop - 6.dp.toPx(),
+                        capCenter.x + halfDomeWidth, shoulder
+                    )
+                    lineTo(capCenter.x + halfDomeWidth, domeBottom)
+                    close()
+                }
+                drawPath(dome, color = StarAmber)
+                drawPath(dome, color = outline, style = Stroke(width = stroke))
+
+                // Cream centre stripe with dark edges, like the reference hat.
+                val stripeHalf = 5.dp.toPx()
+                val stripeTop = domeTop + 4.dp.toPx()
                 drawRoundRect(
-                    color = StarAmber,
-                    topLeft = Offset(capCenter.x - 54.dp.toPx(), capCenter.y + 5.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(108.dp.toPx(), 13.dp.toPx()),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx(), 8.dp.toPx())
-                )
-                drawRoundRect(
-                    color = BannerDarkBg,
-                    topLeft = Offset(capCenter.x - 38.dp.toPx(), capCenter.y - 1.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(76.dp.toPx(), 7.dp.toPx()),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                    color = Color(0xFFFFF0C9),
+                    topLeft = Offset(capCenter.x - stripeHalf, stripeTop),
+                    size = androidx.compose.ui.geometry.Size(stripeHalf * 2, domeBottom - stripeTop),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(stripeHalf, stripeHalf)
                 )
                 drawLine(
-                    color = Color.White.copy(alpha = 0.75f),
-                    start = Offset(capCenter.x - 22.dp.toPx(), capCenter.y - 13.dp.toPx()),
-                    end = Offset(capCenter.x - 5.dp.toPx(), capCenter.y - 18.dp.toPx()),
-                    strokeWidth = 3.dp.toPx()
+                    color = outline,
+                    start = Offset(capCenter.x - stripeHalf, stripeTop + 2.dp.toPx()),
+                    end = Offset(capCenter.x - stripeHalf, domeBottom - 2.dp.toPx()),
+                    strokeWidth = 2.dp.toPx()
+                )
+                drawLine(
+                    color = outline,
+                    start = Offset(capCenter.x + stripeHalf, stripeTop + 2.dp.toPx()),
+                    end = Offset(capCenter.x + stripeHalf, domeBottom - 2.dp.toPx()),
+                    strokeWidth = 2.dp.toPx()
+                )
+
+                // Brim: wide dark bar with a thin yellow inset line.
+                val brimWidth = 60.dp.toPx()
+                val brimHeight = 12.dp.toPx()
+                val brimTop = domeBottom - 10.dp.toPx()
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(capCenter.x - brimWidth, brimTop),
+                    size = androidx.compose.ui.geometry.Size(brimWidth * 2, brimHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(brimHeight / 2f, brimHeight / 2f)
+                )
+                drawRoundRect(
+                    color = StarAmber.copy(alpha = 0.45f),
+                    topLeft = Offset(capCenter.x - brimWidth + 7.dp.toPx(), brimTop + brimHeight / 2f - 1.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(brimWidth * 2 - 14.dp.toPx(), 2.5.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
+                )
+
+                // Soft highlight on the left shoulder of the dome.
+                drawLine(
+                    color = Color.White.copy(alpha = 0.85f),
+                    start = Offset(capCenter.x - 29.dp.toPx(), capCenter.y - 18.dp.toPx()),
+                    end = Offset(capCenter.x - 16.dp.toPx(), capCenter.y - 26.dp.toPx()),
+                    strokeWidth = 2.7.dp.toPx()
                 )
             }
             Column(

@@ -282,7 +282,8 @@ fun BcWorkerRow(
     highlight: String? = null,
     testTagPrefix: String = "worker_card",
     saved: Boolean = false,
-    onToggleSave: (() -> Unit)? = null
+    onToggleSave: (() -> Unit)? = null,
+    onOpenRating: (() -> Unit)? = null
 ) {
     BcProCard(
         worker = worker,
@@ -294,7 +295,8 @@ fun BcWorkerRow(
         modifier = modifier,
         testTagPrefix = testTagPrefix,
         showSave = onToggleSave != null,
-        note = highlight
+        note = highlight,
+        onOpenRating = onOpenRating
     )
 }
 
@@ -512,8 +514,10 @@ fun BcDivider(modifier: Modifier = Modifier) {
 }
 
 /**
- * Shimmer skeleton placeholder. Reserves exact space so content sliding in does
- * not cause layout jank. Mirrors the shape and size of the real element it replaces.
+ * Skeleton placeholder. Reserves exact space so content sliding in does not
+ * cause layout jank. A static tint is used instead of a looping shimmer: each
+ * placeholder used to own an infinite animation, which kept dozens of them
+ * repainting every frame and made the first screen feel stuck.
  */
 @Composable
 fun BcSkeleton(
@@ -521,21 +525,11 @@ fun BcSkeleton(
     shape: Shape = RoundedCornerShape(4.dp),
     height: Dp = 16.dp
 ) {
-    val transition = rememberInfiniteTransition(label = "bc_skeleton")
-    val alpha by transition.animateFloat(
-        initialValue = 0.32f,
-        targetValue = 0.72f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 850),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "bc_skeleton_alpha"
-    )
     Box(
         modifier = modifier
             .height(height)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)),
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
         contentAlignment = Alignment.Center
     ) {}
 }

@@ -19,7 +19,8 @@ fun WorkerDirectoryCard(
     highlight: String? = null,
     testTagPrefix: String = "worker_card",
     saved: Boolean = false,
-    onToggleSave: (() -> Unit)? = null
+    onToggleSave: (() -> Unit)? = null,
+    onOpenRating: (() -> Unit)? = null
 ) {
     BcWorkerRow(
         worker = worker,
@@ -30,6 +31,7 @@ fun WorkerDirectoryCard(
         highlight = highlight,
         testTagPrefix = testTagPrefix,
         saved = saved,
-        onToggleSave = onToggleSave
+        onToggleSave = onToggleSave,
+        onOpenRating = onOpenRating
     )
 }

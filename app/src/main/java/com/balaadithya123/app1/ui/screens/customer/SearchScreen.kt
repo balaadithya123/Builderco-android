@@ -173,61 +173,7 @@ fun SearchScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Search Box
-                item(key = "search_box", contentType = "search_box") {
-                    OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Search name, skill, or area (e.g. MCB, leak)") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear search")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = BrandOrange,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                    ),
-                    modifier = Modifier
-                        .widthIn(max = maxContentWidth)
-                        .fillMaxWidth()
-                        .testTag("search_query_input")
-                )
-            }
-
-            // Category Pills
-            item(key = "category_chips", contentType = "category_chips") {
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = maxContentWidth)
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    searchCategories.forEach { cat ->
-                        val selected = selectedCategory == cat
-                        FilterChip(
-                            selected = selected,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = BrandOrange,
-                                selectedLabelColor = OnAccentInk
-                            ),
-                            modifier = Modifier.testTag("search_cat_${cat.lowercase().replace(" ", "_")}")
-                        )
-                    }
-                }
-            }
-
-            // Availability / Verified / Rating Toggles + Workers vs Agencies Switch
+                // Availability / Verified / Rating Toggles + Workers vs Agencies Switch
             item(key = "filter_bar", contentType = "filter_bar") {
                 Column(
                     modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
@@ -401,7 +347,7 @@ fun SearchScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Why ${excludedWorkers.size} other pro(s) were filtered out",
+                                        text = "Why ${excludedWorkers.size} other ${if (excludedWorkers.size == 1) "pro was" else "pros were"} filtered out",
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp
                                     )
@@ -540,33 +486,18 @@ private fun RankedWorkerResultCard(
     onToggleSave: (() -> Unit)? = null,
     onOpenRating: () -> Unit = {}
 ) {
-    Column(modifier = modifier) {
-        WorkerDirectoryCard(
-            worker = ranked.worker,
-            onOpen = onOpenProfile,
-            onCall = onCall,
-            onWhatsApp = onWhatsApp,
-            highlight = ranked.reason,
-            testTagPrefix = "search_worker_card",
-            modifier = Modifier.fillMaxWidth(),
-            saved = saved,
-            onToggleSave = onToggleSave
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onOpenRating)
-                .padding(start = 8.dp, top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "★ ${"%.1f".format(ranked.worker.rating)} · ${ranked.worker.reviewsCount} reviews",
-                color = BrandOrange,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp
-            )
-        }
-    }
+    WorkerDirectoryCard(
+        worker = ranked.worker,
+        onOpen = onOpenProfile,
+        onCall = onCall,
+        onWhatsApp = onWhatsApp,
+        highlight = ranked.reason,
+        testTagPrefix = "search_worker_card",
+        modifier = modifier.fillMaxWidth(),
+        saved = saved,
+        onToggleSave = onToggleSave,
+        onOpenRating = onOpenRating
+    )
 }
 
 @Composable
