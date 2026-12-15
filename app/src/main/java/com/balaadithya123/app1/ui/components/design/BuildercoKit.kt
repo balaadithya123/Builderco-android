@@ -697,17 +697,10 @@ fun BcSameDayBanner(
                 val brimTop = size.height * 0.58f
                 val outline = BannerDarkBg
 
-                // Cream disc sits behind the hat, slightly above the brim.
-                drawCircle(
-                    color = Color(0xFFF7E8D4),
-                    radius = 53.dp.toPx(),
-                    center = Offset(cx, brimTop - 40.dp.toPx())
-                )
-
                 // Dome: true semi-circle, radius = half its width, with short
                 // vertical sides that disappear behind the brim.
-                val domeRadius = 40.dp.toPx()
-                val domeBottom = brimTop + 8.dp.toPx()
+                val domeRadius = 46.dp.toPx()
+                val domeBottom = brimTop + 4.dp.toPx()
                 val dome = Path().apply {
                     moveTo(cx - domeRadius, domeBottom)
                     lineTo(cx - domeRadius, brimTop)
@@ -723,8 +716,8 @@ fun BcSameDayBanner(
                 drawPath(dome, color = outline, style = Stroke(width = 4.dp.toPx()))
 
                 // Cream centre stripe with dark edges.
-                val stripeHalf = 5.7.dp.toPx()
-                val stripeTop = brimTop - 31.dp.toPx()
+                val stripeHalf = 6.dp.toPx()
+                val stripeTop = brimTop - 43.dp.toPx()
                 drawRoundRect(
                     color = Color(0xFFFFF0C9),
                     topLeft = Offset(cx - stripeHalf, stripeTop),
@@ -743,40 +736,44 @@ fun BcSameDayBanner(
                 // Brim: a shallow curve, wider than the dome, with rounded ends
                 // and a thin yellow line inset along its face.
                 val brim = Path().apply {
-                    moveTo(cx - 58.dp.toPx(), brimTop)
-                    quadraticTo(
-                        cx,
-                        brimTop + 12.dp.toPx(),
-                        cx + 58.dp.toPx(),
-                        brimTop
-                    )
+                    moveTo(cx - 60.dp.toPx(), brimTop)
+                    lineTo(cx + 60.dp.toPx(), brimTop)
                 }
+                // The brim is yellow like the dome, ringed by the same dark
+                // outline, so it is drawn as a wide dark stroke with a narrower
+                // amber stroke on top.
                 drawPath(
                     brim,
                     color = outline,
-                    style = Stroke(width = 14.7.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 15.dp.toPx(), cap = StrokeCap.Round)
+                )
+                drawPath(
+                    brim,
+                    color = StarAmber,
+                    style = Stroke(width = 8.5.dp.toPx(), cap = StrokeCap.Round)
                 )
                 val brimInset = Path().apply {
-                    moveTo(cx - 51.dp.toPx(), brimTop + 0.7.dp.toPx())
-                    quadraticTo(
-                        cx,
-                        brimTop + 11.3.dp.toPx(),
-                        cx + 51.dp.toPx(),
-                        brimTop + 0.7.dp.toPx()
-                    )
+                    moveTo(cx - 52.dp.toPx(), brimTop + 1.dp.toPx())
+                    lineTo(cx + 52.dp.toPx(), brimTop + 1.dp.toPx())
                 }
                 drawPath(
                     brimInset,
-                    color = StarAmber.copy(alpha = 0.5f),
-                    style = Stroke(width = 2.3.dp.toPx(), cap = StrokeCap.Round)
+                    color = Color(0xFFFFE08A),
+                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
                 )
 
                 // Highlight on the left shoulder of the dome.
-                drawLine(
-                    color = Color.White.copy(alpha = 0.85f),
-                    start = Offset(cx - 23.dp.toPx(), brimTop - 17.dp.toPx()),
-                    end = Offset(cx - 11.dp.toPx(), brimTop - 27.dp.toPx()),
-                    strokeWidth = 2.7.dp.toPx()
+                // Reflection: a gloss band that follows the dome's contour on the
+                // left instead of a flat slash, stopping short of the stripe.
+                val glossRadius = domeRadius * 0.78f
+                drawArc(
+                    color = Color(0xFFFFF6DF).copy(alpha = 0.92f),
+                    startAngle = 203f,
+                    sweepAngle = 47f,
+                    useCenter = false,
+                    topLeft = Offset(cx - glossRadius, brimTop - glossRadius),
+                    size = androidx.compose.ui.geometry.Size(glossRadius * 2, glossRadius * 2),
+                    style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
                 )
             }
             Column(
@@ -800,6 +797,7 @@ fun BcSameDayBanner(
                     )
                     Text(
                         text = body,
+                        fontFamily = BodyFontFamily,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                         color = Color.White.copy(alpha = 0.92f),
@@ -818,6 +816,7 @@ fun BcSameDayBanner(
                 ) {
                     Text(
                         text = actionLabel,
+                        fontFamily = BodyFontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = LightTextPrimary
