@@ -845,14 +845,14 @@ fun BcSameDayBanner(
                 // as a whole so the hat keeps its proportions and its baseline
                 // stays aligned with the spotlight on taller or shorter cards.
                 val k = size.height / 186.dp.toPx()
-                val cx = size.width * 0.79f
-                val brimTop = size.height * 0.56f
+                val cx = size.width * 0.83f
+                val brimTop = size.height - 24.dp.toPx() * k
 
                 // Soft spotlight circle tucked under the hat's baseline.
                 drawCircle(
                     color = Color.White.copy(alpha = 0.14f),
-                    radius = 80.dp.toPx() * k,
-                    center = Offset(size.width * 0.82f, size.height * 0.98f)
+                    radius = 116.dp.toPx() * k,
+                    center = Offset(size.width * 0.85f, size.height + 18.dp.toPx() * k)
                 )
 
                 scale(scaleX = k, scaleY = k, pivot = Offset(cx, brimTop)) {
@@ -861,8 +861,8 @@ fun BcSameDayBanner(
 
                 // Dome: true semi-circle, radius = half its width, with short
                 // vertical sides that disappear behind the brim.
-                val domeRadius = 46.dp.toPx()
-                val domeBottom = brimTop + 4.dp.toPx()
+                val domeRadius = 62.dp.toPx()
+                val domeBottom = brimTop + 5.dp.toPx()
                 val dome = Path().apply {
                     moveTo(cx - domeRadius, domeBottom)
                     lineTo(cx - domeRadius, brimTop)
@@ -875,11 +875,11 @@ fun BcSameDayBanner(
                     close()
                 }
                 drawPath(dome, color = StarAmber)
-                drawPath(dome, color = outline, style = Stroke(width = 4.dp.toPx()))
+                drawPath(dome, color = outline, style = Stroke(width = 5.dp.toPx()))
 
                 // Cream centre stripe with dark edges.
-                val stripeHalf = 6.dp.toPx()
-                val stripeTop = brimTop - 43.dp.toPx()
+                val stripeHalf = 8.dp.toPx()
+                val stripeTop = brimTop - 58.dp.toPx()
                 drawRoundRect(
                     color = Color(0xFFFFF0C9),
                     topLeft = Offset(cx - stripeHalf, stripeTop),
@@ -891,15 +891,15 @@ fun BcSameDayBanner(
                         color = outline,
                         start = Offset(cx + dx, stripeTop + 2.dp.toPx()),
                         end = Offset(cx + dx, brimTop - 2.dp.toPx()),
-                        strokeWidth = 2.dp.toPx()
+                        strokeWidth = 2.4.dp.toPx()
                     )
                 }
 
                 // Brim: a shallow curve, wider than the dome, with rounded ends
                 // and a thin yellow line inset along its face.
                 val brim = Path().apply {
-                    moveTo(cx - 60.dp.toPx(), brimTop)
-                    lineTo(cx + 60.dp.toPx(), brimTop)
+                    moveTo(cx - 80.dp.toPx(), brimTop)
+                    lineTo(cx + 80.dp.toPx(), brimTop)
                 }
                 // The brim is yellow like the dome, ringed by the same dark
                 // outline, so it is drawn as a wide dark stroke with a narrower
@@ -907,21 +907,21 @@ fun BcSameDayBanner(
                 drawPath(
                     brim,
                     color = outline,
-                    style = Stroke(width = 15.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round)
                 )
                 drawPath(
                     brim,
                     color = StarAmber,
-                    style = Stroke(width = 8.5.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 11.5.dp.toPx(), cap = StrokeCap.Round)
                 )
                 val brimInset = Path().apply {
-                    moveTo(cx - 52.dp.toPx(), brimTop + 1.dp.toPx())
-                    lineTo(cx + 52.dp.toPx(), brimTop + 1.dp.toPx())
+                    moveTo(cx - 69.dp.toPx(), brimTop + 1.dp.toPx())
+                    lineTo(cx + 69.dp.toPx(), brimTop + 1.dp.toPx())
                 }
                 drawPath(
                     brimInset,
                     color = outline,
-                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
                 )
 
                 // Highlight on the left shoulder of the dome.
@@ -935,7 +935,7 @@ fun BcSameDayBanner(
                     useCenter = false,
                     topLeft = Offset(cx - glossRadius, brimTop - glossRadius),
                     size = androidx.compose.ui.geometry.Size(glossRadius * 2, glossRadius * 2),
-                    style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 3.4.dp.toPx(), cap = StrokeCap.Round)
                 )
                 }
             }
