@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -687,14 +688,22 @@ fun BcSameDayBanner(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.matchParentSize()) {
+                // Artwork is authored against a 186dp-tall banner, then scaled
+                // as a whole so the hat keeps its proportions and its baseline
+                // stays aligned with the spotlight on taller or shorter cards.
+                val k = size.height / 186.dp.toPx()
+                val cx = size.width * 0.79f
+                val brimTop = size.height * 0.56f
+
+                // Soft spotlight circle tucked under the hat's baseline.
                 drawCircle(
                     color = Color.White.copy(alpha = 0.14f),
-                    radius = size.minDimension * 0.44f,
-                    center = Offset(size.width * 0.82f, size.height * 0.86f)
+                    radius = 80.dp.toPx() * k,
+                    center = Offset(size.width * 0.82f, size.height * 0.98f)
                 )
+
+                scale(scaleX = k, scaleY = k, pivot = Offset(cx, brimTop)) {
                 // Hard-hat illustration matching the prototype artwork.
-                val cx = size.width * 0.79f
-                val brimTop = size.height * 0.58f
                 val outline = BannerDarkBg
 
                 // Dome: true semi-circle, radius = half its width, with short
@@ -721,14 +730,14 @@ fun BcSameDayBanner(
                 drawRoundRect(
                     color = Color(0xFFFFF0C9),
                     topLeft = Offset(cx - stripeHalf, stripeTop),
-                    size = androidx.compose.ui.geometry.Size(stripeHalf * 2, brimTop + 6.dp.toPx() - stripeTop),
+                    size = androidx.compose.ui.geometry.Size(stripeHalf * 2, brimTop + 10.dp.toPx() - stripeTop),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(stripeHalf, stripeHalf)
                 )
                 listOf(-stripeHalf, stripeHalf).forEach { dx ->
                     drawLine(
                         color = outline,
                         start = Offset(cx + dx, stripeTop + 2.dp.toPx()),
-                        end = Offset(cx + dx, brimTop + 4.dp.toPx()),
+                        end = Offset(cx + dx, brimTop + 7.dp.toPx()),
                         strokeWidth = 2.dp.toPx()
                     )
                 }
@@ -775,6 +784,7 @@ fun BcSameDayBanner(
                     size = androidx.compose.ui.geometry.Size(glossRadius * 2, glossRadius * 2),
                     style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
                 )
+                }
             }
             Column(
                 modifier = Modifier

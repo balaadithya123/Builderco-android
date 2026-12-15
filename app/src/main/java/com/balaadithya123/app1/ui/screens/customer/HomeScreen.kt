@@ -54,7 +54,6 @@ fun HomeScreen(
     onSearchSubmit: (query: String, category: String) -> Unit,
     onOpenWorkerProfile: (String) -> Unit,
     onOpenProfileHub: () -> Unit,
-    onOpenTrustedPortal: () -> Unit,
     onOpenMoreServices: () -> Unit,
     onOpenMaterials: (String) -> Unit = {},
     onToggleSaveWorker: (String) -> Unit = {},
@@ -584,17 +583,6 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.weight(1f))
                         }
                     }
-                }
-            }
-
-            item(key = "home_trusted_banner", contentType = "banner") {
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = contentMaxWidth)
-                        .fillMaxWidth()
-                        .padding(horizontal = sidePad, vertical = 14.dp)
-                ) {
-                    TrustedVerifiedBanner(onClick = onOpenTrustedPortal)
                 }
             }
         }

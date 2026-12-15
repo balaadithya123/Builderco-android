@@ -175,53 +175,6 @@ fun HeroArchitecturalBackdrop(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TrustedVerifiedBanner(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(BcCardShape)
-            .clickable(onClick = onClick)
-            .testTag("trusted_verified_banner"),
-        shape = BcCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.VerifiedUser,
-                contentDescription = "Trusted and verified professionals",
-                tint = VerifiedEmerald,
-                modifier = Modifier.size(20.dp)
-            )
-            val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
-            Text(
-                text = s.trustedTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontFamily = BodyFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-    }
-}
-
-@Composable
 fun ServiceCategoryTile(
     title: String,
     modifier: Modifier = Modifier,

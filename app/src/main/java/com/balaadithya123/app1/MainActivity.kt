@@ -364,7 +364,6 @@ private fun CustomerAppShell(
                                     navigateTopLevel(AppRoute.MoreHub)
                                 }
                             },
-                            onOpenTrustedPortal = { navController.navigate(AppRoute.RegisterRole) },
                             onOpenMoreServices = { navigateTopLevel(AppRoute.MoreHub) },
                             onOpenMaterials = { category ->
                                 navController.navigate(AppRoute.Materials(initialCategory = category))
