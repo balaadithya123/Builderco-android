@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -63,6 +64,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Stop the system painting a light scrim over the navigation-bar inset:
+        // the floating island is the only thing that should sit at the bottom.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
         val store = LocalStoreRepository(applicationContext)
         val aiRepo = LocalFallbackAiRepository()
         val supabaseRepo = SupabaseRepository(store)
@@ -89,8 +95,14 @@ class MainActivity : ComponentActivity() {
             }
 
             LocalWorkerTheme(darkTheme = darkTheme) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
                 CompositionLocalProvider(LocalAppStrings provides appStrings) {
                     BuildercoAppRoot(state = state, vm = vm)
+                }
                 }
             }
         }

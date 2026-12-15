@@ -168,14 +168,16 @@ fun HomeScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 28.dp),
+            contentPadding = PaddingValues(
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+                bottom = 28.dp
+            ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item(key = "home_header", contentType = "header") {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding(),
+                        .fillMaxWidth(),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Row(

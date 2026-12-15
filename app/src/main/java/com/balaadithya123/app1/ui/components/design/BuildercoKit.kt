@@ -730,14 +730,14 @@ fun BcSameDayBanner(
                 drawRoundRect(
                     color = Color(0xFFFFF0C9),
                     topLeft = Offset(cx - stripeHalf, stripeTop),
-                    size = androidx.compose.ui.geometry.Size(stripeHalf * 2, brimTop + 10.dp.toPx() - stripeTop),
+                    size = androidx.compose.ui.geometry.Size(stripeHalf * 2, brimTop + 1.dp.toPx() - stripeTop),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(stripeHalf, stripeHalf)
                 )
                 listOf(-stripeHalf, stripeHalf).forEach { dx ->
                     drawLine(
                         color = outline,
                         start = Offset(cx + dx, stripeTop + 2.dp.toPx()),
-                        end = Offset(cx + dx, brimTop + 7.dp.toPx()),
+                        end = Offset(cx + dx, brimTop - 2.dp.toPx()),
                         strokeWidth = 2.dp.toPx()
                     )
                 }
