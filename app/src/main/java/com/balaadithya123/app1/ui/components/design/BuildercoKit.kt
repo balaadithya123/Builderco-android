@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -691,93 +692,90 @@ fun BcSameDayBanner(
                     radius = size.minDimension * 0.44f,
                     center = Offset(size.width * 0.82f, size.height * 0.86f)
                 )
-                drawCircle(
-                    color = StarAmber.copy(alpha = 0.85f),
-                    radius = size.minDimension * 0.11f,
-                    center = Offset(size.width * 0.86f, size.height * 0.5f)
-                )
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.2f),
-                    topLeft = Offset(size.width * 0.72f, size.height * 0.62f),
-                    size = androidx.compose.ui.geometry.Size(size.width * 0.2f, size.height * 0.12f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f, 12f)
-                )
-                // Hard-hat illustration copied from the prototype artwork:
-                // cream disc, outlined yellow dome with a cream centre stripe,
-                // and a long dark brim with a thin highlight.
-                val capCenter = Offset(size.width * 0.79f, size.height * 0.54f)
+                // Hard-hat illustration matching the prototype artwork.
+                val cx = size.width * 0.79f
+                val brimTop = size.height * 0.58f
                 val outline = BannerDarkBg
-                val stroke = 4.dp.toPx()
 
+                // Cream disc sits behind the hat, slightly above the brim.
                 drawCircle(
                     color = Color(0xFFF7E8D4),
-                    radius = 49.dp.toPx(),
-                    center = Offset(capCenter.x, capCenter.y - 4.dp.toPx())
+                    radius = 53.dp.toPx(),
+                    center = Offset(cx, brimTop - 40.dp.toPx())
                 )
 
-                val halfDomeWidth = 42.dp.toPx()
-                val domeBottom = capCenter.y + 4.dp.toPx()
-                val domeTop = capCenter.y - 34.dp.toPx()
-                val shoulder = domeTop + 12.dp.toPx()
-
+                // Dome: true semi-circle, radius = half its width, with short
+                // vertical sides that disappear behind the brim.
+                val domeRadius = 40.dp.toPx()
+                val domeBottom = brimTop + 8.dp.toPx()
                 val dome = Path().apply {
-                    moveTo(capCenter.x - halfDomeWidth, domeBottom)
-                    lineTo(capCenter.x - halfDomeWidth, shoulder)
+                    moveTo(cx - domeRadius, domeBottom)
+                    lineTo(cx - domeRadius, brimTop)
                     cubicTo(
-                        capCenter.x - halfDomeWidth, domeTop - 6.dp.toPx(),
-                        capCenter.x + halfDomeWidth, domeTop - 6.dp.toPx(),
-                        capCenter.x + halfDomeWidth, shoulder
+                        cx - domeRadius, brimTop - domeRadius * 1.33f,
+                        cx + domeRadius, brimTop - domeRadius * 1.33f,
+                        cx + domeRadius, brimTop
                     )
-                    lineTo(capCenter.x + halfDomeWidth, domeBottom)
+                    lineTo(cx + domeRadius, domeBottom)
                     close()
                 }
                 drawPath(dome, color = StarAmber)
-                drawPath(dome, color = outline, style = Stroke(width = stroke))
+                drawPath(dome, color = outline, style = Stroke(width = 4.dp.toPx()))
 
-                // Cream centre stripe with dark edges, like the reference hat.
-                val stripeHalf = 5.dp.toPx()
-                val stripeTop = domeTop + 4.dp.toPx()
+                // Cream centre stripe with dark edges.
+                val stripeHalf = 5.7.dp.toPx()
+                val stripeTop = brimTop - 31.dp.toPx()
                 drawRoundRect(
                     color = Color(0xFFFFF0C9),
-                    topLeft = Offset(capCenter.x - stripeHalf, stripeTop),
-                    size = androidx.compose.ui.geometry.Size(stripeHalf * 2, domeBottom - stripeTop),
+                    topLeft = Offset(cx - stripeHalf, stripeTop),
+                    size = androidx.compose.ui.geometry.Size(stripeHalf * 2, brimTop + 6.dp.toPx() - stripeTop),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(stripeHalf, stripeHalf)
                 )
-                drawLine(
+                listOf(-stripeHalf, stripeHalf).forEach { dx ->
+                    drawLine(
+                        color = outline,
+                        start = Offset(cx + dx, stripeTop + 2.dp.toPx()),
+                        end = Offset(cx + dx, brimTop + 4.dp.toPx()),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                }
+
+                // Brim: a shallow curve, wider than the dome, with rounded ends
+                // and a thin yellow line inset along its face.
+                val brim = Path().apply {
+                    moveTo(cx - 58.dp.toPx(), brimTop)
+                    quadraticTo(
+                        cx,
+                        brimTop + 12.dp.toPx(),
+                        cx + 58.dp.toPx(),
+                        brimTop
+                    )
+                }
+                drawPath(
+                    brim,
                     color = outline,
-                    start = Offset(capCenter.x - stripeHalf, stripeTop + 2.dp.toPx()),
-                    end = Offset(capCenter.x - stripeHalf, domeBottom - 2.dp.toPx()),
-                    strokeWidth = 2.dp.toPx()
+                    style = Stroke(width = 14.7.dp.toPx(), cap = StrokeCap.Round)
                 )
-                drawLine(
-                    color = outline,
-                    start = Offset(capCenter.x + stripeHalf, stripeTop + 2.dp.toPx()),
-                    end = Offset(capCenter.x + stripeHalf, domeBottom - 2.dp.toPx()),
-                    strokeWidth = 2.dp.toPx()
+                val brimInset = Path().apply {
+                    moveTo(cx - 51.dp.toPx(), brimTop + 0.7.dp.toPx())
+                    quadraticTo(
+                        cx,
+                        brimTop + 11.3.dp.toPx(),
+                        cx + 51.dp.toPx(),
+                        brimTop + 0.7.dp.toPx()
+                    )
+                }
+                drawPath(
+                    brimInset,
+                    color = StarAmber.copy(alpha = 0.5f),
+                    style = Stroke(width = 2.3.dp.toPx(), cap = StrokeCap.Round)
                 )
 
-                // Brim: wide dark bar with a thin yellow inset line.
-                val brimWidth = 60.dp.toPx()
-                val brimHeight = 12.dp.toPx()
-                val brimTop = domeBottom - 10.dp.toPx()
-                drawRoundRect(
-                    color = outline,
-                    topLeft = Offset(capCenter.x - brimWidth, brimTop),
-                    size = androidx.compose.ui.geometry.Size(brimWidth * 2, brimHeight),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(brimHeight / 2f, brimHeight / 2f)
-                )
-                drawRoundRect(
-                    color = StarAmber.copy(alpha = 0.45f),
-                    topLeft = Offset(capCenter.x - brimWidth + 7.dp.toPx(), brimTop + brimHeight / 2f - 1.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(brimWidth * 2 - 14.dp.toPx(), 2.5.dp.toPx()),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
-                )
-
-                // Soft highlight on the left shoulder of the dome.
+                // Highlight on the left shoulder of the dome.
                 drawLine(
                     color = Color.White.copy(alpha = 0.85f),
-                    start = Offset(capCenter.x - 29.dp.toPx(), capCenter.y - 18.dp.toPx()),
-                    end = Offset(capCenter.x - 16.dp.toPx(), capCenter.y - 26.dp.toPx()),
+                    start = Offset(cx - 23.dp.toPx(), brimTop - 17.dp.toPx()),
+                    end = Offset(cx - 11.dp.toPx(), brimTop - 27.dp.toPx()),
                     strokeWidth = 2.7.dp.toPx()
                 )
             }
