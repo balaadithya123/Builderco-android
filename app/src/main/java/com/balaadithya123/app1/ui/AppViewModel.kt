@@ -556,6 +556,9 @@ class AppViewModel(
             if (!syncToServer) return@launch
             if (session == null || session.accessToken.isBlank()) return@launch
             val res = VercelApiClient.saveProfile(vercelUrl, session.accessToken, profile)
+            // A stale-session PUT is harmless, but its response must not be
+            // written over data cleared by a sign-out or another account.
+            if (_transient.value.data.authSession?.userId != session.userId) return@launch
             if (res.ok) {
                 val saved = res.profile ?: profile
                 store.update { it.copy(userProfile = saved) }
@@ -651,7 +654,11 @@ class AppViewModel(
                     )
                 }
             }
-            onDone(true, if (marked) "Phone verified" else "Phone verified — $markMsg")
+            onDone(
+                true,
+                if (marked) "Phone verified"
+                else "OTP confirmed on your account, but the app couldn't record it — $markMsg"
+            )
         }
     }
 
@@ -1377,7 +1384,10 @@ class AppViewModel(
         store.update { current ->
             current.copy(
                 suppliers = listOf(sup) + current.suppliers.filterNot {
-                    it.ownerUserId == session.userId || (replaceLocalId != null && it.id == replaceLocalId)
+                    // Seed depots have ownerUserId == ""; a blank session id must
+                    // never match them and wipe the directory.
+                    (session.userId.isNotBlank() && it.ownerUserId == session.userId) ||
+                        (replaceLocalId != null && it.id == replaceLocalId)
                 },
                 authSession = session,
                 activeRole = UserRole.SUPPLIER,
