@@ -446,8 +446,12 @@ fun SupplierBusinessProfileScreen(
     onSaveProfile: (
         name: String,
         category: String,
+        addressLine1: String,
+        addressLine2: String,
         area: String,
         city: String,
+        state: String,
+        postalPincode: String,
         pincodes: String,
         contactName: String,
         phone: String,
@@ -462,6 +466,10 @@ fun SupplierBusinessProfileScreen(
     var category by remember(supplier) { mutableStateOf(supplier?.category ?: "Cement") }
     var area by remember(supplier) { mutableStateOf(supplier?.area.orEmpty()) }
     var city by remember(supplier) { mutableStateOf(supplier?.city.orEmpty()) }
+    var addressLine1 by remember(supplier) { mutableStateOf(supplier?.addressLine1.orEmpty()) }
+    var addressLine2 by remember(supplier) { mutableStateOf(supplier?.addressLine2.orEmpty()) }
+    var stateName by remember(supplier) { mutableStateOf(supplier?.state.orEmpty()) }
+    var postalPincode by remember(supplier) { mutableStateOf(supplier?.postalPincode.orEmpty()) }
     var pincodes by remember(supplier) { mutableStateOf(supplier?.servicePincodes?.joinToString(", ").orEmpty()) }
     var contactName by remember(supplier) { mutableStateOf(supplier?.contactName.orEmpty()) }
     var phone by remember(supplier) { mutableStateOf(supplier?.phone.orEmpty()) }
@@ -507,6 +515,41 @@ fun SupplierBusinessProfileScreen(
                             value = city,
                             onValueChange = { city = it },
                             label = "City",
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                    }
+                    BcFormField(
+                        value = addressLine1,
+                        onValueChange = { addressLine1 = it },
+                        label = "Shop / Street Address",
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    BcFormField(
+                        value = addressLine2,
+                        onValueChange = { addressLine2 = it },
+                        label = "Landmark (optional)",
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BcFormField(
+                            value = stateName,
+                            onValueChange = { stateName = it },
+                            label = "State",
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                        BcFormField(
+                            value = postalPincode,
+                            onValueChange = { postalPincode = it.filter { ch -> ch.isDigit() }.take(6) },
+                            label = "PIN Code",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            isError = postalPincode.isNotBlank() && postalPincode.length != 6,
+                            supportingText = if (postalPincode.isNotBlank() && postalPincode.length != 6) {
+                                "Use a six-digit pincode."
+                            } else null,
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
@@ -560,8 +603,12 @@ fun SupplierBusinessProfileScreen(
                             onSaveProfile(
                                 name,
                                 category,
+                                addressLine1,
+                                addressLine2,
                                 area,
                                 city,
+                                stateName,
+                                postalPincode,
                                 pincodes,
                                 contactName,
                                 phone,

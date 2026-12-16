@@ -37,6 +37,20 @@ data class VercelChatResult(
     val matchedWorkerIds: List<String> = emptyList()
 )
 
+/** Result of creating or claiming a supplier account on Builderco. */
+data class SupplierSyncResult(
+    val ok: Boolean,
+    val supplierId: String = "",
+    val message: String = ""
+)
+
+/** Result of loading the signed-in supplier's workspace. */
+data class SupplierDashboardResult(
+    val ok: Boolean,
+    val supplier: Supplier? = null,
+    val message: String = ""
+)
+
 /**
  * Live HTTP client connecting the native Android UI to https://builderco.vercel.app.
  * All Supabase credentials, service-role keys, and AI secrets stay exclusively on Vercel.
@@ -477,6 +491,228 @@ object VercelApiClient {
         val (code, raw) = authedRequest("POST", "$baseUrl/api/agencies/register", accessToken, body)
         if (code in 200..299) true to "Agency registered on Builderco"
         else false to parseServerMessage(raw, "Agency registration failed (HTTP $code)")
+    }
+
+    /**
+     * Creates or updates the signed-in supplier's depot row, contact and product
+     * list. The endpoint requires a confirmed email, so call it with the token
+     * returned by Supabase only after sign-up or sign-in succeeds.
+     */
+    suspend fun registerSupplierOnVercel(
+        baseUrlRaw: String,
+        accessToken: String,
+        name: String,
+        category: String,
+        description: String,
+        addressLine1: String,
+        addressLine2: String,
+        area: String,
+        city: String,
+        state: String,
+        postalPincode: String,
+        servicePincodes: List<String>,
+        deliveryRadiusKm: Int,
+        contactName: String,
+        whatsapp: String,
+        products: List<SupplierProduct>
+    ): SupplierSyncResult = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeBaseUrl(baseUrlRaw)
+        if (baseUrl.isBlank() || accessToken.isBlank()) {
+            return@withContext SupplierSyncResult(false, message = "Not signed in")
+        }
+        val body = supplierBody(
+            name = name,
+            category = category,
+            description = description,
+            addressLine1 = addressLine1,
+            addressLine2 = addressLine2,
+            area = area,
+            city = city,
+            state = state,
+            postalPincode = postalPincode,
+            servicePincodes = servicePincodes,
+            deliveryRadiusKm = deliveryRadiusKm,
+            contactName = contactName,
+            whatsapp = whatsapp
+        ).toString()
+        val (code, raw) = authedRequest("POST", "$baseUrl/api/suppliers/register", accessToken, body)
+        if (code in 200..299) {
+            val supplierId = runCatching {
+                json.parseToJsonElement(raw).jsonObject["supplierId"]?.jsonPrimitive?.contentOrNull
+            }.getOrNull().orEmpty()
+            SupplierSyncResult(true, supplierId = supplierId, message = "Supplier account created")
+        } else {
+            SupplierSyncResult(
+                false,
+                message = parseServerMessage(raw, "Supplier registration failed (HTTP $code)")
+            )
+        }
+    }
+
+    /** Loads the depot, products and quotes for the signed-in supplier. */
+    suspend fun fetchSupplierDashboard(
+        baseUrlRaw: String,
+        accessToken: String
+    ): SupplierDashboardResult = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeBaseUrl(baseUrlRaw)
+        if (baseUrl.isBlank() || accessToken.isBlank()) {
+            return@withContext SupplierDashboardResult(false, message = "Not signed in")
+        }
+        val (code, raw) = authedRequest("GET", "$baseUrl/api/supplier/dashboard", accessToken)
+        if (code !in 200..299) {
+            return@withContext SupplierDashboardResult(
+                false,
+                message = parseServerMessage(raw, "Supplier dashboard failed (HTTP $code)")
+            )
+        }
+        val supplier = runCatching {
+            val root = json.parseToJsonElement(raw).jsonObject
+            parseSupplier(root["supplier"]?.jsonObject ?: root)
+        }.getOrNull()
+        SupplierDashboardResult(
+            ok = supplier != null,
+            supplier = supplier,
+            message = if (supplier == null) "Unexpected dashboard payload" else ""
+        )
+    }
+
+    suspend fun saveSupplierProfileOnVercel(
+        baseUrlRaw: String,
+        accessToken: String,
+        name: String,
+        category: String,
+        description: String,
+        addressLine1: String,
+        addressLine2: String,
+        area: String,
+        city: String,
+        state: String,
+        postalPincode: String,
+        servicePincodes: List<String>,
+        deliveryRadiusKm: Int,
+        contactName: String,
+        whatsapp: String
+    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeBaseUrl(baseUrlRaw)
+        if (baseUrl.isBlank() || accessToken.isBlank()) return@withContext false to "Not signed in"
+        val body = supplierBody(
+            name, category, description, addressLine1, addressLine2, area, city, state,
+            postalPincode, servicePincodes, deliveryRadiusKm, contactName, whatsapp
+        ).toString()
+        val (code, raw) = authedRequest("PUT", "$baseUrl/api/supplier/profile", accessToken, body)
+        if (code in 200..299) true to "Supplier profile saved"
+        else false to parseServerMessage(raw, "Profile sync failed (HTTP $code)")
+    }
+
+    suspend fun saveSupplierProductOnVercel(
+        baseUrlRaw: String,
+        accessToken: String,
+        productId: String?,
+        name: String,
+        unit: String,
+        price: Int?
+    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeBaseUrl(baseUrlRaw)
+        if (baseUrl.isBlank() || accessToken.isBlank()) return@withContext false to "Not signed in"
+        val body = buildJsonObject {
+            put("name", name.trim())
+            put("unit", unit.trim())
+            price?.let { put("indicativePrice", it) }
+        }.toString()
+        val url = if (productId.isNullOrBlank()) {
+            "$baseUrl/api/supplier/products"
+        } else {
+            "$baseUrl/api/supplier/products/${java.net.URLEncoder.encode(productId, "UTF-8")}"
+        }
+        val (code, raw) = authedRequest(
+            if (productId.isNullOrBlank()) "POST" else "PATCH",
+            url,
+            accessToken,
+            body
+        )
+        if (code in 200..299) true to "Catalogue synced"
+        else false to parseServerMessage(raw, "Catalogue sync failed (HTTP $code)")
+    }
+
+    suspend fun deleteSupplierProductOnVercel(
+        baseUrlRaw: String,
+        accessToken: String,
+        productId: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeBaseUrl(baseUrlRaw)
+        if (baseUrl.isBlank() || accessToken.isBlank()) return@withContext false
+        val enc = java.net.URLEncoder.encode(productId, "UTF-8")
+        authedRequest("DELETE", "$baseUrl/api/supplier/products/$enc", accessToken).first in 200..299
+    }
+
+    private fun supplierBody(
+        name: String,
+        category: String,
+        description: String,
+        addressLine1: String,
+        addressLine2: String,
+        area: String,
+        city: String,
+        state: String,
+        postalPincode: String,
+        servicePincodes: List<String>,
+        deliveryRadiusKm: Int,
+        contactName: String,
+        whatsapp: String
+    ): JsonObject = buildJsonObject {
+        put("name", name.trim())
+        put("category", category.trim())
+        put("description", description.trim())
+        put("addressLine1", addressLine1.trim())
+        put("addressLine2", addressLine2.trim())
+        put("area", area.trim())
+        put("city", city.trim())
+        put("state", state.trim())
+        put("postalPincode", postalPincode.trim())
+        put("servicePincodes", kotlinx.serialization.json.buildJsonArray {
+            servicePincodes.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+        })
+        put("deliveryRadiusKm", deliveryRadiusKm)
+        put("contactName", contactName.trim())
+        put("whatsapp", whatsapp.trim())
+    }
+
+    private fun parseSupplier(obj: JsonObject): Supplier {
+        fun text(key: String) = obj[key]?.jsonPrimitive?.contentOrNull.orEmpty()
+        fun number(key: String) = obj[key]?.jsonPrimitive?.intOrNull
+        val products = obj["products"]?.jsonArray?.mapNotNull { el ->
+            val p = el as? JsonObject ?: return@mapNotNull null
+            SupplierProduct(
+                id = p["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                name = p["name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                unit = p["unit"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                indicativePrice = p["indicativePrice"]?.jsonPrimitive?.intOrNull,
+                priceUpdatedAt = p["priceUpdatedAt"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            )
+        }.orEmpty()
+        return Supplier(
+            id = text("id"),
+            name = text("name"),
+            category = text("category"),
+            description = text("description"),
+            area = text("area"),
+            city = text("city"),
+            deliveryRadiusKm = number("deliveryRadiusKm") ?: 20,
+            servicePincodes = obj["servicePincodes"]?.jsonArray
+                ?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty(),
+            contactName = text("contactName"),
+            phone = text("phone"),
+            rating = obj["rating"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+            products = products,
+            reviewsCount = number("reviewsCount") ?: 0,
+            email = text("email"),
+            addressLine1 = text("addressLine1"),
+            addressLine2 = text("addressLine2"),
+            state = text("state"),
+            postalPincode = text("postalPincode"),
+            ownerUserId = text("ownerUserId"),
+            isVerified = obj["isVerified"]?.jsonPrimitive?.booleanOrNull ?: false
+        )
     }
 
     suspend fun uploadWorkerPortfolioPhoto(

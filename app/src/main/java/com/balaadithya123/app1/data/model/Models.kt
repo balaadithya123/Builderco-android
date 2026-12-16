@@ -191,7 +191,15 @@ data class Supplier(
     val phone: String,
     val rating: Double,
     val products: List<SupplierProduct>,
-    val reviewsCount: Int = 0
+    val reviewsCount: Int = 0,
+    // Account fields. Defaults keep previously stored suppliers loading unchanged.
+    val email: String = "",
+    val addressLine1: String = "",
+    val addressLine2: String = "",
+    val state: String = "",
+    val postalPincode: String = "",
+    val ownerUserId: String = "",
+    val isVerified: Boolean = false
 )
 
 @Serializable

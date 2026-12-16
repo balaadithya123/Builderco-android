@@ -68,7 +68,7 @@ fun RegisterRoleScreen(
     onBack: () -> Unit,
     onRegisterWorker: (name: String, category: String, locality: String, phone: String, exp: Int, rate: Int, agencyCode: String, email: String, password: String) -> Unit,
     onRegisterAgency: (name: String, contact: String, phone: String, email: String, location: String, categories: List<String>, band: String, desc: String, password: String) -> Unit,
-    onRegisterSupplier: (name: String, category: String, area: String, city: String, pincodes: String, contactName: String, phone: String, products: List<SupplierProduct>) -> Unit,
+    onRegisterSupplier: (name: String, category: String, description: String, addressLine1: String, addressLine2: String, area: String, city: String, state: String, postalPincode: String, pincodes: String, deliveryRadiusKm: Int, contactName: String, phone: String, email: String, password: String, products: List<SupplierProduct>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var role by remember { mutableStateOf<Int?>(null) }
@@ -912,47 +912,78 @@ private fun SupplierOnboarding(
     data: PersistedAppData,
     onBack: () -> Unit,
     onExit: () -> Unit,
-    onRegister: (name: String, category: String, area: String, city: String, pincodes: String, contactName: String, phone: String, products: List<SupplierProduct>) -> Unit,
+    onRegister: (
+        name: String,
+        category: String,
+        description: String,
+        addressLine1: String,
+        addressLine2: String,
+        area: String,
+        city: String,
+        state: String,
+        postalPincode: String,
+        pincodes: String,
+        deliveryRadiusKm: Int,
+        contactName: String,
+        phone: String,
+        email: String,
+        password: String,
+        products: List<SupplierProduct>
+    ) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var step by remember { mutableStateOf(0) }
     var name by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Cement") }
+    var description by remember { mutableStateOf("") }
+    var addressLine1 by remember { mutableStateOf("") }
+    var addressLine2 by remember { mutableStateOf("") }
     var area by remember { mutableStateOf("") }
     var city by remember {
         mutableStateOf(data.selectedLocation.ifBlank { "Chennai" })
     }
+    var stateName by remember { mutableStateOf("Tamil Nadu") }
+    var postalPin by remember { mutableStateOf("") }
     var pincodes by remember { mutableStateOf("") }
+    var radius by remember { mutableStateOf("20") }
     var contact by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
     var products by remember { mutableStateOf(listOf<SupplierProductInput>()) }
     var showAddProduct by remember { mutableStateOf(false) }
 
     val phoneValid = ContactValidation.isValidMobile(phone)
+    val emailValid = email.contains("@") && email.contains(".")
+    val passwordValid = password.length >= 6 && confirm == password
     val validPincodes = pincodes
         .split(",", " ", "\n")
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .filter { it.length == 6 && it.all(Char::isDigit) }
-    val identityValid = name.isNotBlank() &&
+    val addressValid = addressLine1.isNotBlank() &&
         area.isNotBlank() &&
         city.isNotBlank() &&
+        stateName.isNotBlank() &&
+        postalPin.length == 6 &&
+        postalPin.all(Char::isDigit) &&
         validPincodes.isNotEmpty()
-    val contactValid = contact.isNotBlank() && phoneValid
+    val loginValid = contact.isNotBlank() && phoneValid && emailValid && passwordValid
     val productsValid = products.isNotEmpty()
 
     val canContinue = when (step) {
-        0 -> identityValid
-        1 -> contactValid
+        0 -> name.isNotBlank()
+        1 -> addressValid
         2 -> productsValid
-        else -> true
+        else -> loginValid
     }
 
     OnboardingScaffold(
         title = "Supplier depot",
         step = step,
         canContinue = canContinue,
-        continueLabel = if (step == TOTAL_STEPS - 1) "List depot" else "Continue",
+        continueLabel = if (step == TOTAL_STEPS - 1) "Create account" else "Continue",
         onBack = onBack,
         onSecondaryBack = if (step > 0) {
             { step -= 1 }
@@ -973,11 +1004,19 @@ private fun SupplierOnboarding(
                 onRegister(
                     name.trim(),
                     category,
+                    description.trim(),
+                    addressLine1.trim(),
+                    addressLine2.trim(),
                     area.trim(),
                     city.trim(),
+                    stateName.trim(),
+                    postalPin.trim(),
                     pincodes.trim(),
+                    radius.toIntOrNull() ?: 20,
                     contact.trim(),
                     ContactValidation.normalizeMobile(phone),
+                    email.trim(),
+                    password,
                     productList
                 )
                 onExit()
@@ -989,8 +1028,8 @@ private fun SupplierOnboarding(
             0 -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     StepIntro(
-                        title = "Where's the depot?",
-                        body = "Customers nearby search by material and pincode, so keep this accurate."
+                        title = "Name your depot",
+                        body = "Customers search by material and pincode. Address and service area come next."
                     )
                     BcFormField(
                         value = name,
@@ -1010,6 +1049,35 @@ private fun SupplierOnboarding(
                         selected = setOf(category),
                         onToggle = { category = it }
                     )
+                    BcFormField(
+                        value = description,
+                        onValueChange = { description = it },
+                        label = "About the depot (optional)",
+                        placeholder = "Stock, brands, delivery timings",
+                        testTag = "register_supplier_description"
+                    )
+                }
+            }
+            1 -> item {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    StepIntro(
+                        title = "Where should we deliver from?",
+                        body = "Customers search by pincode, and these details must match your shop licence."
+                    )
+                    BcFormField(
+                        value = addressLine1,
+                        onValueChange = { addressLine1 = it },
+                        label = "Shop / street address",
+                        placeholder = "Door no, street",
+                        testTag = "register_supplier_address1"
+                    )
+                    BcFormField(
+                        value = addressLine2,
+                        onValueChange = { addressLine2 = it },
+                        label = "Landmark (optional)",
+                        placeholder = "Near bus stand",
+                        testTag = "register_supplier_address2"
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         BcFormField(
                             value = area,
@@ -1024,7 +1092,31 @@ private fun SupplierOnboarding(
                             onValueChange = { city = it },
                             label = "City",
                             placeholder = "Chennai",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            testTag = "register_supplier_city"
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BcFormField(
+                            value = stateName,
+                            onValueChange = { stateName = it },
+                            label = "State",
+                            placeholder = "Tamil Nadu",
+                            modifier = Modifier.weight(1f),
+                            testTag = "register_supplier_state"
+                        )
+                        BcFormField(
+                            value = postalPin,
+                            onValueChange = { input -> postalPin = input.filter { it.isDigit() }.take(6) },
+                            label = "PIN code",
+                            placeholder = "600020",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            isError = postalPin.isNotBlank() && postalPin.length != 6,
+                            supportingText = if (postalPin.isNotBlank() && postalPin.length != 6) {
+                                "Use a six-digit pincode."
+                            } else null,
+                            modifier = Modifier.weight(1f),
+                            testTag = "register_supplier_pincode"
                         )
                     }
                     BcFormField(
@@ -1037,34 +1129,12 @@ private fun SupplierOnboarding(
                         supportingText = "Add at least one valid six-digit pincode, separated by commas.",
                         testTag = "register_supplier_pincodes"
                     )
-                }
-            }
-            1 -> item {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    StepIntro(
-                        title = "Who's on the counter?",
-                        body = "We pass this to customers who call about stock and rates."
-                    )
                     BcFormField(
-                        value = contact,
-                        onValueChange = { contact = it },
-                        label = "Contact person",
-                        placeholder = "Name at the depot",
-                        testTag = "register_supplier_contact"
-                    )
-                    BcFormField(
-                        value = phone,
-                        onValueChange = { phone = ContactValidation.sanitizeMobileInput(it) },
-                        label = "WhatsApp number",
-                        placeholder = "10-digit mobile",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        isError = phone.isNotBlank() && !phoneValid,
-                        supportingText = if (phone.isNotBlank() && !phoneValid) {
-                            "Enter the full 10-digit number, digits only."
-                        } else {
-                            "Customers use this to confirm stock."
-                        },
-                        testTag = "register_supplier_phone"
+                        value = radius,
+                        onValueChange = { input -> radius = input.filter { it.isDigit() }.take(3) },
+                        label = "Delivery radius (km)",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        testTag = "register_supplier_radius"
                     )
                 }
             }
@@ -1220,8 +1290,57 @@ private fun SupplierOnboarding(
             else -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     StepIntro(
-                        title = "Ready to list",
-                        body = "This is what customers see when they search materials near you."
+                        title = "Create your login",
+                        body = "This is the account you use on the app and on builderco.in. We email a confirmation link before the depot goes live."
+                    )
+                    BcFormField(
+                        value = contact,
+                        onValueChange = { contact = it },
+                        label = "Contact person",
+                        placeholder = "Name at the depot",
+                        testTag = "register_supplier_contact"
+                    )
+                    BcFormField(
+                        value = phone,
+                        onValueChange = { phone = ContactValidation.sanitizeMobileInput(it) },
+                        label = "Mobile number",
+                        placeholder = "10-digit mobile",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        isError = phone.isNotBlank() && !phoneValid,
+                        supportingText = if (phone.isNotBlank() && !phoneValid) {
+                            "Enter the full 10-digit number, digits only."
+                        } else {
+                            "Customers call or message this number."
+                        },
+                        testTag = "register_supplier_phone"
+                    )
+                    BcFormField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = "Email",
+                        placeholder = "depot@example.com",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        isError = email.isNotBlank() && !emailValid,
+                        supportingText = if (email.isNotBlank() && !emailValid) "That email looks incomplete." else null,
+                        testTag = "register_supplier_email"
+                    )
+                    BcFormField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = "Password",
+                        placeholder = "At least 6 characters",
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = password.isNotBlank() && password.length < 6,
+                        supportingText = if (password.isNotBlank() && password.length < 6) "Use at least 6 characters." else null,
+                        testTag = "register_supplier_password"
+                    )
+                    BcFormField(
+                        value = confirm,
+                        onValueChange = { confirm = it },
+                        label = "Confirm password",
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = confirm.isNotBlank() && confirm != password,
+                        supportingText = if (confirm.isNotBlank() && confirm != password) "Passwords don't match yet." else null
                     )
                     ReviewCard {
                         Text(
@@ -1232,12 +1351,20 @@ private fun SupplierOnboarding(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         ReviewRow("Main material", category)
-                        ReviewRow("Area", "$area, $city")
-                        ReviewRow("Pincodes", pincodes.ifBlank { "Not set" })
+                        ReviewRow(
+                            "Address",
+                            listOf(addressLine1, addressLine2, area, city, stateName, postalPin)
+                                .filter { it.isNotBlank() }
+                                .joinToString(", ")
+                        )
+                        ReviewRow("Service pincodes", pincodes.ifBlank { "Not set" })
+                        ReviewRow("Radius", "$radius km")
                         ReviewRow("Contact", contact)
-                        ReviewRow("Phone", ContactValidation.normalizeMobile(phone))
+                        ReviewRow("Mobile", ContactValidation.normalizeMobile(phone))
+                        ReviewRow("Login email", email)
                         ReviewRow("Products", "${products.size} listed")
                     }
+                    FieldNote("Your depot stays hidden until you confirm the email we send.")
                     if (products.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             products.forEach { product ->
