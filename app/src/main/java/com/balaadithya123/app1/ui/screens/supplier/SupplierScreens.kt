@@ -30,6 +30,7 @@ import com.balaadithya123.app1.data.seed.*
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.*
 import com.balaadithya123.app1.ui.components.design.*
+import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.navigation.AppRoute
 import com.balaadithya123.app1.ui.theme.*
 import java.time.LocalDate
@@ -76,7 +77,7 @@ fun SupplierDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -265,7 +266,9 @@ fun SupplierCatalogueScreen(
                 onClick = { openEditor(null) },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
-                modifier = Modifier.testTag("supplier_add_product_fab")
+                modifier = Modifier
+                    .padding(bottom = 96.dp)
+                    .testTag("supplier_add_product_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -277,7 +280,7 @@ fun SupplierCatalogueScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -439,6 +442,7 @@ fun SupplierQuotesScreen(
 @Composable
 fun SupplierBusinessProfileScreen(
     state: AppUiState,
+    onSignOut: () -> Unit,
     onSaveProfile: (
         name: String,
         category: String,
@@ -611,6 +615,19 @@ fun SupplierBusinessProfileScreen(
                 }
             }
         }
+
+        item {
+            BcSolidButton(
+                label = LocalAppStrings.current.signOutButton,
+                icon = Icons.Rounded.Logout,
+                onClick = onSignOut,
+                container = DangerRose.copy(alpha = 0.12f),
+                content = DangerRose,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("supplier_sign_out_button")
+            )
+        }
     }
 }
 
@@ -638,7 +655,7 @@ private fun SupplierScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )

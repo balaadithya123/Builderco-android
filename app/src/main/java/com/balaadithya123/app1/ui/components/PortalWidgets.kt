@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -86,16 +85,6 @@ fun PortalTopAppBar(
                 compact = true
             )
             Spacer(modifier = Modifier.width(4.dp))
-            IconButton(
-                onClick = globalActions.onOpenVoiceAssistant,
-                modifier = Modifier.testTag("portal_voice_call_button")
-            ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Rounded.RecordVoiceOver,
-                    contentDescription = s.startVoiceCall,
-                    tint = BrandOrange
-                )
-            }
             if (onRefresh != null) {
                 IconButton(
                     onClick = onRefresh,

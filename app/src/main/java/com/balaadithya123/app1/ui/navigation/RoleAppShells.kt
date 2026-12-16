@@ -389,6 +389,7 @@ fun SupplierAppShell(
                 composable<AppRoute.SupplierBusinessProfile> {
                     SupplierBusinessProfileScreen(
                         state = state,
+                        onSignOut = vm::signOut,
                         onSaveProfile = vm::saveSupplierProfile
                     )
                 }
