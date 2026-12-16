@@ -40,6 +40,7 @@ data class PersistedAppData(
     val projects: List<AgencyProject> = SeedDirectory.defaultProjects,
     val ratingReviews: List<RatingReview> = emptyList(),
     val authSession: AuthSession? = null,
+    val userProfile: UserProfile? = null,
     val rememberMe: Boolean = false,
     val rememberedEmail: String = ""
 )

@@ -152,7 +152,8 @@ fun WorkerAppShell(
                         onToggleTheme = vm::toggleDarkMode,
                         onSignOut = vm::signOut,
                         onNavigate = { route -> navController.navigate(route) },
-                        onOpenRates = { navigateWorkerTab(AppRoute.WorkerPassbook) }
+                        onOpenRates = { navigateWorkerTab(AppRoute.WorkerPassbook) },
+                        onVerifyPhone = vm::startPhoneVerification
                     )
                 }
 
@@ -289,7 +290,8 @@ fun AgencyAppShell(
                         onUpdateCallbackStatus = vm::updateAgencyCallbackStatus,
                         onSaveAgencyProfile = vm::saveAgencyProfile,
                         onToggleTheme = vm::toggleDarkMode,
-                        onSignOut = vm::signOut
+                        onSignOut = vm::signOut,
+                        onVerifyPhone = vm::startPhoneVerification
                     )
                 }
             }
@@ -390,6 +392,7 @@ fun SupplierAppShell(
                     SupplierBusinessProfileScreen(
                         state = state,
                         onSignOut = vm::signOut,
+                        onVerifyPhone = vm::startPhoneVerification,
                         onSaveProfile = vm::saveSupplierProfile
                     )
                 }

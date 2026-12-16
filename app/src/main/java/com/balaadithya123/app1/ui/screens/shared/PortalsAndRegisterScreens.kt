@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.domain.ContactValidation
 import com.balaadithya123.app1.data.local.PersistedAppData
 import com.balaadithya123.app1.data.model.SupplierProduct
+import com.balaadithya123.app1.ui.components.BcAddressSection
+import com.balaadithya123.app1.ui.components.ProfileValidation
 import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 import java.time.LocalDate
@@ -53,6 +55,10 @@ private val supplierCategories = listOf(
 
 private const val TOTAL_STEPS = 4
 
+/** `selectedLocation` can be an area like "Adyar, Chennai", so only seed the city when it reads as one. */
+private fun looksLikeCity(value: String): Boolean =
+    value.isNotBlank() && value.length <= 30 && value.none { it.isDigit() || it == ',' }
+
 /**
  * Guided onboarding instead of a single form wall.
  *
@@ -66,8 +72,8 @@ private const val TOTAL_STEPS = 4
 fun RegisterRoleScreen(
     data: PersistedAppData,
     onBack: () -> Unit,
-    onRegisterWorker: (name: String, category: String, locality: String, phone: String, exp: Int, rate: Int, agencyCode: String, email: String, password: String) -> Unit,
-    onRegisterAgency: (name: String, contact: String, phone: String, email: String, location: String, categories: List<String>, band: String, desc: String, password: String) -> Unit,
+    onRegisterWorker: (name: String, category: String, locality: String, phone: String, experienceYears: Int, dailyRate: Int, agencyCode: String, email: String, password: String, addressLine1: String, addressLine2: String, city: String, state: String, postalPincode: String) -> Unit,
+    onRegisterAgency: (name: String, contactPerson: String, phone: String, email: String, location: String, categories: List<String>, teamSizeBand: String, description: String, password: String, addressLine1: String, addressLine2: String, city: String, state: String, postalPincode: String) -> Unit,
     onRegisterSupplier: (name: String, category: String, description: String, addressLine1: String, addressLine2: String, area: String, city: String, state: String, postalPincode: String, pincodes: String, deliveryRadiusKm: Int, contactName: String, phone: String, email: String, password: String, products: List<SupplierProduct>) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -466,7 +472,7 @@ private fun WorkerOnboarding(
     data: PersistedAppData,
     onBack: () -> Unit,
     onExit: () -> Unit,
-    onRegister: (name: String, category: String, locality: String, phone: String, exp: Int, rate: Int, agencyCode: String, email: String, password: String) -> Unit,
+    onRegister: (name: String, category: String, locality: String, phone: String, experienceYears: Int, dailyRate: Int, agencyCode: String, email: String, password: String, addressLine1: String, addressLine2: String, city: String, state: String, postalPincode: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var step by remember { mutableStateOf(0) }
@@ -480,6 +486,13 @@ private fun WorkerOnboarding(
     var experience by remember { mutableStateOf("5") }
     var rate by remember { mutableStateOf("800") }
     var agencyCode by remember { mutableStateOf("") }
+    var addressLine1 by remember { mutableStateOf("") }
+    var addressLine2 by remember { mutableStateOf("") }
+    var city by remember {
+        mutableStateOf(data.selectedLocation.takeIf { looksLikeCity(it) } ?: "")
+    }
+    var stateName by remember { mutableStateOf("") }
+    var postalPin by remember { mutableStateOf("") }
 
     val phoneValid = ContactValidation.isValidMobile(phone)
     val emailValid = email.contains("@") && email.contains(".")
@@ -487,12 +500,19 @@ private fun WorkerOnboarding(
     val experienceValid = experience.toIntOrNull()?.let { it in 0..60 } == true
     val rateValid = rate.toIntOrNull()?.let { it > 0 } == true
     val identityValid = name.isNotBlank()
+    val addressValid = ProfileValidation.addressError(
+        addressLine1 = addressLine1,
+        area = locality,
+        city = city,
+        state = stateName,
+        postalPincode = postalPin
+    ) == null
     val contactValid = phoneValid && locality.isNotBlank()
     val credentialsValid = emailValid && passwordValid
 
     val canContinue = when (step) {
         0 -> identityValid
-        1 -> contactValid
+        1 -> contactValid && addressValid
         2 -> credentialsValid
         else -> experienceValid && rateValid
     }
@@ -519,7 +539,12 @@ private fun WorkerOnboarding(
                     rate.toIntOrNull() ?: 800,
                     agencyCode.trim(),
                     email.trim(),
-                    password
+                    password,
+                    addressLine1.trim(),
+                    addressLine2.trim(),
+                    city.trim(),
+                    stateName.trim(),
+                    postalPin.trim()
                 )
                 onExit()
             }
@@ -574,6 +599,21 @@ private fun WorkerOnboarding(
                             "Customers call or message this number."
                         },
                         testTag = "register_worker_phone"
+                    )
+                    BcAddressSection(
+                        addressLine1 = addressLine1,
+                        addressLine2 = addressLine2,
+                        area = locality,
+                        city = city,
+                        state = stateName,
+                        postalPincode = postalPin,
+                        onAddressLine1Change = { addressLine1 = it },
+                        onAddressLine2Change = { addressLine2 = it },
+                        onAreaChange = { locality = it },
+                        onCityChange = { city = it },
+                        onStateChange = { stateName = it },
+                        onPostalPincodeChange = { postalPin = it },
+                        testTagPrefix = "register_worker_address"
                     )
                     BcFormField(
                         value = locality,
@@ -638,7 +678,13 @@ private fun WorkerOnboarding(
                         ReviewRow("Trade", category)
                         ReviewRow("Area", locality)
                         ReviewRow("Phone", ContactValidation.normalizeMobile(phone))
-                        ReviewRow("Email", email)
+                        ReviewRow("Login email", email)
+                        ReviewRow(
+                            "Address",
+                            listOf(addressLine1, addressLine2, locality, city, stateName, postalPin)
+                                .filter { it.isNotBlank() }
+                                .joinToString(", ")
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         BcFormField(
@@ -688,7 +734,7 @@ private fun AgencyOnboarding(
     data: PersistedAppData,
     onBack: () -> Unit,
     onExit: () -> Unit,
-    onRegister: (name: String, contact: String, phone: String, email: String, location: String, categories: List<String>, band: String, desc: String, password: String) -> Unit,
+    onRegister: (name: String, contactPerson: String, phone: String, email: String, location: String, categories: List<String>, teamSizeBand: String, description: String, password: String, addressLine1: String, addressLine2: String, city: String, state: String, postalPincode: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var step by remember { mutableStateOf(0) }
@@ -704,17 +750,28 @@ private fun AgencyOnboarding(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
+    var addressLine1 by remember { mutableStateOf("") }
+    var addressLine2 by remember { mutableStateOf("") }
+    var stateName by remember { mutableStateOf("") }
+    var postalPin by remember { mutableStateOf("") }
 
     val phoneValid = ContactValidation.isValidMobile(phone)
     val emailValid = email.contains("@") && email.contains(".")
     val passwordValid = password.length >= 6 && password == confirm
     val identityValid = name.isNotBlank() && selectedCategories.isNotEmpty()
+    val addressValid = ProfileValidation.addressError(
+        addressLine1 = addressLine1,
+        area = city,
+        city = city,
+        state = stateName,
+        postalPincode = postalPin
+    ) == null
     val contactValid = contact.isNotBlank() && phoneValid && city.isNotBlank()
     val credentialsValid = emailValid && passwordValid
 
     val canContinue = when (step) {
         0 -> identityValid
-        1 -> contactValid
+        1 -> contactValid && addressValid
         2 -> credentialsValid
         else -> true
     }
@@ -741,7 +798,12 @@ private fun AgencyOnboarding(
                     selectedCategories.toList(),
                     band,
                     description.trim(),
-                    password
+                    password,
+                    addressLine1.trim(),
+                    addressLine2.trim(),
+                    city.trim(),
+                    stateName.trim(),
+                    postalPin.trim()
                 )
                 onExit()
             }
@@ -827,6 +889,21 @@ private fun AgencyOnboarding(
                         },
                         testTag = "register_agency_phone"
                     )
+                    BcAddressSection(
+                        addressLine1 = addressLine1,
+                        addressLine2 = addressLine2,
+                        area = city,
+                        city = city,
+                        state = stateName,
+                        postalPincode = postalPin,
+                        onAddressLine1Change = { addressLine1 = it },
+                        onAddressLine2Change = { addressLine2 = it },
+                        onAreaChange = { city = it },
+                        onCityChange = { city = it },
+                        onStateChange = { stateName = it },
+                        onPostalPincodeChange = { postalPin = it },
+                        testTagPrefix = "register_agency_address"
+                    )
                     BcFormField(
                         value = city,
                         onValueChange = { city = it },
@@ -889,7 +966,13 @@ private fun AgencyOnboarding(
                         ReviewRow("Contact", contact)
                         ReviewRow("Phone", ContactValidation.normalizeMobile(phone))
                         ReviewRow("Base", city)
-                        ReviewRow("Login", email)
+                        ReviewRow("Login email", email)
+                        ReviewRow(
+                            "Address",
+                            listOf(addressLine1, addressLine2, city, stateName, postalPin)
+                                .filter { it.isNotBlank() }
+                                .joinToString(", ")
+                        )
                         ReviewRow("Team size", band)
                         ReviewRow("Trades", selectedCategories.joinToString(", "))
                     }

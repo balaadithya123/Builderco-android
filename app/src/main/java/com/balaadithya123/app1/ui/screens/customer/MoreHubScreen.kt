@@ -28,6 +28,7 @@ import com.balaadithya123.app1.ui.components.design.BcSectionHeader
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.navigation.AppRoute
+import com.balaadithya123.app1.ui.components.VerifyPhoneRow
 import com.balaadithya123.app1.ui.theme.*
 
 @Composable
@@ -37,6 +38,7 @@ fun MoreHubScreen(
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
+    onVerifyPhone: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val effectiveDark = data.darkMode ?: true
@@ -176,6 +178,11 @@ fun MoreHubScreen(
                                         modifier = Modifier.weight(1f).testTag("customer_edit_city")
                                     )
                                 }
+                                VerifyPhoneRow(
+                                    phone = data.userProfile?.phone ?: editPhone,
+                                    verified = data.userProfile?.phoneVerified ?: false,
+                                    onVerify = onVerifyPhone
+                                )
                                 Button(
                                     onClick = { onSaveCustomerProfile(editName, editPhone, editCity) },
                                     enabled = editName.isNotBlank(),

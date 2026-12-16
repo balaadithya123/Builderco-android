@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.Base64
 import androidx.lifecycle.viewModelScope
 import com.balaadithya123.app1.data.model.AuthSession
+import com.balaadithya123.app1.data.model.UserProfile
 import com.balaadithya123.app1.data.domain.ContactValidation
 import com.balaadithya123.app1.data.domain.PassbookLogic
 import com.balaadithya123.app1.data.model.RateUnit
@@ -211,6 +212,16 @@ fun AppViewModel.saveCustomerProfile(
             name = name,
             phone = phone,
             location = location
+        )
+        val base = _transient.value.data.userProfile ?: UserProfile(userId = existing.userId)
+        saveProfileLocally(
+            base.copy(
+                fullName = name.trim(),
+                phone = phone.filter { it.isDigit() }.take(10),
+                area = location.trim(),
+                city = base.city.ifBlank { location.trim() }
+            ),
+            syncToServer = true
         )
         _transient.update { it.copy(statusMessage = outcome.message) }
     }

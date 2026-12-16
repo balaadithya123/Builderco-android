@@ -24,6 +24,7 @@ import com.balaadithya123.app1.data.model.AppLanguage
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.PortalEmptyCard
+import com.balaadithya123.app1.ui.components.VerifyPhoneRow
 import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
@@ -47,6 +48,7 @@ fun AgencyAccountScreen(
     ) -> Unit,
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
+    onVerifyPhone: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -228,6 +230,12 @@ fun AgencyAccountScreen(
 
                             BcFormField(value = regNumber, onValueChange = { regNumber = it }, label = "GST / business registration no.")
                             BcFormField(value = description, onValueChange = { description = it }, label = "Agency description", singleLine = false, minHeight = 104.dp)
+
+                            VerifyPhoneRow(
+                                phone = state.data.userProfile?.phone ?: phone,
+                                verified = state.data.userProfile?.phoneVerified ?: false,
+                                onVerify = onVerifyPhone
+                            )
 
                             BcSolidButton(
                                 label = if (state.agencyDashLoading) "Saving to Supabase..." else s.saveAgencyProfile,

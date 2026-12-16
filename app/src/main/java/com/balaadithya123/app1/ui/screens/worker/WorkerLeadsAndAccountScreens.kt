@@ -221,6 +221,7 @@ fun WorkerAccountScreen(
     onSignOut: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
     onOpenRates: () -> Unit,
+    onVerifyPhone: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val session = state.data.authSession
@@ -276,6 +277,12 @@ fun WorkerAccountScreen(
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(s.editWorkerProfile, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text("Updates sync in real time with your Supabase database and Builderco directory.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                        VerifyPhoneRow(
+                            phone = state.data.userProfile?.phone ?: phone,
+                            verified = state.data.userProfile?.phoneVerified ?: false,
+                            onVerify = onVerifyPhone
+                        )
 
                         BcFormField(value = name, onValueChange = { name = it }, label = "Full Name", singleLine = true, modifier = Modifier.fillMaxWidth().testTag("worker_edit_name"))
                         BcFormField(

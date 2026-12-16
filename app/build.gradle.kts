@@ -32,6 +32,13 @@ android {
         buildConfigField("String", "VERCEL_BASE_URL", "\"$vercelUrl\"")
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")
+        // Phone OTP ships dark. Flip builderco.phoneOtp=true in local.properties (and
+        // REQUIRE_PHONE_OTP on the server) after launch; no rebuild of logic needed.
+        buildConfigField(
+            "boolean",
+            "REQUIRE_PHONE_OTP",
+            (localProperties.getProperty("builderco.phoneOtp", "false")).toBoolean().toString()
+        )
     }
 
     signingConfigs {

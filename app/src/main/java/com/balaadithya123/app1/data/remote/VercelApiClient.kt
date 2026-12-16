@@ -51,6 +51,13 @@ data class SupplierDashboardResult(
     val message: String = ""
 )
 
+/** Result of reading or writing the shared account profile. */
+data class ProfileResult(
+    val ok: Boolean,
+    val profile: UserProfile? = null,
+    val message: String = ""
+)
+
 /**
  * Live HTTP client connecting the native Android UI to https://builderco.vercel.app.
  * All Supabase credentials, service-role keys, and AI secrets stay exclusively on Vercel.
@@ -438,7 +445,13 @@ object VercelApiClient {
         location: String,
         experience: Int,
         services: String = "General Service",
-        about: String = ""
+        about: String = "",
+        email: String = "",
+        addressLine1: String = "",
+        addressLine2: String = "",
+        city: String = "",
+        state: String = "",
+        postalPincode: String = ""
     ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val baseUrl = normalizeBaseUrl(baseUrlRaw)
         if (baseUrl.isBlank() || accessToken.isBlank()) return@withContext false to "Not signed in"
@@ -454,6 +467,12 @@ object VercelApiClient {
             put("experience", experience.toString())
             put("services", cleanServices)
             put("about", cleanAbout)
+            if (email.isNotBlank()) put("email", email.trim())
+            if (addressLine1.isNotBlank()) put("addressLine1", addressLine1.trim())
+            if (addressLine2.isNotBlank()) put("addressLine2", addressLine2.trim())
+            if (city.isNotBlank()) put("city", city.trim())
+            if (state.isNotBlank()) put("state", state.trim())
+            if (postalPincode.isNotBlank()) put("postalPincode", postalPincode.trim())
         }.toString()
         val (code, raw) = authedRequest("POST", "$baseUrl/api/workers/register", accessToken, body)
         if (code in 200..299) true to "Worker profile saved to Builderco"
@@ -470,7 +489,12 @@ object VercelApiClient {
         categories: List<String>,
         serviceLocations: List<String>,
         teamSizeBand: String,
-        description: String
+        description: String,
+        addressLine1: String = "",
+        addressLine2: String = "",
+        city: String = "",
+        state: String = "",
+        postalPincode: String = ""
     ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val baseUrl = normalizeBaseUrl(baseUrlRaw)
         if (baseUrl.isBlank() || accessToken.isBlank()) return@withContext false to "Not signed in"
@@ -487,6 +511,11 @@ object VercelApiClient {
             })
             put("teamSizeBand", teamSizeBand)
             put("description", description.trim())
+            if (addressLine1.isNotBlank()) put("addressLine1", addressLine1.trim())
+            if (addressLine2.isNotBlank()) put("addressLine2", addressLine2.trim())
+            if (city.isNotBlank()) put("city", city.trim())
+            if (state.isNotBlank()) put("state", state.trim())
+            if (postalPincode.isNotBlank()) put("postalPincode", postalPincode.trim())
         }.toString()
         val (code, raw) = authedRequest("POST", "$baseUrl/api/agencies/register", accessToken, body)
         if (code in 200..299) true to "Agency registered on Builderco"
@@ -520,21 +549,32 @@ object VercelApiClient {
         if (baseUrl.isBlank() || accessToken.isBlank()) {
             return@withContext SupplierSyncResult(false, message = "Not signed in")
         }
-        val body = supplierBody(
-            name = name,
-            category = category,
-            description = description,
-            addressLine1 = addressLine1,
-            addressLine2 = addressLine2,
-            area = area,
-            city = city,
-            state = state,
-            postalPincode = postalPincode,
-            servicePincodes = servicePincodes,
-            deliveryRadiusKm = deliveryRadiusKm,
-            contactName = contactName,
-            whatsapp = whatsapp
-        ).toString()
+        val body = buildJsonObject {
+            supplierBody(
+                name = name,
+                category = category,
+                description = description,
+                addressLine1 = addressLine1,
+                addressLine2 = addressLine2,
+                area = area,
+                city = city,
+                state = state,
+                postalPincode = postalPincode,
+                servicePincodes = servicePincodes,
+                deliveryRadiusKm = deliveryRadiusKm,
+                contactName = contactName,
+                whatsapp = whatsapp
+            ).forEach { (key, value) -> put(key, value) }
+            put("products", kotlinx.serialization.json.buildJsonArray {
+                products.forEach { product ->
+                    add(buildJsonObject {
+                        put("name", product.name)
+                        put("unit", product.unit)
+                        product.indicativePrice?.let { put("indicativePrice", it) }
+                    })
+                }
+            })
+        }.toString()
         val (code, raw) = authedRequest("POST", "$baseUrl/api/suppliers/register", accessToken, body)
         if (code in 200..299) {
             val supplierId = runCatching {
@@ -643,6 +683,110 @@ object VercelApiClient {
         if (baseUrl.isBlank() || accessToken.isBlank()) return@withContext false
         val enc = java.net.URLEncoder.encode(productId, "UTF-8")
         authedRequest("DELETE", "$baseUrl/api/supplier/products/$enc", accessToken).first in 200..299
+    }
+
+    /** Reads the shared account row (`public.user_profiles`) for the signed-in user. */
+    suspend fun fetchProfile(baseUrlRaw: String, accessToken: String): ProfileResult =
+        withContext(Dispatchers.IO) {
+            val baseUrl = normalizeBaseUrl(baseUrlRaw)
+            if (baseUrl.isBlank() || accessToken.isBlank()) {
+                return@withContext ProfileResult(false, message = "Not signed in")
+            }
+            val (code, raw) = authedRequest("GET", "$baseUrl/api/profile", accessToken)
+            if (code !in 200..299) {
+                return@withContext ProfileResult(
+                    false,
+                    message = parseServerMessage(raw, "Profile load failed (HTTP $code)")
+                )
+            }
+            val profile = runCatching {
+                val root = json.parseToJsonElement(raw).jsonObject
+                parseProfile(root["profile"]?.jsonObject ?: root)
+            }.getOrNull()
+            ProfileResult(
+                ok = profile != null,
+                profile = profile,
+                message = if (profile == null) "Unexpected profile payload" else ""
+            )
+        }
+
+    /** Writes the account row; the server rejects a malformed phone, PIN or address. */
+    suspend fun saveProfile(
+        baseUrlRaw: String,
+        accessToken: String,
+        profile: UserProfile
+    ): ProfileResult = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeBaseUrl(baseUrlRaw)
+        if (baseUrl.isBlank() || accessToken.isBlank()) {
+            return@withContext ProfileResult(false, message = "Not signed in")
+        }
+        val body = buildJsonObject {
+            put("fullName", profile.fullName.trim())
+            put("phone", profile.phone.trim())
+            put("contactEmail", profile.contactEmail.trim())
+            put("addressLine1", profile.addressLine1.trim())
+            put("addressLine2", profile.addressLine2.trim())
+            put("area", profile.area.trim())
+            put("city", profile.city.trim())
+            put("state", profile.state.trim())
+            put("postalPincode", profile.postalPincode.trim())
+        }.toString()
+        val (code, raw) = authedRequest("PUT", "$baseUrl/api/profile", accessToken, body)
+        if (code !in 200..299) {
+            return@withContext ProfileResult(
+                false,
+                profile = profile,
+                message = parseServerMessage(raw, "Profile save failed (HTTP $code)")
+            )
+        }
+        val saved = runCatching {
+            val root = json.parseToJsonElement(raw).jsonObject
+            parseProfile(root["profile"]?.jsonObject ?: root)
+        }.getOrNull() ?: profile
+        ProfileResult(true, profile = saved, message = "Profile saved")
+    }
+
+    /** Asks the server to tick phone verification after a real OTP check. */
+    suspend fun markPhoneVerified(
+        baseUrlRaw: String,
+        accessToken: String,
+        phone: String
+    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeBaseUrl(baseUrlRaw)
+        if (baseUrl.isBlank() || accessToken.isBlank()) return@withContext false to "Not signed in"
+        val body = buildJsonObject { put("phone", phone.trim()) }.toString()
+        val (code, raw) = authedRequest(
+            "POST",
+            "$baseUrl/api/profile/phone-verified",
+            accessToken,
+            body
+        )
+        if (code in 200..299) true to "Phone verified"
+        else false to parseServerMessage(raw, "Phone verification failed (HTTP $code)")
+    }
+
+    private fun parseProfile(obj: JsonObject): UserProfile {
+        fun text(vararg keys: String): String {
+            keys.forEach { key ->
+                obj[key]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { return it }
+            }
+            return ""
+        }
+        return UserProfile(
+            userId = text("id", "userId", "user_id"),
+            fullName = text("fullName", "full_name", "name"),
+            phone = text("phone"),
+            contactEmail = text("contactEmail", "contact_email", "email"),
+            addressLine1 = text("addressLine1", "address_line1"),
+            addressLine2 = text("addressLine2", "address_line2"),
+            area = text("area"),
+            city = text("city"),
+            state = text("state"),
+            postalPincode = text("postalPincode", "postal_pincode", "pincode"),
+            phoneVerified = obj["phoneVerified"]?.jsonPrimitive?.booleanOrNull
+                ?: obj["phone_verified"]?.jsonPrimitive?.booleanOrNull
+                ?: false
+        )
     }
 
     private fun supplierBody(

@@ -443,6 +443,7 @@ fun SupplierQuotesScreen(
 fun SupplierBusinessProfileScreen(
     state: AppUiState,
     onSignOut: () -> Unit,
+    onVerifyPhone: () -> Unit = {},
     onSaveProfile: (
         name: String,
         category: String,
@@ -596,6 +597,12 @@ fun SupplierBusinessProfileScreen(
                         singleLine = false,
                         minHeight = 96.dp,
                         modifier = Modifier.fillMaxWidth()
+                    )
+
+                    VerifyPhoneRow(
+                        phone = state.data.userProfile?.phone ?: supplier?.phone.orEmpty(),
+                        verified = state.data.userProfile?.phoneVerified ?: false,
+                        onVerify = onVerifyPhone
                     )
 
                     Button(

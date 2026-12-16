@@ -43,6 +43,7 @@ import com.balaadithya123.app1.ui.components.ContactGate
 import com.balaadithya123.app1.ui.components.LanguageSelectionDialog
 import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.components.MobileBottomNavBar
+import com.balaadithya123.app1.ui.components.PhoneOtpDialog
 import com.balaadithya123.app1.ui.components.VoiceAssistantCallSheet
 import com.balaadithya123.app1.ui.i18n.GlobalAssistantActions
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
@@ -275,6 +276,7 @@ private fun BuildercoAppRoot(
                 onClearError = vm::clearAuthError,
                 onSignIn = vm::signIn,
                 onSignUpCustomer = vm::signUpCustomer,
+                onForgotPassword = vm::requestPasswordReset,
                 onRegisterWorker = vm::registerWorker,
                 onRegisterAgency = vm::registerAgency,
                 onRegisterSupplier = vm::registerSupplierAccount,
@@ -282,6 +284,19 @@ private fun BuildercoAppRoot(
                     dismissedAuthPopup = true
                     pendingAuthAction = null
                     authReason = null
+                }
+            )
+        }
+
+        state.phoneVerificationPhone?.let { phoneNumber ->
+            PhoneOtpDialog(
+                phone = phoneNumber,
+                onDismiss = vm::dismissPhoneVerification,
+                onSendOtp = vm::requestPhoneOtp,
+                onConfirmOtp = vm::confirmPhoneOtp,
+                onVerified = {
+                    vm.dismissPhoneVerification()
+                    vm.refreshProfile()
                 }
             )
         }
@@ -450,7 +465,8 @@ private fun CustomerAppShell(
                             onSaveCustomerProfile = vm::saveCustomerProfile,
                             onToggleTheme = vm::toggleDarkMode,
                             onSignOut = vm::signOut,
-                            onNavigate = { route -> navController.navigate(route) }
+                            onNavigate = { route -> navController.navigate(route) },
+                            onVerifyPhone = vm::startPhoneVerification
                         )
                     }
 
@@ -533,8 +549,10 @@ private fun CustomerAppShell(
                             state = state,
                             onBack = { navController.popBackStack() },
                             onExtractProfile = vm::extractVoiceProfile,
-                            onSaveExtractedWorker = { name, cat, loc, phone, exp, rate, code ->
-                                vm.registerWorker(name, cat, loc, phone, exp, rate, code)
+                            onSaveExtractedWorker = { _, _, _, _, _, _, _ ->
+                                // A worker account now requires a login, so hand the user to
+                                // the registration flow instead of creating a local draft.
+                                navController.navigate(AppRoute.RegisterRole)
                             }
                         )
                     }
@@ -565,6 +583,7 @@ private fun CustomerAppShell(
                             onClearError = vm::clearAuthError,
                             onSignIn = vm::signIn,
                             onSignUpCustomer = vm::signUpCustomer,
+                            onForgotPassword = vm::requestPasswordReset,
                             onSignedInRoute = { role ->
                                 // Worker and Agency roles automatically swap via DataStore activeRolePreference to WorkerDashboard / AgencyDashboard.
                                 if (role == UserRole.CUSTOMER) {
