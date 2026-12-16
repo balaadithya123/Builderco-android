@@ -615,13 +615,6 @@ private fun WorkerOnboarding(
                         onPostalPincodeChange = { postalPin = it },
                         testTagPrefix = "register_worker_address"
                     )
-                    BcFormField(
-                        value = locality,
-                        onValueChange = { locality = it },
-                        label = "Primary area or city",
-                        placeholder = "e.g. Adyar, Chennai",
-                        testTag = "register_worker_area"
-                    )
                     FieldNote("No +91 prefix needed. We keep your number private until a customer contacts you.")
                 }
             }
@@ -747,6 +740,7 @@ private fun AgencyOnboarding(
     var contact by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var city by remember { mutableStateOf(data.selectedLocation) }
+    var area by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
@@ -761,7 +755,7 @@ private fun AgencyOnboarding(
     val identityValid = name.isNotBlank() && selectedCategories.isNotEmpty()
     val addressValid = ProfileValidation.addressError(
         addressLine1 = addressLine1,
-        area = city,
+        area = area,
         city = city,
         state = stateName,
         postalPincode = postalPin
@@ -794,7 +788,9 @@ private fun AgencyOnboarding(
                     contact.trim(),
                     ContactValidation.normalizeMobile(phone),
                     email.trim(),
-                    city.trim(),
+                    listOf(area.trim(), city.trim())
+                        .filter { it.isNotBlank() }
+                        .joinToString(", "),
                     selectedCategories.toList(),
                     band,
                     description.trim(),
@@ -892,24 +888,17 @@ private fun AgencyOnboarding(
                     BcAddressSection(
                         addressLine1 = addressLine1,
                         addressLine2 = addressLine2,
-                        area = city,
+                        area = area,
                         city = city,
                         state = stateName,
                         postalPincode = postalPin,
                         onAddressLine1Change = { addressLine1 = it },
                         onAddressLine2Change = { addressLine2 = it },
-                        onAreaChange = { city = it },
+                        onAreaChange = { area = it },
                         onCityChange = { city = it },
                         onStateChange = { stateName = it },
                         onPostalPincodeChange = { postalPin = it },
                         testTagPrefix = "register_agency_address"
-                    )
-                    BcFormField(
-                        value = city,
-                        onValueChange = { city = it },
-                        label = "Base city or area",
-                        placeholder = "e.g. Anna Nagar, Chennai",
-                        testTag = "register_agency_city"
                     )
                 }
             }
