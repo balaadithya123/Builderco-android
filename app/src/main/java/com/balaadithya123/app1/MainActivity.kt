@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -11,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +43,7 @@ import com.balaadithya123.app1.ui.components.ContactGate
 import com.balaadithya123.app1.ui.components.LanguageSelectionDialog
 import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.components.MobileBottomNavBar
+import com.balaadithya123.app1.ui.components.PhoneOtpDialog
 import com.balaadithya123.app1.ui.components.VoiceAssistantCallSheet
 import com.balaadithya123.app1.ui.i18n.GlobalAssistantActions
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
@@ -63,6 +68,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Stop the system painting a light scrim over the navigation-bar inset:
+        // the floating island is the only thing that should sit at the bottom.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        hideNavigationBar()
         val store = LocalStoreRepository(applicationContext)
         val aiRepo = LocalFallbackAiRepository()
         val supabaseRepo = SupabaseRepository(store)
@@ -77,7 +88,7 @@ class MainActivity : ComponentActivity() {
                 }
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
-            val darkTheme = state.data.darkMode ?: true
+            val darkTheme = state.data.darkMode ?: false
             SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                     .isAppearanceLightStatusBars = !darkTheme
@@ -89,11 +100,37 @@ class MainActivity : ComponentActivity() {
             }
 
             LocalWorkerTheme(darkTheme = darkTheme) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
                 CompositionLocalProvider(LocalAppStrings provides appStrings) {
                     BuildercoAppRoot(state = state, vm = vm)
                 }
+                }
             }
         }
+    }
+
+    /**
+     * One UI puts its taskbar in the navigation-bar inset and paints a solid
+     * strip there, outside the app window, so no Compose colour can hide it.
+     * Hiding the navigation bar drops that strip: the floating island becomes
+     * the only thing at the bottom, and a swipe from the edge still summons the
+     * system controls temporarily.
+     */
+    private fun hideNavigationBar() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.navigationBars())
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideNavigationBar()
     }
 }
 
@@ -239,6 +276,7 @@ private fun BuildercoAppRoot(
                 onClearError = vm::clearAuthError,
                 onSignIn = vm::signIn,
                 onSignUpCustomer = vm::signUpCustomer,
+                onForgotPassword = vm::requestPasswordReset,
                 onRegisterWorker = vm::registerWorker,
                 onRegisterAgency = vm::registerAgency,
                 onRegisterSupplier = vm::registerSupplierAccount,
@@ -246,6 +284,19 @@ private fun BuildercoAppRoot(
                     dismissedAuthPopup = true
                     pendingAuthAction = null
                     authReason = null
+                }
+            )
+        }
+
+        state.phoneVerificationPhone?.let { phoneNumber ->
+            PhoneOtpDialog(
+                phone = phoneNumber,
+                onDismiss = vm::dismissPhoneVerification,
+                onSendOtp = vm::requestPhoneOtp,
+                onConfirmOtp = vm::confirmPhoneOtp,
+                onVerified = {
+                    vm.dismissPhoneVerification()
+                    vm.refreshProfile()
                 }
             )
         }
@@ -337,7 +388,6 @@ private fun CustomerAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
         ) {
                 NavHost(
                     navController = navController,
@@ -364,10 +414,18 @@ private fun CustomerAppShell(
                                     navigateTopLevel(AppRoute.MoreHub)
                                 }
                             },
-                            onOpenTrustedPortal = { navController.navigate(AppRoute.RegisterRole) },
-                            onOpenMoreServices = { navigateTopLevel(AppRoute.MoreHub) },
                             onOpenMaterials = { category ->
                                 navController.navigate(AppRoute.Materials(initialCategory = category))
+                            },
+                            onToggleSaveWorker = vm::toggleSavedWorker,
+                            onOpenFilters = { query ->
+                                navController.navigate(
+                                    AppRoute.Search(
+                                        category = "",
+                                        initialQuery = query,
+                                        showFilters = true
+                                    )
+                                )
                             }
                         )
                     }
@@ -406,7 +464,8 @@ private fun CustomerAppShell(
                             onSaveCustomerProfile = vm::saveCustomerProfile,
                             onToggleTheme = vm::toggleDarkMode,
                             onSignOut = vm::signOut,
-                            onNavigate = { route -> navController.navigate(route) }
+                            onNavigate = { route -> navController.navigate(route) },
+                            onVerifyPhone = vm::startPhoneVerification
                         )
                     }
 
@@ -416,11 +475,14 @@ private fun CustomerAppShell(
                             data = state.data,
                             initialCategory = args.category,
                             initialQuery = args.initialQuery,
+                            initialShowFilters = args.showFilters,
                             onBack = { navController.popBackStack() },
                             onOpenWorkerProfile = { workerId ->
                                 navController.navigate(AppRoute.WorkerProfile(workerId))
                             },
-                            onOpenRateGuide = { navController.navigate(AppRoute.RateGuide) }
+                            onOpenRateGuide = { navController.navigate(AppRoute.RateGuide) },
+                            onToggleSaveWorker = vm::toggleSavedWorker,
+                            onAddRating = vm::addRating
                         )
                     }
 
@@ -433,7 +495,8 @@ private fun CustomerAppShell(
                             onToggleSave = vm::toggleSavedWorker,
                             onUpdateNote = vm::updateSavedWorkerNote,
                             onRequestCallback = vm::createCallbackRequest,
-                            onRecordView = vm::recordWorkerView
+                            onRecordView = vm::recordWorkerView,
+                            onAddRating = vm::addRating
                         )
                     }
 
@@ -468,7 +531,8 @@ private fun CustomerAppShell(
                             supplierId = args.supplierId,
                             pincode = args.pincode,
                             data = state.data,
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            onAddRating = vm::addRating
                         )
                     }
 
@@ -484,8 +548,10 @@ private fun CustomerAppShell(
                             state = state,
                             onBack = { navController.popBackStack() },
                             onExtractProfile = vm::extractVoiceProfile,
-                            onSaveExtractedWorker = { name, cat, loc, phone, exp, rate, code ->
-                                vm.registerWorker(name, cat, loc, phone, exp, rate, code)
+                            onSaveExtractedWorker = { _, _, _, _, _, _, _ ->
+                                // A worker account now requires a login, so hand the user to
+                                // the registration flow instead of creating a local draft.
+                                navController.navigate(AppRoute.RegisterRole)
                             }
                         )
                     }
@@ -516,6 +582,7 @@ private fun CustomerAppShell(
                             onClearError = vm::clearAuthError,
                             onSignIn = vm::signIn,
                             onSignUpCustomer = vm::signUpCustomer,
+                            onForgotPassword = vm::requestPasswordReset,
                             onSignedInRoute = { role ->
                                 // Worker and Agency roles automatically swap via DataStore activeRolePreference to WorkerDashboard / AgencyDashboard.
                                 if (role == UserRole.CUSTOMER) {

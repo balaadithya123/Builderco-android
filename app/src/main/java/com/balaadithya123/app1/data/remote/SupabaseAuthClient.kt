@@ -205,6 +205,60 @@ object SupabaseAuthClient {
         code in 200..299
     }
 
+    /**
+     * Starts phone verification for the signed-in user. Used instead of
+     * `signInWithOtp` because verifying an `sms` OTP would swap the session for a
+     * new one; `phone_change` attaches the number to the same account.
+     */
+    suspend fun requestPhoneChange(accessToken: String, phone: String): Pair<Boolean, String> =
+        withContext(Dispatchers.IO) {
+            if (accessToken.isBlank()) return@withContext false to "Not signed in"
+            val digits = phone.filter { it.isDigit() }.takeLast(10)
+            if (digits.length != 10) return@withContext false to "Enter a 10-digit mobile number"
+            val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
+            val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+            val e164 = "+91$digits"
+            val body = buildJsonObject { put("phone", e164) }.toString()
+            val (code, raw) = authedSupabase("PUT", "$baseUrl/auth/v1/user", apiKey, accessToken, body)
+            if (code in 200..299) true to "OTP sent to $digits"
+            else false to parseErrorMessage(raw, code)
+        }
+
+    /** Confirms the OTP sent by [requestPhoneChange]. */
+    suspend fun verifyPhoneChange(
+        accessToken: String,
+        phone: String,
+        token: String
+    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        if (accessToken.isBlank()) return@withContext false to "Not signed in"
+        val digits = phone.filter { it.isDigit() }.takeLast(10)
+        if (digits.length != 10) return@withContext false to "Enter a 10-digit mobile number"
+        if (token.length != 6) return@withContext false to "Enter the 6-digit OTP"
+        val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
+        val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+        val body = buildJsonObject {
+            put("type", "phone_change")
+            put("phone", "+91$digits")
+            put("token", token)
+        }.toString()
+        val (code, raw) = authedSupabase("POST", "$baseUrl/auth/v1/verify", apiKey, accessToken, body)
+        if (code in 200..299) true to "Phone verified"
+        else false to parseErrorMessage(raw, code)
+    }
+
+    /** Sends the Supabase password reset email. No session required. */
+    suspend fun recoverPassword(email: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        if (!email.contains("@") || !email.contains(".")) {
+            return@withContext false to "Enter a valid email"
+        }
+        val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
+        val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+        val body = buildJsonObject { put("email", email.trim()) }.toString()
+        val (code, raw) = postAuth("$baseUrl/auth/v1/recover", apiKey, body)
+        if (code in 200..299) true to "Reset link sent to ${email.trim()}"
+        else false to parseErrorMessage(raw, code)
+    }
+
     suspend fun updateWorkerProfileRow(
         accessToken: String,
         workerId: String,

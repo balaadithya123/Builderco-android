@@ -89,13 +89,13 @@ fun BookingsScreen(
                     .fillMaxWidth()
                     .fillMaxHeight()
                     .guestLockBlur(locked),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 92.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
             item {
                 Text(
                     text = "Bookings",
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 26.sp,
                     letterSpacing = (-0.5).sp

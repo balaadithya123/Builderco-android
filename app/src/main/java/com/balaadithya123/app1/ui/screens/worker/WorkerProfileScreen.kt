@@ -2,6 +2,7 @@ package com.balaadithya123.app1.ui.screens.worker
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +28,7 @@ import com.balaadithya123.app1.data.remote.*
 import com.balaadithya123.app1.data.seed.*
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.components.RatingReviewSheet
 import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 
@@ -40,6 +42,7 @@ fun WorkerProfileScreen(
     onUpdateNote: (String, String) -> Unit,
     onRequestCallback: (Worker, String, String, String, String) -> Unit,
     onRecordView: (String) -> Unit,
+    onAddRating: (String, String, Int, String) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -68,6 +71,10 @@ fun WorkerProfileScreen(
         mutableStateOf(savedEntry?.personalNote ?: "")
     }
     var showCallbackSheet by remember { mutableStateOf(false) }
+    var showRatingSheet by remember { mutableStateOf(false) }
+    val workerReviews = remember(data.ratingReviews, resolvedWorker.id) {
+        data.ratingReviews.filter { it.targetType == "worker" && it.targetId == resolvedWorker.id }
+    }
 
     val workerSlips = remember(data.jobSlips, resolvedWorker.id) {
         data.jobSlips.filter { it.workerId == resolvedWorker.id }
@@ -159,6 +166,21 @@ fun WorkerProfileScreen(
                             whatsAppTestTag = "profile_whatsapp_button"
                         )
                     }
+                    item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = BcCardShape
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clickable { showRatingSheet = true }.padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("★ ${"%.1f".format(resolvedWorker.rating)} · ${resolvedWorker.reviewsCount} reviews",
+                                    fontWeight = FontWeight.Bold, color = BrandOrange)
+                            }
+                        }
+                    }
 
                     // Rates / work passbook, before biography.
                     item {
@@ -191,7 +213,7 @@ fun WorkerProfileScreen(
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
                                                 text = "${PassbookLogic.formatRupees(rate.rateMin)}–${PassbookLogic.formatRupees(rate.rateMax)}",
-                                                fontFamily = SpaceGroteskFontFamily,
+                                                fontFamily = DisplayFontFamily,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 17.sp,
                                                 color = BrandOrange
@@ -252,7 +274,7 @@ fun WorkerProfileScreen(
                                             Column(horizontalAlignment = Alignment.End) {
                                                 Text(
                                                     text = PassbookLogic.formatRupees(slip.agreedRate),
-                                                    fontFamily = SpaceGroteskFontFamily,
+                                                    fontFamily = DisplayFontFamily,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 17.sp,
                                                     color = MaterialTheme.colorScheme.onSurface
@@ -433,6 +455,18 @@ fun WorkerProfileScreen(
             dismissButton = {
                 TextButton(onClick = { showCallbackSheet = false }) { Text("Cancel") }
             }
+        )
+    }
+    if (showRatingSheet) {
+        RatingReviewSheet(
+            targetName = resolvedWorker.name,
+            reviews = workerReviews,
+            isAuthenticated = data.authSession != null,
+            onDismiss = { showRatingSheet = false },
+            onSubmit = { rating, feedback ->
+                onAddRating("worker", resolvedWorker.id, rating, feedback)
+            },
+            onRequestSignIn = { gate.requireSignIn("leave a rating") }
         )
     }
 }

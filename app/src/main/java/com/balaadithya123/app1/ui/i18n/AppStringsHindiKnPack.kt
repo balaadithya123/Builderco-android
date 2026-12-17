@@ -99,8 +99,8 @@ val HindiStrings = AppStrings(
     signInTitle = "Builderco में लॉगिन करें",
     signInButton = "लॉगिन",
     signOutButton = "लॉग आउट",
-    darkThemeTitle = "डार्क थीम",
-    darkThemeSubtitle = "हल्का क्रीम / डार्क मोड",
+    darkThemeTitle = "डार्क",
+    darkThemeSubtitle = "लाइट / डार्क",
 
     voiceLiveBadge = "लाइव वॉइस कॉल",
     listeningNow = "सुन रहा हूँ... अब बोलें",
@@ -211,8 +211,8 @@ val KannadaStrings = AppStrings(
     signInTitle = "Builderco ಗೆ ಸೈನ್ ಇನ್ ಆಗಿ",
     signInButton = "ಸೈನ್ ಇನ್",
     signOutButton = "ಸೈನ್ ಔಟ್",
-    darkThemeTitle = "ಡಾರ್ಕ್ ಥೀಮ್",
-    darkThemeSubtitle = "ಲೈಟ್ ಕ್ರೀಮ್ / ಡಾರ್ಕ್ ಮೋಡ್",
+    darkThemeTitle = "ಡಾರ್ಕ್",
+    darkThemeSubtitle = "ಲೈಟ್ / ಡಾರ್ಕ್",
 
     voiceLiveBadge = "ಲೈವ್ ವಾಯ್ಸ್ ಕಾಲ್",
     listeningNow = "ಕೇಳ್ತಿದೆ... ಈಗ ಮಾತಾಡಿ",

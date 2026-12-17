@@ -36,10 +36,11 @@ fun AuthPopupDialog(
     onOpenLanguagePicker: () -> Unit,
     onClearError: () -> Unit,
     onSignIn: (email: String, password: String, rememberMe: Boolean, onSuccess: (UserRole) -> Unit) -> Unit,
-    onSignUpCustomer: (name: String, phone: String, email: String, password: String, onSuccess: () -> Unit) -> Unit,
-    onRegisterWorker: (name: String, category: String, locality: String, phone: String, exp: Int, rate: Int, agencyCode: String, email: String, password: String) -> Unit,
-    onRegisterAgency: (name: String, contact: String, phone: String, email: String, location: String, categories: List<String>, band: String, desc: String, password: String) -> Unit,
-    onRegisterSupplier: (name: String, category: String, area: String, city: String, pincodes: String, contactName: String, phone: String, products: List<SupplierProduct>) -> Unit,
+    onSignUpCustomer: (name: String, phone: String, email: String, password: String, addressLine1: String, addressLine2: String, area: String, city: String, state: String, postalPincode: String, onSuccess: () -> Unit) -> Unit,
+    onForgotPassword: (email: String, onResult: (Boolean, String) -> Unit) -> Unit,
+    onRegisterWorker: (name: String, category: String, locality: String, phone: String, experienceYears: Int, dailyRate: Int, agencyCode: String, email: String, password: String, addressLine1: String, addressLine2: String, city: String, state: String, postalPincode: String) -> Unit,
+    onRegisterAgency: (name: String, contactPerson: String, phone: String, email: String, location: String, categories: List<String>, teamSizeBand: String, description: String, password: String, addressLine1: String, addressLine2: String, city: String, state: String, postalPincode: String) -> Unit,
+    onRegisterSupplier: (name: String, category: String, description: String, addressLine1: String, addressLine2: String, area: String, city: String, state: String, postalPincode: String, pincodes: String, deliveryRadiusKm: Int, contactName: String, phone: String, email: String, password: String, products: List<SupplierProduct>) -> Unit,
     onDismiss: () -> Unit,
     reason: String? = null
 ) {
@@ -82,7 +83,18 @@ fun AuthPopupDialog(
         var rememberMe by remember(state.data.rememberMe) { mutableStateOf(state.data.rememberMe) }
         var fullName by remember { mutableStateOf("") }
         var phone by remember { mutableStateOf("") }
+        var addressLine1 by remember { mutableStateOf("") }
+        var addressLine2 by remember { mutableStateOf("") }
+        var area by remember { mutableStateOf("") }
+        var city by remember { mutableStateOf("") }
+        var stateName by remember { mutableStateOf("") }
+        var postalPin by remember { mutableStateOf("") }
         var confirmationNotice by remember { mutableStateOf<String?>(null) }
+        var formError by remember { mutableStateOf<String?>(null) }
+        var resetNotice by remember { mutableStateOf<String?>(null) }
+        var resetIsError by remember { mutableStateOf(false) }
+
+        val signUpAddressError = ProfileValidation.addressError(addressLine1, area, city, stateName, postalPin)
 
         Surface(
             modifier = Modifier
@@ -146,6 +158,7 @@ fun AuthPopupDialog(
                         onSelect = {
                             modeTab = it
                             confirmationNotice = null
+                            formError = null
                             onClearError()
                         },
                         tags = listOf("gate_mode_signin", "gate_mode_signup")
@@ -174,6 +187,14 @@ fun AuthPopupDialog(
 
                     if (!confirmationNotice.isNullOrBlank()) {
                         BcAuthNotice(message = confirmationNotice!!)
+                    }
+
+                    if (!formError.isNullOrBlank()) {
+                        BcAuthNotice(message = formError!!, isError = true)
+                    }
+
+                    if (!resetNotice.isNullOrBlank()) {
+                        BcAuthNotice(message = resetNotice!!, isError = resetIsError)
                     }
 
                     if (modeTab == 1) {
@@ -211,6 +232,23 @@ fun AuthPopupDialog(
                     )
 
                     if (modeTab == 0) {
+                        TextButton(
+                            onClick = {
+                                resetNotice = null
+                                onForgotPassword(email) { ok, message ->
+                                    resetIsError = !ok
+                                    resetNotice = message
+                                }
+                            },
+                            modifier = Modifier.testTag("gate_forgot_password_button")
+                        ) {
+                            Text(
+                                text = "Forgot password?",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = BrandOrange
+                            )
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -229,18 +267,69 @@ fun AuthPopupDialog(
                         }
                     }
 
+                    if (modeTab == 1) {
+                        BcAddressSection(
+                            addressLine1 = addressLine1,
+                            addressLine2 = addressLine2,
+                            area = area,
+                            city = city,
+                            state = stateName,
+                            postalPincode = postalPin,
+                            onAddressLine1Change = {
+                                addressLine1 = it
+                                formError = null
+                            },
+                            onAddressLine2Change = { addressLine2 = it },
+                            onAreaChange = {
+                                area = it
+                                formError = null
+                            },
+                            onCityChange = {
+                                city = it
+                                formError = null
+                            },
+                            onStateChange = {
+                                stateName = it
+                                formError = null
+                            },
+                            onPostalPincodeChange = {
+                                postalPin = it
+                                formError = null
+                            },
+                            testTagPrefix = "customer_address"
+                        )
+                    }
+
                     BcAuthPrimaryButton(
                         text = if (modeTab == 0) "Sign In" else "Create Account",
                         loading = state.authLoading,
                         tag = "gate_submit_button",
                         onClick = {
                             confirmationNotice = null
+                            formError = null
                             if (modeTab == 0) {
                                 onSignIn(email, password, rememberMe) { _ -> onDismiss() }
                             } else {
-                                onSignUpCustomer(fullName, phone, email, password) {
-                                    confirmationNotice = "Account saved! Check your inbox if confirmation is needed, or sign in."
-                                    modeTab = 0
+                                when {
+                                    fullName.isBlank() -> formError = "Add your name to continue."
+                                    !ProfileValidation.isEmail(email) -> formError = "Add a valid email address."
+                                    password.length < 6 -> formError = "Use a password of at least 6 characters."
+                                    signUpAddressError != null -> formError = signUpAddressError
+                                    else -> onSignUpCustomer(
+                                        fullName,
+                                        phone,
+                                        email,
+                                        password,
+                                        addressLine1.trim(),
+                                        addressLine2.trim(),
+                                        area.trim(),
+                                        city.trim(),
+                                        stateName.trim(),
+                                        postalPin.trim()
+                                    ) {
+                                        confirmationNotice = "Account saved! Check your inbox if confirmation is needed, or sign in."
+                                        modeTab = 0
+                                    }
                                 }
                             }
                         }

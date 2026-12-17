@@ -80,8 +80,12 @@ data class AppUiState(
     val passbookJobs: List<JobSlip> = emptyList(),
     val passbookRates: List<WorkerRate> = emptyList(),
     val passbookError: String? = null,
-    val activeRolePreference: UserRole = UserRole.CUSTOMER
+    val activeRolePreference: UserRole = UserRole.CUSTOMER,
+    /** Non-null while the OTP dialog is open; holds the number being verified. */
+    val phoneVerificationPhone: String? = null
 )
+
+private const val LOCAL_SUPPLIER_TOKEN = "local-supplier-session"
 
 class AppViewModel(
     internal val store: LocalStoreRepository,
@@ -255,9 +259,10 @@ class AppViewModel(
                         refreshWorkerPassbook()
                     }
                     UserRole.AGENCY -> refreshAgencyDashboard()
-                    UserRole.SUPPLIER -> Unit
+                    UserRole.SUPPLIER -> refreshSupplierDashboard()
                     UserRole.CUSTOMER -> refreshHomeItems(s)
                 }
+                refreshProfile()
                 supabaseRepository.startRealtimeSync(viewModelScope, s)
                 _transient.update { it.copy(activeRolePreference = s.role, statusMessage = "Signed in as ${s.name} (${s.role.toPreferenceLabel()})") }
                 onSuccess(s.role)
@@ -267,9 +272,21 @@ class AppViewModel(
         }
     }
 
-    fun signUpCustomer(name: String, phone: String, email: String, password: String, onSuccess: () -> Unit) {
+    fun signUpCustomer(
+        name: String,
+        phone: String,
+        email: String,
+        password: String,
+        addressLine1: String = "",
+        addressLine2: String = "",
+        area: String = "",
+        city: String = "",
+        state: String = "",
+        postalPincode: String = "",
+        onSuccess: () -> Unit
+    ) {
         if (name.isBlank() || email.isBlank() || password.length < 6) {
-            _transient.update { it.copy(authError = "Enter name, valid email, and password (min 6 chars).") }
+            _transient.update { it.copy(authError = "Enter name, valid email, and password (min 6 characters).") }
             return
         }
         viewModelScope.launch {
@@ -279,19 +296,39 @@ class AppViewModel(
                 password = password,
                 roleKey = "employer",
                 name = name,
-                phone = phone
+                phone = phone,
+                extraMeta = mapOf(
+                    "addressLine1" to addressLine1,
+                    "state" to state,
+                    "postalPincode" to postalPincode
+                )
             )
             if (res.ok && res.session != null) {
                 val s = res.session
                 store.saveUserRole(UserRole.CUSTOMER)
                 store.update { it.copy(authSession = s, activeRole = UserRole.CUSTOMER, userName = s.name) }
+                saveProfileLocally(
+                    UserProfile(
+                        userId = s.userId,
+                        fullName = name.trim(),
+                        phone = phone.filter { it.isDigit() }.take(10),
+                        contactEmail = email.trim(),
+                        addressLine1 = addressLine1.trim(),
+                        addressLine2 = addressLine2.trim(),
+                        area = area.trim(),
+                        city = city.trim(),
+                        state = state.trim(),
+                        postalPincode = postalPincode.trim()
+                    )
+                )
                 supabaseRepository.startRealtimeSync(viewModelScope, s)
                 refreshHomeItems(s)
+                refreshProfile()
                 _transient.update { it.copy(authLoading = false, activeRolePreference = UserRole.CUSTOMER, statusMessage = "Welcome to Builderco, ${s.name}!") }
                 onSuccess()
             } else if (res.ok && res.needsEmailConfirmation) {
+                // No session exists yet, so the caller must not be treated as signed in.
                 _transient.update { it.copy(authLoading = false, authError = null, statusMessage = res.message) }
-                onSuccess()
             } else {
                 _transient.update { it.copy(authLoading = false, authError = res.message) }
             }
@@ -307,6 +344,7 @@ class AppViewModel(
             store.update { current ->
                 current.copy(
                     authSession = null,
+                    userProfile = null,
                     activeRole = UserRole.CUSTOMER,
                     userName = "Guest User"
                 )
@@ -432,6 +470,55 @@ class AppViewModel(
         }
     }
 
+    fun addRating(targetType: String, targetId: String, rating: Int, feedback: String) {
+        viewModelScope.launch {
+            store.update { current ->
+                val target = when (targetType) {
+                    "worker" -> current.workers.find { it.id == targetId }
+                    "supplier" -> current.suppliers.find { it.id == targetId }
+                    "agency" -> current.agencies.find { it.id == targetId }
+                    else -> null
+                }
+                val priorCount = when (target) {
+                    is Worker -> target.reviewsCount
+                    is Supplier -> target.reviewsCount
+                    is Agency -> target.reviewsCount
+                    else -> 0
+                }
+                val priorRating = when (target) {
+                    is Worker -> target.rating
+                    is Supplier -> target.rating
+                    is Agency -> target.rating
+                    else -> 0.0
+                }
+                val count = priorCount + 1
+                val nextRating = ((priorRating * priorCount) + rating) / count
+                val review = RatingReview(
+                    id = "${targetType}_${targetId}_${System.currentTimeMillis()}",
+                    targetType = targetType,
+                    targetId = targetId,
+                    rating = rating,
+                    feedback = feedback.trim(),
+                    authorName = current.authSession?.name?.ifBlank { current.userName }
+                        ?: current.userName,
+                    createdAt = LocalDate.now().toString()
+                )
+                current.copy(
+                    ratingReviews = current.ratingReviews + review,
+                    workers = if (targetType == "worker") current.workers.map {
+                        if (it.id == targetId) it.copy(rating = nextRating, reviewsCount = count) else it
+                    } else current.workers,
+                    suppliers = if (targetType == "supplier") current.suppliers.map {
+                        if (it.id == targetId) it.copy(rating = nextRating, reviewsCount = count) else it
+                    } else current.suppliers,
+                    agencies = if (targetType == "agency") current.agencies.map {
+                        if (it.id == targetId) it.copy(rating = nextRating, reviewsCount = count) else it
+                    } else current.agencies
+                )
+            }
+        }
+    }
+
     fun toggleSavedWorker(workerId: String) {
         viewModelScope.launch {
             store.update { current ->
@@ -461,6 +548,131 @@ class AppViewModel(
         }
     }
 
+    /** Builds the account row locally and, when a real session exists, on the server. */
+    internal fun saveProfileLocally(profile: UserProfile, syncToServer: Boolean = false) {
+        val session = _transient.value.data.authSession
+        viewModelScope.launch {
+            store.update { it.copy(userProfile = profile) }
+            if (!syncToServer) return@launch
+            if (session == null || session.accessToken.isBlank()) return@launch
+            val res = VercelApiClient.saveProfile(vercelUrl, session.accessToken, profile)
+            // A stale-session PUT is harmless, but its response must not be
+            // written over data cleared by a sign-out or another account.
+            if (_transient.value.data.authSession?.userId != session.userId) return@launch
+            if (res.ok) {
+                val saved = res.profile ?: profile
+                store.update { it.copy(userProfile = saved) }
+                _transient.update { it.copy(statusMessage = "Profile saved") }
+            } else {
+                _transient.update {
+                    it.copy(statusMessage = "Saved on this device — ${res.message}")
+                }
+            }
+        }
+    }
+
+    fun saveUserProfile(profile: UserProfile) = saveProfileLocally(profile, syncToServer = true)
+
+    /** Opens the OTP dialog for the signed-in account's own number. */
+    fun startPhoneVerification() {
+        val data = _transient.value.data
+        val phone = data.userProfile?.phone
+            ?.takeIf { it.isNotBlank() }
+            ?: data.authSession?.phone?.takeIf { it.isNotBlank() }
+            ?: data.suppliers.firstOrNull { it.ownerUserId == data.authSession?.userId }?.phone
+            ?: data.agencies.firstOrNull { it.ownerUserId == data.authSession?.userId }?.phone
+            ?: ""
+        if (phone.filter { it.isDigit() }.length != 10) {
+            _transient.update {
+                it.copy(statusMessage = "Add a 10-digit mobile number to your profile first")
+            }
+            return
+        }
+        if (data.authSession == null) {
+            _transient.update { it.copy(statusMessage = "Sign in to verify this number") }
+            return
+        }
+        _transient.update { it.copy(phoneVerificationPhone = phone) }
+    }
+
+    fun dismissPhoneVerification() {
+        _transient.update { it.copy(phoneVerificationPhone = null) }
+    }
+
+    /** Pulls the shared `user_profiles` row; never blanks a locally filled profile. */
+    fun refreshProfile() {
+        val session = _transient.value.data.authSession ?: return
+        if (session.accessToken.isBlank() || session.accessToken == LOCAL_SUPPLIER_TOKEN) return
+        viewModelScope.launch {
+            val res = VercelApiClient.fetchProfile(vercelUrl, session.accessToken)
+            val remote = res.profile ?: return@launch
+            val meaningful = remote.fullName.isNotBlank() || remote.phone.isNotBlank() ||
+                remote.addressLine1.isNotBlank() || remote.postalPincode.isNotBlank()
+            if (meaningful) store.update { it.copy(userProfile = remote) }
+        }
+    }
+
+    /** Sends the phone OTP. Only called when [BuildConfig.REQUIRE_PHONE_OTP] is on. */
+    fun requestPhoneOtp(phone: String, onSent: (Boolean, String) -> Unit) {
+        val session = _transient.value.data.authSession
+        if (session == null || session.accessToken.isBlank()) {
+            onSent(false, "Sign in first to verify this number")
+            return
+        }
+        viewModelScope.launch {
+            val (ok, msg) = SupabaseAuthClient.requestPhoneChange(session.accessToken, phone)
+            onSent(ok, msg)
+        }
+    }
+
+    /** Confirms the OTP, then lets the server tick `phone_verified`. */
+    fun confirmPhoneOtp(phone: String, token: String, onDone: (Boolean, String) -> Unit) {
+        val session = _transient.value.data.authSession
+        if (session == null || session.accessToken.isBlank()) {
+            onDone(false, "Sign in first to verify this number")
+            return
+        }
+        viewModelScope.launch {
+            val (ok, msg) = SupabaseAuthClient.verifyPhoneChange(session.accessToken, phone, token)
+            if (!ok) {
+                onDone(false, msg)
+                return@launch
+            }
+            val (marked, markMsg) = VercelApiClient.markPhoneVerified(
+                vercelUrl,
+                session.accessToken,
+                phone
+            )
+            if (marked) {
+                store.update { current ->
+                    val existing = current.userProfile
+                    current.copy(
+                        userProfile = (existing ?: UserProfile(userId = session.userId)).copy(
+                            phone = phone.filter { it.isDigit() }.takeLast(10),
+                            phoneVerified = true
+                        )
+                    )
+                }
+            }
+            onDone(
+                true,
+                if (marked) "Phone verified"
+                else "OTP confirmed on your account, but the app couldn't record it — $markMsg"
+            )
+        }
+    }
+
+    fun requestPasswordReset(email: String, onDone: (Boolean, String) -> Unit) {
+        if (email.isBlank()) {
+            onDone(false, "Enter your login email first")
+            return
+        }
+        viewModelScope.launch {
+            val (ok, msg) = SupabaseAuthClient.recoverPassword(email)
+            onDone(ok, msg)
+        }
+    }
+
     fun registerWorker(
         name: String,
         category: String,
@@ -469,81 +681,102 @@ class AppViewModel(
         experienceYears: Int,
         dailyRate: Int,
         agencyCode: String,
-        email: String = "",
-        password: String = ""
+        email: String,
+        password: String,
+        addressLine1: String = "",
+        addressLine2: String = "",
+        city: String = "",
+        state: String = "",
+        postalPincode: String = ""
     ) {
         val cleanPhone = phone.filter { it.isDigit() }.take(10)
-        viewModelScope.launch {
-            var session = _transient.value.data.authSession
-            if (email.isNotBlank() && password.length >= 6) {
-                _transient.update { it.copy(authLoading = true) }
-                val authRes = SupabaseAuthClient.signUp(
-                    email = email,
-                    password = password,
-                    roleKey = "worker",
-                    name = name,
-                    phone = cleanPhone,
-                    extraMeta = mapOf(
-                        "category" to category,
-                        "location" to locality,
-                        "experience" to experienceYears.toString()
-                    )
-                )
-                _transient.update { it.copy(authLoading = false) }
-                if (!authRes.ok) {
-                    _transient.update { it.copy(statusMessage = authRes.message) }
-                    return@launch
-                }
-                if (authRes.needsEmailConfirmation) {
-                    _transient.update { it.copy(statusMessage = "Account created! Confirm your email, then Sign In as a Worker.") }
-                    return@launch
-                }
-                session = authRes.session
+        if (email.isBlank() || password.length < 6) {
+            _transient.update {
+                it.copy(statusMessage = "Add a login email and a password of at least 6 characters.")
             }
-
-            if (session != null) {
-                val (ok, msg) = VercelApiClient.registerWorkerOnVercel(
-                    vercelUrl,
-                    session.accessToken,
-                    name,
-                    cleanPhone,
-                    category,
-                    locality,
-                    experienceYears
+            return
+        }
+        viewModelScope.launch {
+            _transient.update { it.copy(authLoading = true) }
+            val authRes = SupabaseAuthClient.signUp(
+                email = email.trim(),
+                password = password,
+                roleKey = "worker",
+                name = name,
+                phone = cleanPhone,
+                extraMeta = mapOf(
+                    "category" to category,
+                    "location" to locality,
+                    "experience" to experienceYears.toString(),
+                    "addressLine1" to addressLine1,
+                    "state" to state,
+                    "postalPincode" to postalPincode
                 )
-                if (ok && agencyCode.isNotBlank()) {
-                    VercelApiClient.joinAgencyByCode(vercelUrl, session.accessToken, "", cleanPhone, agencyCode)
-                }
-                store.saveUserRole(UserRole.WORKER)
-                store.update { it.copy(authSession = session, activeRole = UserRole.WORKER, userName = session.name) }
-                supabaseRepository.startRealtimeSync(viewModelScope, session)
-                refreshWorkerDashboard()
-                refreshWorkerPassbook()
-                _transient.update { it.copy(activeRolePreference = UserRole.WORKER, statusMessage = msg) }
+            )
+            _transient.update { it.copy(authLoading = false) }
+            if (!authRes.ok) {
+                _transient.update { it.copy(statusMessage = authRes.message) }
                 return@launch
             }
-
-            val id = "w-${System.currentTimeMillis()}"
-            val newWorker = Worker(
-                id = id,
-                name = name.trim(),
-                category = category,
-                locality = locality.trim(),
-                experienceYears = experienceYears,
-                rating = 4.8,
-                reviewsCount = 1,
-                verified = false,
-                availableToday = true,
-                urgentToday = true,
-                phone = cleanPhone,
-                dailyRate = dailyRate.coerceAtLeast(300),
-                about = "Registered $category serving $locality with $experienceYears+ years experience.",
-                services = listOf("$category Servicing", "Emergency Repair", "Inspection")
-            )
-            store.update { current ->
-                current.copy(workers = listOf(newWorker) + current.workers)
+            if (authRes.needsEmailConfirmation) {
+                _transient.update {
+                    it.copy(
+                        statusMessage = "Account created! Confirm the link sent to ${email.trim()}, then sign in as a Worker."
+                    )
+                }
+                return@launch
             }
-            _transient.update { it.copy(statusMessage = "Draft profile saved. Add email & password to sync with Builderco.") }
+            val session = authRes.session
+            if (session == null) {
+                _transient.update {
+                    it.copy(statusMessage = "Account created, but the session could not start. Sign in again.")
+                }
+                return@launch
+            }
+            val (ok, msg) = VercelApiClient.registerWorkerOnVercel(
+                vercelUrl,
+                session.accessToken,
+                name,
+                cleanPhone,
+                category,
+                locality,
+                experienceYears,
+                email = email.trim(),
+                addressLine1 = addressLine1,
+                addressLine2 = addressLine2,
+                city = city,
+                state = state,
+                postalPincode = postalPincode
+            )
+            if (ok && agencyCode.isNotBlank()) {
+                VercelApiClient.joinAgencyByCode(vercelUrl, session.accessToken, "", cleanPhone, agencyCode)
+            }
+            store.saveUserRole(UserRole.WORKER)
+            store.update { it.copy(authSession = session, activeRole = UserRole.WORKER, userName = session.name) }
+            saveProfileLocally(
+                UserProfile(
+                    userId = session.userId,
+                    fullName = name.trim(),
+                    phone = cleanPhone,
+                    contactEmail = email.trim(),
+                    addressLine1 = addressLine1.trim(),
+                    addressLine2 = addressLine2.trim(),
+                    area = locality.trim(),
+                    city = city.trim(),
+                    state = state.trim(),
+                    postalPincode = postalPincode.trim()
+                )
+            )
+            supabaseRepository.startRealtimeSync(viewModelScope, session)
+            refreshWorkerDashboard()
+            refreshWorkerPassbook()
+            refreshProfile()
+            _transient.update {
+                it.copy(
+                    activeRolePreference = UserRole.WORKER,
+                    statusMessage = if (ok) msg else "Account ready. Profile saved on this device — $msg"
+                )
+            }
         }
     }
 
@@ -697,71 +930,97 @@ class AppViewModel(
         categories: List<String>,
         teamSizeBand: String,
         description: String,
-        password: String = ""
+        password: String,
+        addressLine1: String = "",
+        addressLine2: String = "",
+        city: String = "",
+        state: String = "",
+        postalPincode: String = ""
     ) {
         val cleanPhone = phone.filter { it.isDigit() }.take(10)
-        viewModelScope.launch {
-            var session = _transient.value.data.authSession
-            if (email.isNotBlank() && password.length >= 6) {
-                _transient.update { it.copy(authLoading = true) }
-                val authRes = SupabaseAuthClient.signUp(
-                    email = email,
-                    password = password,
-                    roleKey = "agency",
-                    name = name,
-                    phone = cleanPhone,
-                    extraMeta = mapOf("location" to location)
-                )
-                _transient.update { it.copy(authLoading = false) }
-                if (!authRes.ok) {
-                    _transient.update { it.copy(statusMessage = authRes.message) }
-                    return@launch
-                }
-                if (authRes.needsEmailConfirmation) {
-                    _transient.update { it.copy(statusMessage = "Agency account created! Confirm email, then Sign In.") }
-                    return@launch
-                }
-                session = authRes.session
+        if (email.isBlank() || password.length < 6) {
+            _transient.update {
+                it.copy(statusMessage = "Add a login email and a password of at least 6 characters.")
             }
-
-            if (session != null) {
-                val (ok, msg) = VercelApiClient.registerAgencyOnVercel(
-                    vercelUrl,
-                    session.accessToken,
-                    name,
-                    contactPerson,
-                    cleanPhone,
-                    email,
-                    categories.ifEmpty { listOf("Electrician", "Plumber") },
-                    listOf(location.trim()),
-                    teamSizeBand,
-                    description
+            return
+        }
+        viewModelScope.launch {
+            _transient.update { it.copy(authLoading = true) }
+            val authRes = SupabaseAuthClient.signUp(
+                email = email.trim(),
+                password = password,
+                roleKey = "agency",
+                name = name,
+                phone = cleanPhone,
+                extraMeta = mapOf(
+                    "location" to location,
+                    "addressLine1" to addressLine1,
+                    "state" to state,
+                    "postalPincode" to postalPincode
                 )
-                store.saveUserRole(UserRole.AGENCY)
-                store.update { it.copy(authSession = session, activeRole = UserRole.AGENCY, userName = name.trim()) }
-                supabaseRepository.startRealtimeSync(viewModelScope, session)
-                if (ok) refreshAgencyDashboard()
-                _transient.update { it.copy(activeRolePreference = UserRole.AGENCY, statusMessage = msg) }
+            )
+            _transient.update { it.copy(authLoading = false) }
+            if (!authRes.ok) {
+                _transient.update { it.copy(statusMessage = authRes.message) }
                 return@launch
             }
-
-            val code = "AGN-${(1000..9999).random()}"
-            val agency = Agency(
-                id = "ag-${System.currentTimeMillis()}",
-                name = name.trim(),
-                contactPersonName = contactPerson.trim(),
-                phone = cleanPhone,
-                email = email.trim(),
-                location = location.trim(),
-                categories = categories.ifEmpty { listOf("Electrician") },
-                serviceLocations = listOf(location.trim()),
-                teamSizeBand = teamSizeBand,
-                verified = false,
-                description = description.trim().ifBlank { "Trusted local multi-trade service agency." },
-                agencyCode = code
+            if (authRes.needsEmailConfirmation) {
+                _transient.update {
+                    it.copy(
+                        statusMessage = "Agency account created! Confirm the link sent to ${email.trim()}, then sign in."
+                    )
+                }
+                return@launch
+            }
+            val session = authRes.session
+            if (session == null) {
+                _transient.update {
+                    it.copy(statusMessage = "Account created, but the session could not start. Sign in again.")
+                }
+                return@launch
+            }
+            val (ok, msg) = VercelApiClient.registerAgencyOnVercel(
+                vercelUrl,
+                session.accessToken,
+                name,
+                contactPerson,
+                cleanPhone,
+                email,
+                categories.ifEmpty { listOf("Electrician", "Plumber") },
+                listOf(location.trim()),
+                teamSizeBand,
+                description,
+                addressLine1 = addressLine1,
+                addressLine2 = addressLine2,
+                city = city,
+                state = state,
+                postalPincode = postalPincode
             )
-            store.update { current -> current.copy(agencies = listOf(agency) + current.agencies) }
-            _transient.update { it.copy(statusMessage = "Draft agency saved. Add password to register on Builderco.") }
+            store.saveUserRole(UserRole.AGENCY)
+            store.update { it.copy(authSession = session, activeRole = UserRole.AGENCY, userName = name.trim()) }
+            saveProfileLocally(
+                UserProfile(
+                    userId = session.userId,
+                    fullName = contactPerson.trim().ifBlank { name.trim() },
+                    phone = cleanPhone,
+                    contactEmail = email.trim(),
+                    addressLine1 = addressLine1.trim(),
+                    addressLine2 = addressLine2.trim(),
+                    area = location.trim(),
+                    city = city.trim(),
+                    state = state.trim(),
+                    postalPincode = postalPincode.trim()
+                )
+            )
+            supabaseRepository.startRealtimeSync(viewModelScope, session)
+            if (ok) refreshAgencyDashboard()
+            refreshProfile()
+            _transient.update {
+                it.copy(
+                    activeRolePreference = UserRole.AGENCY,
+                    statusMessage = if (ok) msg else "Account ready. Agency saved on this device — $msg"
+                )
+            }
         }
     }
 
@@ -893,71 +1152,295 @@ class AppViewModel(
     }
 
     /**
-     * Registers a supplier and signs them into the supplier workspace.
-     * Supplier auth is local-only for now: the supplier row id doubles as the session user id,
-     * so catalogue and profile edits find their own row. Web should replace this with a real
-     * Supabase account + `suppliers.owner_user_id` once the endpoint exists.
+     * Registers a supplier with a real Builderco account: Supabase email +
+     * password first (which may require email confirmation), then the depot,
+     * address, contact and products on the server. A local-only row is never
+     * written from this path, so the supplier can sign back in on any device.
      */
     fun registerSupplierAccount(
         name: String,
         category: String,
+        description: String,
+        addressLine1: String,
+        addressLine2: String,
         area: String,
         city: String,
+        state: String,
+        postalPincode: String,
         pincodesRaw: String,
+        deliveryRadiusKm: Int,
         contactName: String,
         phone: String,
+        email: String,
+        password: String,
         products: List<SupplierProduct>
     ) {
         val pins = pincodesRaw.split(",").map { it.trim() }.filter { MaterialsLogic.isValidPincode(it) }
-        val supplierId = "s-${System.currentTimeMillis()}"
         val cleanPhone = phone.filter { it.isDigit() }.take(10)
         val contact = contactName.trim().ifBlank { name.trim() }
+        if (email.isBlank() || password.length < 6) {
+            _transient.update {
+                it.copy(statusMessage = "Enter an email and a password of at least 6 characters.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _transient.update { it.copy(authLoading = true) }
+            val authRes = SupabaseAuthClient.signUp(
+                email = email.trim(),
+                password = password,
+                roleKey = "supplier",
+                name = name.trim(),
+                phone = cleanPhone,
+                extraMeta = mapOf(
+                    "category" to category,
+                    "city" to city.trim()
+                )
+            )
+            _transient.update { it.copy(authLoading = false) }
+            if (!authRes.ok) {
+                _transient.update { it.copy(statusMessage = authRes.message) }
+                return@launch
+            }
+            if (authRes.needsEmailConfirmation) {
+                _transient.update {
+                    it.copy(
+                        statusMessage = "Account created. Confirm the link sent to ${email.trim()}, then sign in as a supplier."
+                    )
+                }
+                return@launch
+            }
+            val session = authRes.session
+            if (session == null) {
+                _transient.update {
+                    it.copy(statusMessage = "Account created, but the session could not start. Sign in again.")
+                }
+                return@launch
+            }
+            completeSupplierRegistration(
+                session = session,
+                name = name,
+                category = category,
+                description = description,
+                addressLine1 = addressLine1,
+                addressLine2 = addressLine2,
+                area = area,
+                city = city,
+                state = state,
+                postalPincode = postalPincode,
+                pins = pins,
+                deliveryRadiusKm = deliveryRadiusKm,
+                contact = contact,
+                cleanPhone = cleanPhone,
+                email = email.trim(),
+                products = products
+            )
+        }
+    }
+
+    /**
+     * Upgrades a depot created before accounts existed (`local-supplier-session`)
+     * by attaching an email and password to the same business details.
+     */
+    fun secureSupplierAccount(email: String, password: String) {
+        val supplier = currentSupplier()
+        if (supplier == null) {
+            _transient.update { it.copy(statusMessage = "No supplier depot found on this device") }
+            return
+        }
+        if (email.isBlank() || password.length < 6) {
+            _transient.update {
+                it.copy(statusMessage = "Enter an email and a password of at least 6 characters.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _transient.update { it.copy(authLoading = true) }
+            val authRes = SupabaseAuthClient.signUp(
+                email = email.trim(),
+                password = password,
+                roleKey = "supplier",
+                name = supplier.contactName.ifBlank { supplier.name },
+                phone = supplier.phone,
+                extraMeta = mapOf(
+                    "category" to supplier.category,
+                    "city" to supplier.city
+                )
+            )
+            _transient.update { it.copy(authLoading = false) }
+            if (!authRes.ok) {
+                _transient.update { it.copy(statusMessage = authRes.message) }
+                return@launch
+            }
+            if (authRes.needsEmailConfirmation) {
+                _transient.update {
+                    it.copy(
+                        statusMessage = "Confirm the link sent to ${email.trim()}, then sign in to finish securing this depot."
+                    )
+                }
+                return@launch
+            }
+            val session = authRes.session ?: return@launch
+            val oldId = supplier.id
+            completeSupplierRegistration(
+                session = session,
+                name = supplier.name,
+                category = supplier.category,
+                description = supplier.description,
+                addressLine1 = supplier.addressLine1,
+                addressLine2 = supplier.addressLine2,
+                area = supplier.area,
+                city = supplier.city,
+                state = supplier.state,
+                postalPincode = supplier.postalPincode,
+                pins = supplier.servicePincodes,
+                deliveryRadiusKm = supplier.deliveryRadiusKm,
+                contact = supplier.contactName.ifBlank { supplier.name },
+                cleanPhone = supplier.phone,
+                email = email.trim(),
+                products = supplier.products,
+                replaceLocalId = oldId
+            )
+        }
+    }
+
+    private suspend fun completeSupplierRegistration(
+        session: AuthSession,
+        name: String,
+        category: String,
+        description: String,
+        addressLine1: String,
+        addressLine2: String,
+        area: String,
+        city: String,
+        state: String,
+        postalPincode: String,
+        pins: List<String>,
+        deliveryRadiusKm: Int,
+        contact: String,
+        cleanPhone: String,
+        email: String,
+        products: List<SupplierProduct>,
+        replaceLocalId: String? = null
+    ) {
+        val res = VercelApiClient.registerSupplierOnVercel(
+            baseUrlRaw = vercelUrl,
+            accessToken = session.accessToken,
+            name = name,
+            category = category,
+            description = description,
+            addressLine1 = addressLine1,
+            addressLine2 = addressLine2,
+            area = area,
+            city = city,
+            state = state,
+            postalPincode = postalPincode,
+            servicePincodes = pins,
+            deliveryRadiusKm = deliveryRadiusKm,
+            contactName = contact,
+            whatsapp = cleanPhone,
+            products = products
+        )
+        // The depot still opens locally if the server route is unavailable, so a
+        // supplier is never stranded after creating a real account.
+        val supplierId = res.supplierId.ifBlank { session.userId }
         val sup = Supplier(
             id = supplierId,
             name = name.trim(),
             category = category,
-            description = "Direct construction material supplier serving $area, $city.",
+            description = description.trim()
+                .ifBlank { "Direct construction material supplier serving $area, $city." },
             area = area.trim(),
             city = city.trim(),
-            deliveryRadiusKm = 20,
+            deliveryRadiusKm = deliveryRadiusKm,
             servicePincodes = pins,
             contactName = contact,
             phone = cleanPhone,
             rating = 4.8,
-            products = products
+            products = products,
+            email = email,
+            addressLine1 = addressLine1.trim(),
+            addressLine2 = addressLine2.trim(),
+            state = state.trim(),
+            postalPincode = postalPincode.trim(),
+            ownerUserId = session.userId,
+            isVerified = true
         )
-        val session = AuthSession(
-            accessToken = "local-supplier-session",
-            userId = supplierId,
-            name = contact,
-            phone = cleanPhone,
-            role = UserRole.SUPPLIER,
-            category = category,
-            location = "${area.trim()}, ${city.trim()}"
+        store.saveUserRole(UserRole.SUPPLIER)
+        saveProfileLocally(
+            UserProfile(
+                userId = session.userId,
+                fullName = contact,
+                phone = cleanPhone,
+                contactEmail = email,
+                addressLine1 = addressLine1.trim(),
+                addressLine2 = addressLine2.trim(),
+                area = area.trim(),
+                city = city.trim(),
+                state = state.trim(),
+                postalPincode = postalPincode.trim()
+            )
         )
+        store.update { current ->
+            current.copy(
+                suppliers = listOf(sup) + current.suppliers.filterNot {
+                    // Seed depots have ownerUserId == ""; a blank session id must
+                    // never match them and wipe the directory.
+                    (session.userId.isNotBlank() && it.ownerUserId == session.userId) ||
+                        (replaceLocalId != null && it.id == replaceLocalId)
+                },
+                authSession = session,
+                activeRole = UserRole.SUPPLIER,
+                userName = contact
+            )
+        }
+        _transient.update {
+            it.copy(
+                activeRolePreference = UserRole.SUPPLIER,
+                statusMessage = if (res.ok) {
+                    "Supplier workspace ready"
+                } else {
+                    "Account ready. Depot saved on this device — ${res.message}"
+                }
+            )
+        }
+        supabaseRepository.startRealtimeSync(viewModelScope, session)
+    }
+
+    /** Pulls the signed-in supplier's depot, products and address from the server. */
+    fun refreshSupplierDashboard() {
+        val session = supplierApiSession() ?: return
         viewModelScope.launch {
-            store.saveUserRole(UserRole.SUPPLIER)
+            val res = VercelApiClient.fetchSupplierDashboard(vercelUrl, session.accessToken)
+            val remote = res.supplier
+            if (remote == null) {
+                if (res.message.isNotBlank()) {
+                    _transient.update { it.copy(statusMessage = res.message) }
+                }
+                return@launch
+            }
             store.update { current ->
                 current.copy(
-                    suppliers = listOf(sup) + current.suppliers,
-                    authSession = session,
-                    activeRole = UserRole.SUPPLIER,
-                    userName = contact
-                )
-            }
-            _transient.update {
-                it.copy(
-                    activeRolePreference = UserRole.SUPPLIER,
-                    statusMessage = "Supplier workspace ready"
+                    suppliers = listOf(remote) + current.suppliers.filterNot {
+                        it.id == remote.id || it.ownerUserId == session.userId
+                    }
                 )
             }
         }
     }
 
+    private fun supplierApiSession(): AuthSession? {
+        val session = _transient.value.data.authSession ?: return null
+        if (session.role != UserRole.SUPPLIER) return null
+        if (session.accessToken.isBlank() || session.accessToken == LOCAL_SUPPLIER_TOKEN) return null
+        return session
+    }
+
     private fun currentSupplier(): Supplier? {
         val data = _transient.value.data
         val session = data.authSession ?: return null
-        return data.suppliers.firstOrNull { it.id == session.userId }
+        return data.suppliers.firstOrNull { it.ownerUserId == session.userId && session.userId.isNotBlank() }
+            ?: data.suppliers.firstOrNull { it.id == session.userId }
             ?: data.suppliers.firstOrNull {
                 session.name.isNotBlank() && it.contactName.equals(session.name, ignoreCase = true)
             }
@@ -975,8 +1458,12 @@ class AppViewModel(
     fun saveSupplierProfile(
         name: String,
         category: String,
+        addressLine1: String,
+        addressLine2: String,
         area: String,
         city: String,
+        state: String,
+        postalPincode: String,
         pincodesRaw: String,
         contactName: String,
         phone: String,
@@ -988,8 +1475,12 @@ class AppViewModel(
             supplier.copy(
                 name = name.trim(),
                 category = category,
+                addressLine1 = addressLine1.trim(),
+                addressLine2 = addressLine2.trim(),
                 area = area.trim(),
                 city = city.trim(),
+                state = state.trim(),
+                postalPincode = postalPincode.trim(),
                 servicePincodes = pins,
                 contactName = contactName.trim().ifBlank { supplier.contactName },
                 phone = ContactValidation.normalizeMobile(phone),
@@ -997,7 +1488,34 @@ class AppViewModel(
                 deliveryRadiusKm = deliveryRadiusKm
             )
         }
-        _transient.update { it.copy(statusMessage = "Supplier profile saved") }
+        val session = supplierApiSession()
+        if (session == null) {
+            _transient.update { it.copy(statusMessage = "Supplier profile saved") }
+            return
+        }
+        viewModelScope.launch {
+            val (ok, msg) = VercelApiClient.saveSupplierProfileOnVercel(
+                baseUrlRaw = vercelUrl,
+                accessToken = session.accessToken,
+                name = name,
+                category = category,
+                description = description,
+                addressLine1 = addressLine1,
+                addressLine2 = addressLine2,
+                area = area,
+                city = city,
+                state = state,
+                postalPincode = postalPincode,
+                servicePincodes = pins,
+                deliveryRadiusKm = deliveryRadiusKm,
+                contactName = contactName,
+                whatsapp = ContactValidation.normalizeMobile(phone)
+            )
+            _transient.update {
+                it.copy(statusMessage = if (ok) msg else "Saved on this device — $msg")
+            }
+            if (ok) refreshSupplierDashboard()
+        }
     }
 
     fun saveSupplierProduct(
@@ -1038,6 +1556,23 @@ class AppViewModel(
         _transient.update {
             it.copy(statusMessage = if (productId == null) "Product added to catalogue" else "Price updated")
         }
+        val session = supplierApiSession()
+        if (session != null) {
+            viewModelScope.launch {
+                val (ok, msg) = VercelApiClient.saveSupplierProductOnVercel(
+                    baseUrlRaw = vercelUrl,
+                    accessToken = session.accessToken,
+                    productId = productId,
+                    name = name,
+                    unit = unit,
+                    price = price
+                )
+                _transient.update {
+                    it.copy(statusMessage = if (ok) msg else "Saved on this device — $msg")
+                }
+                if (ok) refreshSupplierDashboard()
+            }
+        }
     }
 
     fun deleteSupplierProduct(productId: String) {
@@ -1045,6 +1580,17 @@ class AppViewModel(
             supplier.copy(products = supplier.products.filterNot { it.id == productId })
         }
         _transient.update { it.copy(statusMessage = "Product removed") }
+        val session = supplierApiSession()
+        if (session != null) {
+            viewModelScope.launch {
+                val ok = VercelApiClient.deleteSupplierProductOnVercel(
+                    vercelUrl,
+                    session.accessToken,
+                    productId
+                )
+                if (ok) refreshSupplierDashboard()
+            }
+        }
     }
 
     fun addReminder(itemType: String, label: String, intervalMonths: Int, lastServicedDate: String, categorySlug: String) {

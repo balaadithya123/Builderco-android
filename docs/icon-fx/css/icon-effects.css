@@ -1,0 +1,115 @@
+/* =====================================================================
+   Builderco icon effects v1 - drop-in, scoped, framework-free.
+   Variant switch: put data-icon-fx="glass" or data-icon-fx="matte" on <html>
+   (or any ancestor). With no attribute you get the plain flat tile.
+   Per-trade colours are CSS variables set inline on each .fx-tile:
+     --tint --deep --vivid --vivid2 --hi --lo --orb --orb0 --orb2 --orb20 --caustic --shadow --soft --lo-a --gf --gd
+   Rules: only transform + opacity are ever animated. No backdrop-filter.
+   ===================================================================== */
+
+/* ---------- 1. structure (both variants) ---------- */
+.fx-svc{perspective:420px}
+.fx-tile{--fx-r:22px;position:relative;width:64px;height:64px;border-radius:var(--fx-r);display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--deep);transform-style:preserve-3d;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease}
+.fx-ico-wrap{position:relative;display:flex;width:28px;height:28px;transform:translateZ(14px)}
+.fx-ico{display:block;transform-origin:50% 50%;will-change:transform}
+
+/* ---------- 2. idle animations (transform / opacity only) ---------- */
+.fx-ico--bolt{animation:fx-bolt 5.2s ease-in-out infinite}
+.fx-ico--wrench{animation:fx-wrench 5.6s ease-in-out .4s infinite;transform-origin:30% 70%}
+.fx-ico--twinkle{animation:fx-twinkle 3.4s ease-in-out .2s infinite}
+.fx-ico--roll{animation:fx-roll 6s ease-in-out .8s infinite}
+.fx-ico--hammer{animation:fx-hammer 6.4s ease-in-out 1.2s infinite;transform-origin:20% 80%}
+.fx-ico--bricks{animation:fx-bricks 4.8s ease-in-out .6s infinite}
+.fx-ico--wind{animation:fx-wind 3.8s ease-in-out infinite}
+@keyframes fx-bolt{0%,84%,100%{opacity:1;transform:scale(1)}88%{opacity:.5;transform:scale(1.1)}92%{opacity:1;transform:scale(.96)}96%{opacity:.7;transform:scale(1.06)}}
+@keyframes fx-wrench{0%,66%,100%{transform:rotate(0)}74%{transform:rotate(-16deg)}84%{transform:rotate(11deg)}92%{transform:rotate(-5deg)}}
+@keyframes fx-twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.15) rotate(14deg)}}
+@keyframes fx-roll{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-3px)}90%{transform:translateY(1px)}}
+@keyframes fx-hammer{0%,68%,100%{transform:rotate(0)}76%{transform:rotate(-22deg)}84%{transform:rotate(8deg)}92%{transform:rotate(-3deg)}}
+@keyframes fx-bricks{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes fx-wind{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+
+/* secondary parts: electrician sparks, plumber drip, cleaning twinkles */
+.fx-spark{position:absolute;width:3px;height:9px;border-radius:2px;background:var(--deep);transform-origin:50% 100%;opacity:0;transform:rotate(var(--r)) scaleY(0);animation:fx-spark 5.2s ease-out infinite}
+.fx-s1{left:21px;top:-4px}.fx-s2{left:26px;top:7px;animation-delay:.05s}.fx-s3{left:0;top:9px;animation-delay:.1s}
+@keyframes fx-spark{0%,84%,100%{opacity:0;transform:rotate(var(--r)) scaleY(0)}87%{opacity:1;transform:rotate(var(--r)) scaleY(1)}93%{opacity:.9;transform:rotate(var(--r)) scaleY(.75)}97%{opacity:0;transform:rotate(var(--r)) scaleY(.2)}}
+.fx-drip{position:absolute;left:21px;top:11px;width:7px;height:7px;background:var(--vivid);border-radius:0 50% 50% 50%;opacity:0;transform:translateY(0) rotate(45deg) scale(.3);animation:fx-drip 5.6s ease-in .4s infinite}
+@keyframes fx-drip{0%,89%,100%{opacity:0;transform:translateY(0) rotate(45deg) scale(.3)}91%{opacity:1;transform:translateY(0) rotate(45deg) scale(1)}99%{opacity:.85;transform:translateY(16px) rotate(45deg) scale(.9)}}
+.fx-tw{position:absolute;color:var(--vivid);opacity:0;transform:scale(0);animation:fx-tw 3.4s ease-in-out infinite}
+.fx-tw1{left:22px;top:-5px}.fx-tw2{left:-4px;top:22px;animation-delay:1.1s}
+@keyframes fx-tw{0%,100%{opacity:0;transform:scale(0)}40%,60%{opacity:1;transform:scale(1)}}
+
+/* ---------- 3. touch states (shared) ---------- */
+@media (hover:hover) and (pointer:fine){
+  .fx-svc:hover .fx-tile{transform:translateY(-3px) rotateX(8deg) rotateY(-8deg)}
+}
+.fx-svc:focus-visible .fx-tile,.fx-svc.is-hover .fx-tile{transform:translateY(-3px) rotateX(8deg) rotateY(-8deg)}
+.fx-svc:active .fx-tile,.fx-svc.is-press .fx-tile{transform:scale(.95)}
+
+/* ---------- 4. VARIANT A: liquid glass ---------- */
+/* Layers (all static, rasterised once): tinted body + two colour blobs behind the glass, a soft top lens highlight,
+   a coloured caustic along the bottom edge, a conic specular rim that is brightest top-left and bottom-right,
+   inner edge glow, hairline outline, and contact + ambient shadows. No blur filters. */
+[data-icon-fx="glass"] .fx-tile{background:linear-gradient(128deg,rgba(255,255,255,0) 50%,rgba(255,255,255,.22) 57%,rgba(255,255,255,0) 64%),radial-gradient(75% 75% at 80% 86%,var(--orb) 0%,var(--orb0) 70%),radial-gradient(60% 60% at 14% 18%,var(--orb2) 0%,var(--orb20) 72%),linear-gradient(160deg,var(--hi) 0%,var(--tint) 50%,var(--lo) 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 2px 2px 5px -1px rgba(255,255,255,.62),inset -2px -3px 7px -2px var(--caustic),0 0 0 .5px rgba(26,20,17,.14),0 2px 3px -1px var(--lo-a),0 14px 20px -12px var(--shadow)}
+[data-icon-fx="glass"] .fx-tile::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from 0deg,rgba(255,255,255,.3) 0deg,rgba(255,255,255,.12) 40deg,rgba(255,255,255,.4) 90deg,rgba(255,255,255,1) 135deg,rgba(255,255,255,.4) 180deg,rgba(255,255,255,.1) 235deg,rgba(255,255,255,.6) 285deg,rgba(255,255,255,1) 318deg,rgba(255,255,255,.3) 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+[data-icon-fx="glass"] .fx-tile::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(92% 62% at 30% -6%,rgba(255,255,255,.82) 0%,rgba(255,255,255,.22) 42%,rgba(255,255,255,0) 70%),radial-gradient(56% 26% at 64% 104%,var(--caustic) 0%,rgba(255,255,255,0) 100%)}
+[data-icon-fx="glass"] .fx-tile.fx-dark::after{background:radial-gradient(92% 62% at 30% -6%,rgba(255,255,255,.34) 0%,rgba(255,255,255,.08) 42%,rgba(255,255,255,0) 70%),radial-gradient(56% 26% at 64% 104%,var(--caustic) 0%,rgba(255,255,255,0) 100%)}
+[data-icon-fx="glass"] .fx-tile.fx-dark{box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 2px 2px 5px -1px rgba(255,255,255,.22),inset -2px -3px 7px -2px var(--caustic),0 0 0 .5px rgba(0,0,0,.5),0 2px 3px -1px rgba(0,0,0,.3),0 14px 20px -12px var(--shadow)}
+/* glyph: jewel fill (gradient from fx-defs.html) + crisp light lip + soft coloured shadow */
+[data-icon-fx="glass"] .fx-fill{fill:var(--gf);fill-opacity:.95}
+[data-icon-fx="glass"] .fx-ico{filter:drop-shadow(0 .75px 0 rgba(255,255,255,.85)) drop-shadow(0 5px 4px var(--soft))}
+[data-icon-fx="glass"] .fx-tile.fx-dark .fx-ico{filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+/* light that travels: a sweep on hover / focus, and a rare quiet glint at rest (staggered with --gd per tile) */
+[data-icon-fx="glass"] .fx-sheen{position:absolute;inset:0;border-radius:var(--fx-r);clip-path:inset(0 round var(--fx-r));pointer-events:none}
+[data-icon-fx="glass"] .fx-sheen::before{content:'';position:absolute;top:-10%;bottom:-10%;left:-45%;width:34%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.7),rgba(255,255,255,0));transform:translateX(0) skewX(-14deg);opacity:0;animation:fx-glint 10s ease-in-out var(--gd,0s) infinite}
+@keyframes fx-glint{0%,90%,100%{opacity:0;transform:translateX(0) skewX(-14deg)}92%{opacity:.55}98%{opacity:0;transform:translateX(340%) skewX(-14deg)}}
+@media (hover:hover) and (pointer:fine){
+  [data-icon-fx="glass"] .fx-svc:hover .fx-sheen::before{animation:fx-sheen .8s ease-out 1 forwards}
+}
+[data-icon-fx="glass"] .fx-svc:focus-visible .fx-sheen::before{animation:fx-sheen .8s ease-out 1 forwards}
+[data-icon-fx="glass"] .fx-svc.is-hover .fx-sheen::before{animation:none;opacity:1;transform:translateX(100%) skewX(-14deg)}
+@keyframes fx-sheen{0%{opacity:0;transform:translateX(0) skewX(-14deg)}15%{opacity:1}100%{opacity:0;transform:translateX(340%) skewX(-14deg)}}
+@media (hover:hover) and (pointer:fine){
+  [data-icon-fx="glass"] .fx-svc:hover .fx-tile{box-shadow:inset 0 1px 1px rgba(255,255,255,1),inset 2px 2px 5px -1px rgba(255,255,255,.7),inset -2px -3px 7px -2px var(--caustic),0 0 0 .5px rgba(26,20,17,.14),0 3px 4px -1px var(--lo-a),0 22px 26px -14px var(--shadow)}
+}
+[data-icon-fx="glass"] .fx-svc:focus-visible .fx-tile,[data-icon-fx="glass"] .fx-svc.is-hover .fx-tile{box-shadow:inset 0 1px 1px rgba(255,255,255,1),inset 2px 2px 5px -1px rgba(255,255,255,.7),inset -2px -3px 7px -2px var(--caustic),0 0 0 .5px rgba(26,20,17,.14),0 3px 4px -1px var(--lo-a),0 22px 26px -14px var(--shadow)}
+[data-icon-fx="glass"] .fx-svc:active .fx-tile,[data-icon-fx="glass"] .fx-svc.is-press .fx-tile{box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 2px 2px 5px -1px rgba(255,255,255,.5),inset -2px -3px 6px -2px var(--caustic),0 0 0 .5px rgba(26,20,17,.14),0 1px 2px -1px var(--lo-a),0 6px 9px -6px var(--shadow)}
+
+/* ---------- 5. VARIANT B: satin matte ---------- */
+/* Soft-touch ceramic: two-tone satin body with a wide, edge-free light falloff (no hard highlight), an inset satin plate,
+   a single crisp top lip, soft inner shading and a trade-coloured ambient shadow. Glyph is carved in. */
+[data-icon-fx="matte"] .fx-tile{background:radial-gradient(120% 90% at 12% 0%,rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 60%),linear-gradient(165deg,var(--hi) 0%,var(--tint) 46%,var(--lo) 135%);box-shadow:inset 0 1px 0 var(--lt,rgba(255,255,255,.85)),inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -3px 6px -2px var(--lo-a),inset 0 0 12px -5px var(--lo-a),0 0 0 .5px rgba(26,20,17,.09),0 2px 2px -1px var(--lo-a),0 12px 18px -11px var(--shadow)}
+@supports (color: color-mix(in srgb, red 10%, transparent)){
+  [data-icon-fx="matte"] .fx-tile{background:radial-gradient(70% 70% at 82% 92%,color-mix(in srgb,var(--vivid) 24%,transparent) 0%,transparent 70%),radial-gradient(60% 60% at 12% 10%,color-mix(in srgb,var(--vivid2) 16%,transparent) 0%,transparent 70%),radial-gradient(120% 90% at 12% 0%,rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 60%),linear-gradient(165deg,var(--hi) 0%,var(--tint) 46%,var(--lo) 135%)}
+  [data-icon-fx="matte"] .fx-tile.fx-dark{background:radial-gradient(70% 70% at 82% 92%,color-mix(in srgb,var(--vivid) 30%,transparent) 0%,transparent 70%),radial-gradient(120% 90% at 12% 0%,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 60%),linear-gradient(165deg,var(--hi) 0%,var(--tint) 46%,var(--lo) 135%)}
+}
+[data-icon-fx="matte"] .fx-tile::before{content:'';position:absolute;inset:4px;border-radius:calc(var(--fx-r) - 4px);pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 var(--lo-a),0 0 0 .5px rgba(255,255,255,.18)}
+[data-icon-fx="matte"] .fx-tile.fx-dark{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.05),inset 0 -3px 6px -2px rgba(0,0,0,.5),0 0 0 .5px rgba(0,0,0,.5),0 2px 2px -1px rgba(0,0,0,.3),0 12px 18px -11px var(--shadow)}
+[data-icon-fx="matte"] .fx-tile.fx-dark::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.5)}
+[data-icon-fx="matte"] .fx-fill{fill-opacity:.28}
+[data-icon-fx="matte"] .fx-ico{filter:drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 -.5px 0 var(--lo-a))}
+[data-icon-fx="matte"] .fx-tile.fx-dark .fx-ico{filter:drop-shadow(0 -1px 0 rgba(0,0,0,.6))}
+@media (hover:hover) and (pointer:fine){
+  [data-icon-fx="matte"] .fx-svc:hover .fx-tile{transform:translateY(-2px) rotateX(5deg) rotateY(-5deg);box-shadow:inset 0 1px 0 var(--lt,rgba(255,255,255,.9)),inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -3px 6px -2px var(--lo-a),inset 0 0 12px -5px var(--lo-a),0 0 0 .5px rgba(26,20,17,.09),0 3px 3px -1px var(--lo-a),0 18px 24px -12px var(--shadow)}
+}
+[data-icon-fx="matte"] .fx-svc:focus-visible .fx-tile,[data-icon-fx="matte"] .fx-svc.is-hover .fx-tile{transform:translateY(-2px) rotateX(5deg) rotateY(-5deg);box-shadow:inset 0 1px 0 var(--lt,rgba(255,255,255,.9)),inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -3px 6px -2px var(--lo-a),inset 0 0 12px -5px var(--lo-a),0 0 0 .5px rgba(26,20,17,.09),0 3px 3px -1px var(--lo-a),0 18px 24px -12px var(--shadow)}
+[data-icon-fx="matte"] .fx-svc:active .fx-tile,[data-icon-fx="matte"] .fx-svc.is-press .fx-tile{transform:scale(.96);box-shadow:inset 0 2px 6px var(--lo-a),inset 0 0 10px -2px var(--lo-a),inset 0 -1px 0 rgba(255,255,255,.55),0 0 0 .5px rgba(26,20,17,.09),0 1px 2px -1px var(--lo-a)}
+
+/* ---------- 6. pause off-screen (toggle [data-fx-paused] with IntersectionObserver) ---------- */
+.fx-svc[data-fx-paused] .fx-ico,.fx-svc[data-fx-paused] .fx-spark,.fx-svc[data-fx-paused] .fx-drip,.fx-svc[data-fx-paused] .fx-tw,.fx-svc[data-fx-paused] .fx-sheen::before{animation-play-state:paused}
+
+/* ---------- 7. reduced motion: no loops, no tilt, no sweep ---------- */
+@media (prefers-reduced-motion: reduce){
+  .fx-tile,.fx-svc{transition:none}
+  .fx-svc:not(.fx-frozen) .fx-ico,.fx-svc:not(.fx-frozen) .fx-spark,.fx-svc:not(.fx-frozen) .fx-drip,.fx-svc:not(.fx-frozen) .fx-tw{animation:none!important;will-change:auto}
+  .fx-svc .fx-sheen::before{animation:none!important}
+  .fx-svc:hover .fx-tile,.fx-svc:focus-visible .fx-tile,.fx-svc:active .fx-tile{transform:none}
+}
+
+/* ---------- 8. docs/demo helpers only (not needed in the app) ---------- */
+.fx-frozen .fx-ico,.fx-frozen .fx-spark,.fx-frozen .fx-drip,.fx-frozen .fx-tw{animation-play-state:paused!important;animation-delay:var(--fd)!important}
+
+/* ---------- 9. optional: gentle float for illustrations (hard-hat banner art, card cover watermark) ---------- */
+.fx-float{animation:fx-float 6s ease-in-out infinite}
+@keyframes fx-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion: reduce){.fx-float{animation:none!important}}

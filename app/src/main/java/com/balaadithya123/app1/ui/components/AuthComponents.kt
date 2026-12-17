@@ -37,7 +37,7 @@ fun BcAuthHeading(title: String, subtitle: String, modifier: Modifier = Modifier
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = title,
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
             lineHeight = 29.sp,

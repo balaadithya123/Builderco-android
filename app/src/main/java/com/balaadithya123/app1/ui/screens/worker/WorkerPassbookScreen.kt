@@ -29,6 +29,7 @@ import com.balaadithya123.app1.ui.components.BcDashboardSkeleton
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.PortalEmptyCard
 import com.balaadithya123.app1.ui.components.PortalTopAppBar
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 import java.time.LocalDate
 
@@ -54,11 +55,13 @@ fun WorkerPassbookScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PortalTopAppBar(
-                portalBadge = "WORK PASSBOOK",
-                isRefreshing = state.passbookLoading,
-                onRefresh = onRefresh,
-                refreshTestTag = "worker_passbook_refresh"
+            BcTopBar(
+                title = "Work passbook",
+                subtitle = "Job slips and transparent rates",
+                actionIcon = Icons.Rounded.Refresh,
+                actionContentDescription = "Refresh passbook",
+                actionTestTag = "worker_passbook_refresh",
+                onAction = onRefresh
             )
         },
         floatingActionButton = {
@@ -106,18 +109,11 @@ fun WorkerPassbookScreen(
             }
 
             item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Job Slips (${jobs.size})") }
-                    SegmentedButton(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Typical Rates (${editableRates.size})") }
-                }
+                BcSortTabs(
+                    labels = listOf("Job Slips (${jobs.size})", "Typical Rates (${editableRates.size})"),
+                    selectedIndex = tab,
+                    onSelect = { tab = it }
+                )
             }
 
             if (tab == 0) {
@@ -135,11 +131,7 @@ fun WorkerPassbookScreen(
                             JobStatus.DECLINED, JobStatus.CANCELLED -> DangerRose
                             JobStatus.PENDING -> WarningAmber
                         }
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
+                        BcCard {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -147,15 +139,14 @@ fun WorkerPassbookScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(slip.serviceLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                                    Surface(color = statusColor.copy(alpha = 0.14f), shape = RoundedCornerShape(8.dp)) {
-                                        Text(
-                                            slip.status.name,
-                                            color = statusColor,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
+                                     BcPill(
+                                         text = slip.status.name,
+                                         tone = when (slip.status) {
+                                             JobStatus.CONFIRMED -> BcTone.Trust
+                                             JobStatus.DECLINED, JobStatus.CANCELLED -> BcTone.Neutral
+                                             JobStatus.PENDING -> BcTone.Accent
+                                         }
+                                     )
                                 }
                                 if (slip.description.isNotBlank()) {
                                     Text(slip.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -210,11 +201,7 @@ fun WorkerPassbookScreen(
                     }
                 } else {
                     items(editableRates, key = { it.id }) { r ->
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
+                        BcCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically,

@@ -28,6 +28,32 @@ data class AuthSession(
     val avatarUrl: String = ""
 )
 
+/**
+ * One account record shared by every role on app and web (`public.user_profiles`).
+ * The login email lives in Supabase Auth; [contactEmail] is display data and may
+ * differ. [phoneVerified] is only ever set by the server after a real OTP check.
+ */
+@Serializable
+data class UserProfile(
+    val userId: String = "",
+    val fullName: String = "",
+    val phone: String = "",
+    val contactEmail: String = "",
+    val addressLine1: String = "",
+    val addressLine2: String = "",
+    val area: String = "",
+    val city: String = "",
+    val state: String = "",
+    val postalPincode: String = "",
+    val phoneVerified: Boolean = false
+) {
+    val hasAddress: Boolean
+        get() = addressLine1.isNotBlank() &&
+            city.isNotBlank() &&
+            state.isNotBlank() &&
+            postalPincode.length == 6
+}
+
 @Serializable
 enum class RateUnit(val label: String) {
     JOB("per job"),
@@ -61,6 +87,14 @@ data class Worker(
     val about: String,
     val services: List<String>,
     val portfolioLabels: List<String> = emptyList(),
+    // Account and address fields. Defaults keep previously stored workers loading unchanged.
+    val email: String = "",
+    val city: String = "",
+    val addressLine1: String = "",
+    val addressLine2: String = "",
+    val state: String = "",
+    val postalPincode: String = "",
+    val phoneVerified: Boolean = false,
     val agencyName: String? = null,
     val trustFlagged: Boolean = false,
     val distanceKm: Double = 2.4,
@@ -86,11 +120,18 @@ data class Agency(
     val description: String,
     val agencyCode: String,
     val rating: Double = 4.8,
+    val reviewsCount: Int = 0,
     val linkedWorkerIds: List<String> = emptyList(),
     val businessRegistrationNumber: String = "",
     val logoUrl: String = "",
     val latitude: Double? = null,
-    val longitude: Double? = null
+    val longitude: Double? = null,
+    // Account and address fields; defaults keep existing saved agencies loading.
+    val addressLine1: String = "",
+    val addressLine2: String = "",
+    val state: String = "",
+    val postalPincode: String = "",
+    val ownerUserId: String = ""
 )
 
 @Serializable
@@ -189,7 +230,27 @@ data class Supplier(
     val contactName: String,
     val phone: String,
     val rating: Double,
-    val products: List<SupplierProduct>
+    val products: List<SupplierProduct>,
+    val reviewsCount: Int = 0,
+    // Account fields. Defaults keep previously stored suppliers loading unchanged.
+    val email: String = "",
+    val addressLine1: String = "",
+    val addressLine2: String = "",
+    val state: String = "",
+    val postalPincode: String = "",
+    val ownerUserId: String = "",
+    val isVerified: Boolean = false
+)
+
+@Serializable
+data class RatingReview(
+    val id: String,
+    val targetType: String,
+    val targetId: String,
+    val rating: Int,
+    val feedback: String = "",
+    val authorName: String = "Builderco customer",
+    val createdAt: String = ""
 )
 
 @Serializable

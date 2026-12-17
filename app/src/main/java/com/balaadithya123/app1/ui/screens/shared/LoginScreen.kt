@@ -29,7 +29,8 @@ fun LoginScreen(
     onBack: () -> Unit,
     onClearError: () -> Unit,
     onSignIn: (email: String, password: String, rememberMe: Boolean, onSuccess: (UserRole) -> Unit) -> Unit,
-    onSignUpCustomer: (name: String, phone: String, email: String, password: String, onSuccess: () -> Unit) -> Unit,
+    onSignUpCustomer: (name: String, phone: String, email: String, password: String, addressLine1: String, addressLine2: String, area: String, city: String, state: String, postalPincode: String, onSuccess: () -> Unit) -> Unit,
+    onForgotPassword: (email: String, onResult: (Boolean, String) -> Unit) -> Unit,
     onSignedInRoute: (UserRole) -> Unit,
     onOpenRegisterWorkerOrAgency: () -> Unit,
     modifier: Modifier = Modifier
@@ -42,6 +43,17 @@ fun LoginScreen(
 
     var fullName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var addressLine1 by remember { mutableStateOf("") }
+    var addressLine2 by remember { mutableStateOf("") }
+    var area by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
+    var stateName by remember { mutableStateOf("") }
+    var postalPin by remember { mutableStateOf("") }
+    var formError by remember { mutableStateOf<String?>(null) }
+    var resetNotice by remember { mutableStateOf<String?>(null) }
+    var resetIsError by remember { mutableStateOf(false) }
+
+    val signUpAddressError = ProfileValidation.addressError(addressLine1, area, city, stateName, postalPin)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -109,7 +121,7 @@ fun LoginScreen(
                                 }
                                 Text(
                                     text = "One login, any role",
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DisplayFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -128,12 +140,20 @@ fun LoginScreen(
                             BcAuthTabs(
                                 labels = listOf("Sign In", "New Customer"),
                                 selectedIndex = modeTab,
-                                onSelect = { modeTab = it; onClearError() },
+                                onSelect = { modeTab = it; formError = null; onClearError() },
                                 tags = listOf("auth_mode_signin", "auth_mode_signup")
                             )
 
                             if (!state.authError.isNullOrBlank()) {
                                 BcAuthNotice(message = state.authError, isError = true)
+                            }
+
+                            if (!formError.isNullOrBlank()) {
+                                BcAuthNotice(message = formError!!, isError = true)
+                            }
+
+                            if (!resetNotice.isNullOrBlank()) {
+                                BcAuthNotice(message = resetNotice!!, isError = resetIsError)
                             }
 
                             if (modeTab == 1) {
@@ -171,6 +191,59 @@ fun LoginScreen(
                             )
 
                             if (modeTab == 0) {
+                                TextButton(
+                                    onClick = {
+                                        resetNotice = null
+                                        onForgotPassword(email) { ok, message ->
+                                            resetIsError = !ok
+                                            resetNotice = message
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("login_forgot_password_button")
+                                ) {
+                                    Text(
+                                        text = "Forgot password?",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = BrandOrange
+                                    )
+                                }
+                            }
+
+                            if (modeTab == 1) {
+                                BcAddressSection(
+                                    addressLine1 = addressLine1,
+                                    addressLine2 = addressLine2,
+                                    area = area,
+                                    city = city,
+                                    state = stateName,
+                                    postalPincode = postalPin,
+                                    onAddressLine1Change = {
+                                        addressLine1 = it
+                                        formError = null
+                                    },
+                                    onAddressLine2Change = { addressLine2 = it },
+                                    onAreaChange = {
+                                        area = it
+                                        formError = null
+                                    },
+                                    onCityChange = {
+                                        city = it
+                                        formError = null
+                                    },
+                                    onStateChange = {
+                                        stateName = it
+                                        formError = null
+                                    },
+                                    onPostalPincodeChange = {
+                                        postalPin = it
+                                        formError = null
+                                    },
+                                    testTagPrefix = "customer_address"
+                                )
+                            }
+
+                            if (modeTab == 0) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -195,11 +268,29 @@ fun LoginScreen(
                                 loading = state.authLoading,
                                 tag = "login_submit_button",
                                 onClick = {
+                                    formError = null
                                     if (modeTab == 0) {
                                         onSignIn(email, password, rememberMe, onSignedInRoute)
                                     } else {
-                                        onSignUpCustomer(fullName, phone, email, password) {
-                                            onSignedInRoute(UserRole.CUSTOMER)
+                                        when {
+                                            fullName.isBlank() -> formError = "Add your name to continue."
+                                            !ProfileValidation.isEmail(email) -> formError = "Add a valid email address."
+                                            password.length < 6 -> formError = "Use a password of at least 6 characters."
+                                            signUpAddressError != null -> formError = signUpAddressError
+                                            else -> onSignUpCustomer(
+                                                fullName,
+                                                phone,
+                                                email,
+                                                password,
+                                                addressLine1.trim(),
+                                                addressLine2.trim(),
+                                                area.trim(),
+                                                city.trim(),
+                                                stateName.trim(),
+                                                postalPin.trim()
+                                            ) {
+                                                onSignedInRoute(UserRole.CUSTOMER)
+                                            }
                                         }
                                     }
                                 }
@@ -220,7 +311,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = "Are you a Trade Pro, Service Agency or Material Supplier?",
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )

@@ -1,13 +1,18 @@
 package com.balaadithya123.app1.ui.screens.customer
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
@@ -15,10 +20,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.domain.*
@@ -30,6 +42,8 @@ import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.BcGuestLockOverlay
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.components.design.BcMiniProCard
+import com.balaadithya123.app1.ui.components.design.BcSegmentedTabs
 import com.balaadithya123.app1.ui.components.guestLockBlur
 import com.balaadithya123.app1.ui.theme.*
 
@@ -49,6 +63,9 @@ fun MessagesScreen(
     val globalActions = com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions.current
     var selectedTab by remember { mutableStateOf(0) } // 0 = AI Concierge, 1 = Callbacks
     var chatInput by remember { mutableStateOf("") }
+    // The floating nav island owns the bottom of the window; when the keyboard
+    // is open the composer rides the IME instead and the island gap collapses.
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -75,7 +92,7 @@ fun MessagesScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(s.messagesTitle, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                    Text(s.messagesTitle, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
                     Text(s.messagesSubtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -94,25 +111,18 @@ fun MessagesScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    shape = SegmentedButtonDefaults.itemShape(0, 2),
-                    modifier = Modifier.testTag("messages_tab_concierge")
-                ) { Text(s.conciergeTab, fontSize = 12.sp) }
-                val displayedCallbacksCount = when (state.data.authSession?.role) {
-                    UserRole.WORKER -> state.workerCallbacks.size
-                    UserRole.AGENCY -> state.agencyDashboard.callbacks.size
-                    else -> state.data.callbacks.size
-                }
-                SegmentedButton(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    shape = SegmentedButtonDefaults.itemShape(1, 2),
-                    modifier = Modifier.testTag("messages_tab_callbacks")
-                ) { Text("${s.callbacksTab} ($displayedCallbacksCount)", fontSize = 11.sp) }
+            val displayedCallbacksCount = when (state.data.authSession?.role) {
+                UserRole.WORKER -> state.workerCallbacks.size
+                UserRole.AGENCY -> state.agencyDashboard.callbacks.size
+                else -> state.data.callbacks.size
             }
+            BcSegmentedTabs(
+                labels = listOf(s.conciergeTab, "${s.callbacksTab} ($displayedCallbacksCount)"),
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                icons = listOf(Icons.Rounded.AutoAwesome, Icons.Rounded.CalendarMonth),
+                testTags = listOf("messages_tab_concierge", "messages_tab_callbacks")
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -165,76 +175,39 @@ fun MessagesScreen(
                                 if (msg.matchedWorkerIds.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     msg.matchedWorkerIds.mapNotNull { id -> state.data.workers.find { it.id == id } }.forEach { w ->
-                                        Surface(
+                                        BcMiniProCard(
+                                            worker = w,
+                                            onOpen = { onOpenWorkerProfile(w.id) },
+                                            onCall = { IntentActions.dialWorker(context, w.phone) },
+                                            onWhatsApp = {
+                                                IntentActions.openWhatsApp(
+                                                    context,
+                                                    w.phone,
+                                                    "Hi ${w.name}, matched via Builderco Concierge."
+                                                )
+                                            },
                                             modifier = Modifier
-                                                .fillMaxWidth(0.92f)
-                                                .padding(vertical = 3.dp)
-                                                .clickable { onOpenWorkerProfile(w.id) },
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = MaterialTheme.colorScheme.surface,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(w.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                                    Text("${w.category} • ${w.locality} • ${w.rating}★", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                }
-                                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    IconButton(onClick = {
-                                                        gate.guard("call professionals") {
-                                                            IntentActions.dialWorker(context, w.phone)
-                                                        }
-                                                    }) {
-                                                        Icon(Icons.Rounded.Phone, contentDescription = "Call ${w.name}", tint = BrandOrange)
-                                                    }
-                                                    IconButton(onClick = {
-                                                        gate.guard("message professionals") {
-                                                            IntentActions.openWhatsApp(context, w.phone, "Hi ${w.name}, matched via Builderco Concierge.")
-                                                        }
-                                                    }) {
-                                                        Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp ${w.name}", tint = WhatsAppGreen)
-                                                    }
-                                                }
-                                            }
-                                        }
+                                                .fillMaxWidth(0.94f)
+                                                .padding(vertical = 4.dp)
+                                        )
                                     }
                                 }
                             }
                         }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = chatInput,
-                            onValueChange = { chatInput = it },
-                            placeholder = { Text("Describe the repair or job...") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.weight(1f).testTag("concierge_chat_input")
-                        )
-                        FilledIconButton(
-                            onClick = {
-                                if (chatInput.isNotBlank()) {
-                                    onSendChat(chatInput)
-                                    chatInput = ""
-                                }
-                            },
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = BrandOrange),
-                            modifier = Modifier.size(48.dp).testTag("concierge_send_button")
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = OnAccentInk)
+                    ConciergeComposer(
+                        value = chatInput,
+                        onValueChange = { chatInput = it },
+                        placeholder = s.chatInputPlaceholder,
+                        imeVisible = imeVisible,
+                        onSend = {
+                            if (chatInput.isNotBlank()) {
+                                onSendChat(chatInput)
+                                chatInput = ""
+                            }
                         }
-                    }
+                    )
                 }
 
                 1 -> {
@@ -253,7 +226,7 @@ fun MessagesScreen(
                             .fillMaxSize()
                             .guestLockBlur(locked),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp)
+                        contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         items(activeCallbacks, key = { it.id }) { cb ->
                             Surface(
@@ -300,6 +273,141 @@ fun MessagesScreen(
                 }
             }
         }
+        }
+    }
+}
+
+/**
+ * Concierge composer.
+ *
+ * Two constraints shape it:
+ *  - the floating nav island owns the bottom 88dp of the window, so the shell
+ *    keeps a matching gap while the keyboard is closed;
+ *  - `imePadding()` lifts the whole bar above the soft keyboard, so the field
+ *    you are typing into never disappears behind it.
+ *
+ * The shell is a warm accent-tinted card with a sparkle chip and a raised send
+ * orb instead of the stock outlined text field.
+ */
+@Composable
+private fun ConciergeComposer(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    imeVisible: Boolean,
+    onSend: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .padding(bottom = if (imeVisible) 10.dp else 112.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .shadow(
+                    elevation = 10.dp,
+                    shape = RoundedCornerShape(28.dp),
+                    ambientColor = BrandOrange.copy(alpha = 0.30f),
+                    spotColor = BrandOrange.copy(alpha = 0.45f)
+                ),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.28f)),
+            shadowElevation = 0.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                BrandOrange.copy(alpha = 0.16f),
+                                BrandOrange.copy(alpha = 0.03f)
+                            )
+                        )
+                    )
+                    .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(BrandOrange.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = BrandOrange,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontFamily = BodyFontFamily,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(BrandOrange),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { onSend() }),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("concierge_chat_input"),
+                    decorationBox = { innerTextField ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 13.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (value.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .shadow(
+                    elevation = 14.dp,
+                    shape = CircleShape,
+                    ambientColor = BrandOrange.copy(alpha = 0.35f),
+                    spotColor = BrandOrange.copy(alpha = 0.50f)
+                )
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(listOf(BrandOrange, BrandOrangeDeep))
+                )
+                .clickable(onClick = onSend)
+                .testTag("concierge_send_button"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Send,
+                contentDescription = "Send message",
+                tint = OnAccentInk,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.model.PortfolioScreeningItem
 import com.balaadithya123.app1.ui.AppUiState
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,14 +55,11 @@ fun PortfolioScreenerScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("Portfolio Photo Screener", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("screener_back_button")) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            BcTopBar(
+                title = "Portfolio photo screener",
+                subtitle = "Build trust with real work",
+                onBack = onBack,
+                actionTestTag = "screener_back_button"
             )
         }
     ) { innerPadding ->
@@ -71,11 +69,7 @@ fun PortfolioScreenerScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Surface(
-                    color = BrandOrangeSoft,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.35f))
-                ) {
+                    BcCard {
                     Row(
                         modifier = Modifier.padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -93,33 +87,26 @@ fun PortfolioScreenerScreen(
 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KpiChip("Approved", approvedCount, VerifiedEmerald, Modifier.weight(1f))
-                    KpiChip("Review", reviewCount, WarningAmber, Modifier.weight(1f))
-                    KpiChip("Rejected", rejectedCount, DangerRose, Modifier.weight(1f))
+                    BcStatTile("$approvedCount", "Approved", Icons.Rounded.CheckCircle, Modifier.weight(1f))
+                    BcStatTile("$reviewCount", "Review", Icons.Rounded.Schedule, Modifier.weight(1f))
+                    BcStatTile("$rejectedCount", "Rejected", Icons.Rounded.Block, Modifier.weight(1f))
                 }
             }
 
             item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(selected = activeTab == 0, onClick = { activeTab = 0 }, shape = SegmentedButtonDefaults.itemShape(0, 2)) {
-                        Text("Worker Upload")
-                    }
-                    SegmentedButton(selected = activeTab == 1, onClick = { activeTab = 1 }, shape = SegmentedButtonDefaults.itemShape(1, 2)) {
-                        Text("Admin Queue (${state.portfolioQueue.size})")
-                    }
-                }
+                BcSortTabs(
+                    labels = listOf("Worker Upload", "Admin Queue (${state.portfolioQueue.size})"),
+                    selectedIndex = activeTab,
+                    onSelect = { activeTab = it }
+                )
             }
 
             if (activeTab == 0) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
+                    BcCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(value = caption, onValueChange = { caption = it }, label = { Text("Job Photo Caption") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Trade Category") }, modifier = Modifier.fillMaxWidth())
+                            BcFormField(value = caption, onValueChange = { caption = it }, label = "Job Photo Caption", modifier = Modifier.fillMaxWidth())
+                            BcFormField(value = category, onValueChange = { category = it }, label = "Trade Category", modifier = Modifier.fillMaxWidth())
                             Button(
                                 onClick = {
                                     photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -155,14 +142,12 @@ fun PortfolioScreenerScreen(
 
 @Composable
 private fun KpiChip(label: String, count: Int, color: Color, modifier: Modifier = Modifier) {
-    Surface(
+    BcCard(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = color.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.35f))
     ) {
-        Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$count", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = color)
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("$count", fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = color)
+            Spacer(Modifier.width(6.dp))
             Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = color)
         }
     }
@@ -179,27 +164,18 @@ private fun ScreeningQueueCard(
         "rejected" -> DangerRose
         else -> WarningAmber
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    BcCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(item.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Text("${item.workerName} • ${item.category}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Surface(color = badgeColor.copy(alpha = 0.14f), shape = RoundedCornerShape(8.dp)) {
-                    Text(
-                        text = item.verdict.uppercase(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
+                BcPill(text = item.verdict.replace('_', ' ').replaceFirstChar { it.uppercase() }, tone = when (item.verdict) {
+                    "approved" -> BcTone.Trust
+                    "rejected" -> BcTone.Neutral
+                    else -> BcTone.Accent
+                })
             }
             item.reasons.forEach { reason ->
                 Text("• $reason", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

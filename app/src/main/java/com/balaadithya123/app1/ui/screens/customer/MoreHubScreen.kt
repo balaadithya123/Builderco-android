@@ -28,6 +28,7 @@ import com.balaadithya123.app1.ui.components.design.BcSectionHeader
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.navigation.AppRoute
+import com.balaadithya123.app1.ui.components.VerifyPhoneRow
 import com.balaadithya123.app1.ui.theme.*
 
 @Composable
@@ -37,6 +38,7 @@ fun MoreHubScreen(
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
+    onVerifyPhone: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val effectiveDark = data.darkMode ?: true
@@ -56,14 +58,14 @@ fun MoreHubScreen(
                 .widthIn(max = 880.dp)
                 .fillMaxWidth()
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(horizontal = BcSpaceGutter, vertical = 16.dp),
+            contentPadding = PaddingValues(start = BcSpaceGutter, end = BcSpaceGutter, top = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
                 Column {
                     Text(
                         text = s.accountPortalsTitle,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                         letterSpacing = (-0.5).sp
@@ -130,7 +132,7 @@ fun MoreHubScreen(
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     session.name,
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DisplayFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 17.sp
                                 )
@@ -176,6 +178,11 @@ fun MoreHubScreen(
                                         modifier = Modifier.weight(1f).testTag("customer_edit_city")
                                     )
                                 }
+                                VerifyPhoneRow(
+                                    phone = data.userProfile?.phone ?: editPhone,
+                                    verified = data.userProfile?.phoneVerified ?: false,
+                                    onVerify = onVerifyPhone
+                                )
                                 Button(
                                     onClick = { onSaveCustomerProfile(editName, editPhone, editCity) },
                                     enabled = editName.isNotBlank(),

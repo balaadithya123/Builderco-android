@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -70,7 +69,7 @@ fun PortalTopAppBar(
                     Text(
                         text = portalBadge,
                         color = BrandOrange,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.sp,
                         letterSpacing = 0.4.sp,
@@ -86,16 +85,6 @@ fun PortalTopAppBar(
                 compact = true
             )
             Spacer(modifier = Modifier.width(4.dp))
-            IconButton(
-                onClick = globalActions.onOpenVoiceAssistant,
-                modifier = Modifier.testTag("portal_voice_call_button")
-            ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Rounded.RecordVoiceOver,
-                    contentDescription = s.startVoiceCall,
-                    tint = BrandOrange
-                )
-            }
             if (onRefresh != null) {
                 IconButton(
                     onClick = onRefresh,
@@ -148,7 +137,7 @@ fun ProfileCompletenessCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(title, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(title, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text("$doneCount of ${items.size} steps completed", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Surface(
@@ -158,7 +147,7 @@ fun ProfileCompletenessCard(
                     Text(
                         text = "$pct%",
                         color = accent,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -241,7 +230,7 @@ fun PortalStatTile(
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = value,
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DisplayFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
                 color = accent

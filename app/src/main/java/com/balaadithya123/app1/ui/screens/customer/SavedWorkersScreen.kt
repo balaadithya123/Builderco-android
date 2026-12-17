@@ -50,7 +50,7 @@ fun SavedWorkersScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("My Saved Circle", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold)
+                        Text("My Saved Circle", fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold)
                         Text("Trusted pros & personal job notes", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },

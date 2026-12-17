@@ -1,10 +1,9 @@
 package com.balaadithya123.app1.ui.screens.supplier
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -23,6 +22,8 @@ import com.balaadithya123.app1.data.model.*
 import com.balaadithya123.app1.data.remote.*
 import com.balaadithya123.app1.data.seed.*
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.components.RatingReviewSheet
 import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 
@@ -33,9 +34,11 @@ fun SupplierProfileScreen(
     pincode: String,
     data: PersistedAppData,
     onBack: () -> Unit,
+    onAddRating: (String, String, Int, String) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val gate = LocalContactGate.current
     val supplier = remember(data.suppliers, supplierId) {
         data.suppliers.find { it.id == supplierId }
     } ?: return
@@ -50,6 +53,10 @@ fun SupplierProfileScreen(
     val pin = pincode.trim()
     val validPin = MaterialsLogic.isValidPincode(pin)
     val deliversToPin = validPin && MaterialsLogic.supplierCoversPincode(supplier, pin)
+    var showRatingSheet by remember { mutableStateOf(false) }
+    val supplierReviews = remember(data.ratingReviews, supplier.id) {
+        data.ratingReviews.filter { it.targetType == "supplier" && it.targetId == supplier.id }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -80,11 +87,26 @@ fun SupplierProfileScreen(
                         .fillMaxWidth()
                 )
             }
+            item {
+                Surface(
+                    modifier = Modifier.widthIn(max = BcContentMaxWidth).fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = BcCardShape
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { showRatingSheet = true }.padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("★ ${"%.1f".format(supplier.rating)} · ${supplier.reviewsCount} reviews",
+                            fontWeight = FontWeight.Bold, color = BrandOrange)
+                    }
+                }
+            }
 
             item {
                 Text(
                     text = "Items",
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -143,6 +165,18 @@ fun SupplierProfileScreen(
             }
         }
     }
+    if (showRatingSheet) {
+        RatingReviewSheet(
+            targetName = supplier.name,
+            reviews = supplierReviews,
+            isAuthenticated = data.authSession != null,
+            onDismiss = { showRatingSheet = false },
+            onSubmit = { rating, feedback ->
+                onAddRating("supplier", supplier.id, rating, feedback)
+            },
+            onRequestSignIn = { gate.requireSignIn("leave a rating") }
+        )
+    }
 }
 
 @Composable
@@ -153,20 +187,14 @@ private fun SupplierHeaderCard(
     deliversToPincode: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        shape = BcCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    BcCard(modifier = modifier) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = supplier.name,
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DisplayFontFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
                 lineHeight = 27.sp,
@@ -265,13 +293,7 @@ private fun SupplierItemRow(
 ) {
     val stale = MaterialsLogic.isPriceStale(product.priceUpdatedAt)
 
-    Surface(
-        modifier = modifier,
-        shape = BcCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    BcCard(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -304,29 +326,7 @@ private fun SupplierItemRow(
                 }
                 if (stale) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Surface(
-                        color = WarningAmber.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Schedule,
-                                contentDescription = null,
-                                tint = WarningAmber,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Older quote (>14d)",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = WarningAmber
-                            )
-                        }
-                    }
+                    BcPill("Older quote (>14d)", tone = BcTone.Accent)
                 }
             }
 
@@ -348,7 +348,7 @@ private fun SupplierItemRow(
                 }
                 Text(
                     text = quantity.toString(),
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onSurface,

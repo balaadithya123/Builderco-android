@@ -1,16 +1,13 @@
 package com.balaadithya123.app1.ui.screens.agency
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -18,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.*
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
-import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.theme.*
 
 @Composable
@@ -33,7 +30,6 @@ fun AgencyDashboardScreen(
 ) {
     val context = LocalContext.current
     val s = LocalAppStrings.current
-    val globalActions = LocalGlobalAssistantActions.current
     val session = state.data.authSession
     val payload = state.agencyDashboard
     val agency = payload.agency
@@ -64,11 +60,13 @@ fun AgencyDashboardScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PortalTopAppBar(
-                portalBadge = "AGENCY PORTAL",
-                isRefreshing = state.agencyDashLoading,
-                onRefresh = onRefresh,
-                refreshTestTag = "agency_dash_refresh"
+            BcTopBar(
+                title = "Agency dashboard",
+                subtitle = agencyName,
+                actionIcon = Icons.Rounded.Refresh,
+                actionContentDescription = "Refresh agency dashboard",
+                actionTestTag = "agency_dash_refresh",
+                onAction = onRefresh
             )
         }
     ) { innerPadding ->
@@ -95,16 +93,12 @@ fun AgencyDashboardScreen(
 
             if (!state.dashboardError.isNullOrBlank()) {
                 item {
-                    Surface(
-                        color = DangerRose.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, DangerRose.copy(alpha = 0.4f))
-                    ) {
+                    BcCard {
                         Text(
                             text = state.dashboardError,
                             color = DangerRose,
                             fontSize = 12.sp,
-                            modifier = Modifier.padding(12.dp)
+                            modifier = Modifier.padding(16.dp)
                         )
                     }
                 }
@@ -112,35 +106,22 @@ fun AgencyDashboardScreen(
 
             // Agency Identity Hero Card
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BcCard {
+                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(agencyName, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                                Text(agencyName, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
                                 Text("$agencyLoc • Team Size: $teamBand", fontSize = 13.sp, color = BrandOrange, fontWeight = FontWeight.SemiBold)
                                 if (!session?.email.isNullOrBlank()) {
                                     Text(session!!.email, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             if (agency?.verified == true) {
-                                Surface(color = VerifiedBlue.copy(alpha = 0.14f), shape = RoundedCornerShape(10.dp)) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.Verified, contentDescription = "Verified Agency", tint = VerifiedBlue, modifier = Modifier.size(14.dp))
-                                        Text("Verified", color = VerifiedBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
+                                BcPill("Verified", tone = BcTone.Trust)
                             }
                         }
 
@@ -158,29 +139,25 @@ fun AgencyDashboardScreen(
             // KPI Metrics Row
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PortalStatTile("Workers", "${roster.size}", Modifier.weight(1f))
-                    PortalStatTile("Available", "${roster.count { it.availableToday }}", Modifier.weight(1f), VerifiedEmerald)
-                    PortalStatTile("Projects", "${projects.size}", Modifier.weight(1f), BrandCoral)
-                    PortalStatTile("Callbacks", "${callbacks.size}", Modifier.weight(1f), VerifiedBlue)
+                    BcStatTile("${roster.size}", "Workers", Icons.Rounded.Groups, Modifier.weight(1f))
+                    BcStatTile("${roster.count { it.availableToday }}", "Available", Icons.Rounded.EventAvailable, Modifier.weight(1f))
+                    BcStatTile("${projects.size}", "Projects", Icons.Rounded.Assignment, Modifier.weight(1f))
+                    BcStatTile("${callbacks.size}", "Callbacks", Icons.Rounded.PhoneCallback, Modifier.weight(1f))
                 }
             }
 
             // Agency Invite Code Card (Copy + Share)
             item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = BrandOrangeSoft,
-                    border = BorderStroke(1.dp, BrandOrange.copy(alpha = 0.25f))
-                ) {
+                BcCard {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(s.agencyInviteCodeTitle, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandCoral)
-                            Text(inviteCode, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = BrandOrange)
-                            Text(s.agencyInviteCodeSub, fontSize = 11.sp, color = BrandCoral)
+                            Text(s.agencyInviteCodeTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(inviteCode, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = BrandOrange)
+                            Text(s.agencyInviteCodeSub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Row {
                             IconButton(
@@ -205,30 +182,29 @@ fun AgencyDashboardScreen(
             // Quick Actions
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    BcSolidButton(
+                        label = s.assignProjectBtn,
+                        icon = Icons.Rounded.AddTask,
                         onClick = onOpenProjects,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("agency_quick_projects")
-                    ) {
-                        Icon(Icons.Rounded.AddTask, contentDescription = null, tint = OnAccentInk, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(s.assignProjectBtn, color = OnAccentInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    OutlinedButton(
+                        modifier = Modifier.weight(1f).testTag("agency_quick_projects")
+                    )
+                    BcSolidButton(
+                        label = "${s.navTeam} (${roster.size})",
+                        icon = Icons.Rounded.Groups,
                         onClick = onOpenTeam,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("agency_quick_team")
-                    ) {
-                        Icon(Icons.Rounded.Groups, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("${s.navTeam} (${roster.size})", color = BrandOrange, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
+                        container = MaterialTheme.colorScheme.surfaceVariant,
+                        content = BrandOrange,
+                        modifier = Modifier.weight(1f).testTag("agency_quick_team")
+                    )
                 }
             }
 
             // Agency Quality / Completeness Score
             item {
+                BcSectionHeading(
+                    title = "Agency readiness",
+                    subtitle = "Keep your agency profile complete and ready for new work."
+                )
                 ProfileCompletenessCard(
                     title = "Agency Quality & Completeness",
                     items = completenessItems,

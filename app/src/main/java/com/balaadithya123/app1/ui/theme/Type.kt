@@ -11,97 +11,105 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.R
 
-// Two families only:
-//  - Space Grotesk for headings and numerals
-//  - Plus Jakarta Sans for UI copy and body
-// Both files are variable fonts; each weight is pinned on the wght axis so the
-// platform renders the true drawn weight instead of faking bold via stroke widening.
-private fun spaceGrotesk(weight: FontWeight) = Font(
-    resId = R.font.space_grotesk,
+// Two families, matching the Home redesign:
+//  - Bricolage Grotesque for display, headings and numerals (tight, characterful)
+//  - Inter for body copy, labels and controls (neutral, legible at 13-15sp)
+// Both are variable fonts; each weight is pinned on the wght axis so the platform
+// renders the drawn weight instead of faking bold with stroke widening.
+private fun display(weight: FontWeight) = Font(
+    resId = R.font.bricolage_grotesque,
     weight = weight,
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))
 )
 
-private fun plusJakarta(weight: FontWeight) = Font(
-    resId = R.font.plus_jakarta_sans,
+private fun body(weight: FontWeight) = Font(
+    resId = R.font.inter,
     weight = weight,
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))
 )
 
-val SpaceGroteskFontFamily = FontFamily(
-    spaceGrotesk(FontWeight.Normal),
-    spaceGrotesk(FontWeight.Medium),
-    spaceGrotesk(FontWeight.SemiBold),
-    spaceGrotesk(FontWeight.Bold),
-    spaceGrotesk(FontWeight.ExtraBold)
+val DisplayFontFamily = FontFamily(
+    display(FontWeight.Normal),
+    display(FontWeight.Medium),
+    display(FontWeight.SemiBold),
+    display(FontWeight.Bold),
+    display(FontWeight.ExtraBold)
 )
 
-val PlusJakartaFontFamily = FontFamily(
-    plusJakarta(FontWeight.Normal),
-    plusJakarta(FontWeight.Medium),
-    plusJakarta(FontWeight.SemiBold),
-    plusJakarta(FontWeight.Bold),
-    plusJakarta(FontWeight.ExtraBold)
+val BodyFontFamily = FontFamily(
+    body(FontWeight.Normal),
+    body(FontWeight.Medium),
+    body(FontWeight.SemiBold),
+    body(FontWeight.Bold),
+    body(FontWeight.ExtraBold)
 )
 
-// Kept for source compatibility; no longer part of the type scale.
-val InterFontFamily = PlusJakartaFontFamily
+// Legacy names kept so older screens keep compiling during the redesign.
+@Deprecated("Use DisplayFontFamily", ReplaceWith("DisplayFontFamily"))
+val SpaceGroteskFontFamily = DisplayFontFamily
+
+@Deprecated("Use BodyFontFamily", ReplaceWith("BodyFontFamily"))
+val PlusJakartaFontFamily = BodyFontFamily
+
+@Deprecated("Use BodyFontFamily", ReplaceWith("BodyFontFamily"))
+val InterFontFamily = BodyFontFamily
 
 val AppTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DisplayFontFamily,
         fontWeight = FontWeight.ExtraBold,
-        fontSize = 32.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-1.0).sp
+        fontSize = 36.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-1.1).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DisplayFontFamily,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 28.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.7).sp
+        lineHeight = 31.sp,
+        letterSpacing = (-0.8).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DisplayFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 28.sp,
-        letterSpacing = (-0.4).sp
+        letterSpacing = (-0.5).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DisplayFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
+        fontSize = 21.sp,
         lineHeight = 26.sp,
-        letterSpacing = (-0.3).sp
+        letterSpacing = (-0.4).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = DisplayFontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
-        lineHeight = 24.sp
+        lineHeight = 22.sp,
+        letterSpacing = (-0.2).sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = PlusJakartaFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 24.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = PlusJakartaFontFamily,
-        fontWeight = FontWeight.Medium,
+        fontFamily = BodyFontFamily,
+        fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 22.sp
     ),
+    bodyMedium = TextStyle(
+        fontFamily = BodyFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    ),
     labelLarge = TextStyle(
-        fontFamily = PlusJakartaFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = BodyFontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 20.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = PlusJakartaFontFamily,
+        fontFamily = BodyFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
         lineHeight = 18.sp

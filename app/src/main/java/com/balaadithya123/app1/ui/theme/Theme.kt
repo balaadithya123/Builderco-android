@@ -11,16 +11,16 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 private val DarkColorScheme = darkColorScheme(
-    primary = BrandOrange,
-    onPrimary = OnAccentInk,
-    primaryContainer = DarkOrangeContainer,
-    onPrimaryContainer = Color(0xFFFFD9C7),
-    secondary = DarkSurfaceElevated,
-    onSecondary = DarkTextPrimary,
+    primary = Color(0xFFFF8A5C),
+    onPrimary = Color(0xFF2A0F05),
+    primaryContainer = DarkAccentContainer,
+    onPrimaryContainer = Color(0xFFFFC7B0),
+    secondary = DarkGreenContainer,
+    onSecondary = Color(0xFFA7E8C0),
     secondaryContainer = DarkSurfaceHighest,
     onSecondaryContainer = DarkTextPrimary,
-    tertiary = WhatsAppGreen,
-    onTertiary = OnAccentInk,
+    tertiary = Color(0xFF16A34A),
+    onTertiary = Color(0xFF06210F),
     background = DarkBackground,
     onBackground = DarkTextPrimary,
     surface = DarkSurface,
@@ -29,20 +29,20 @@ private val DarkColorScheme = darkColorScheme(
     onSurfaceVariant = DarkTextSecondary,
     outline = DarkBorder,
     outlineVariant = DarkBorder.copy(alpha = 0.7f),
-    error = DangerRose,
-    onError = OnAccentInk
+    error = Color(0xFFFF8A80),
+    onError = Color(0xFF2A0A08)
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = BrandOrange,
     onPrimary = OnAccentInk,
-    primaryContainer = LightOrangeContainer,
-    onPrimaryContainer = Color(0xFF7A2A0C),
-    secondary = LightSurfaceWarm,
-    onSecondary = LightTextPrimary,
+    primaryContainer = AccentContainer,
+    onPrimaryContainer = BrandOrangeDeep,
+    secondary = LightGreenContainer,
+    onSecondary = BrandGreenDeep,
     secondaryContainer = LightSurfaceWarm,
     onSecondaryContainer = LightTextPrimary,
-    tertiary = WhatsAppGreen,
+    tertiary = BrandGreen,
     onTertiary = OnAccentInk,
     background = LightBackground,
     onBackground = LightTextPrimary,
@@ -52,24 +52,25 @@ private val LightColorScheme = lightColorScheme(
     onSurfaceVariant = LightTextSecondary,
     outline = LightBorder,
     outlineVariant = LightBorder.copy(alpha = 0.7f),
-    error = Color(0xFFB42318),
+    error = DangerRose,
     onError = Color.White
 )
 
+/** Rounded, friendly geometry: 28dp cards, 20dp controls, 999dp pills. */
 val AppShapes = Shapes(
     small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(24.dp)
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 /**
- * Dark is the product's default identity. A saved user preference still wins,
- * so the existing theme switch in More keeps working.
+ * The paper theme from the Home redesign is the default identity. A saved user
+ * preference still wins, so the theme switch in More keeps working.
  */
 @Composable
 fun LocalWorkerTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

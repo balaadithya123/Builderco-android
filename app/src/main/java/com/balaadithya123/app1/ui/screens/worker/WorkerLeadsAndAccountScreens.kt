@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.balaadithya123.app1.data.model.AppLanguage
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.*
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.navigation.AppRoute
@@ -60,11 +61,12 @@ fun WorkerLeadsScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PortalTopAppBar(
-                portalBadge = "LEADS & JOBS",
-                isRefreshing = state.workerDashLoading,
-                onRefresh = onRefresh,
-                refreshTestTag = "worker_leads_refresh"
+            BcTopBar(
+                title = "Leads & jobs",
+                actionIcon = Icons.Rounded.Refresh,
+                actionContentDescription = "Refresh leads",
+                actionTestTag = "worker_leads_refresh",
+                onAction = onRefresh
             )
         }
     ) { innerPadding ->
@@ -74,14 +76,12 @@ fun WorkerLeadsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    label = { Text("Search client, phone or service") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("worker_leads_search")
+                    BcFormField(
+                        value = search,
+                        onValueChange = { search = it },
+                        label = "Search client, phone or service",
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("worker_leads_search")
                 )
             }
 
@@ -110,11 +110,7 @@ fun WorkerLeadsScreen(
                 }
             } else {
                 items(filteredCallbacks, key = { it.id }) { cb ->
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
+                    BcCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -122,15 +118,7 @@ fun WorkerLeadsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(cb.clientName, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                                Surface(color = BrandOrangeSoft, shape = RoundedCornerShape(8.dp)) {
-                                    Text(
-                                        cb.status.uppercase(),
-                                        color = BrandOrange,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
+                                 BcPill(text = cb.status.replaceFirstChar { it.uppercase() }, tone = if (cb.status == "closed") BcTone.Neutral else BcTone.Accent)
                             }
                             Text(cb.serviceNeeded, fontSize = 13.sp)
                             Text("Preferred: ${cb.preferredTime} • ${cb.clientPhone}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -185,7 +173,7 @@ fun WorkerLeadsScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         "Agency Assigned Projects (${activeProjects.size} Active)",
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
@@ -204,7 +192,7 @@ fun WorkerLeadsScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "Completed Projects (${completedProjects.size})",
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -233,6 +221,7 @@ fun WorkerAccountScreen(
     onSignOut: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
     onOpenRates: () -> Unit,
+    onVerifyPhone: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val session = state.data.authSession
@@ -272,9 +261,9 @@ fun WorkerAccountScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PortalTopAppBar(
-                portalBadge = "WORKER PROFILE",
-                isRefreshing = state.workerDashLoading
+            BcTopBar(
+                title = "Worker profile",
+                subtitle = s.editWorkerProfile
             )
         }
     ) { innerPadding ->
@@ -284,20 +273,22 @@ fun WorkerAccountScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
+                BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(s.editWorkerProfile, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(s.editWorkerProfile, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text("Updates sync in real time with your Supabase database and Builderco directory.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("worker_edit_name"))
-                        OutlinedTextField(
+                        VerifyPhoneRow(
+                            phone = state.data.userProfile?.phone ?: phone,
+                            verified = state.data.userProfile?.phoneVerified ?: false,
+                            onVerify = onVerifyPhone
+                        )
+
+                        BcFormField(value = name, onValueChange = { name = it }, label = "Full Name", singleLine = true, modifier = Modifier.fillMaxWidth().testTag("worker_edit_name"))
+                        BcFormField(
                             value = phone,
                             onValueChange = { phone = it },
-                            label = { Text("10-digit WhatsApp Phone") },
+                            label = "10-digit WhatsApp Phone",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().testTag("worker_edit_phone")
@@ -311,29 +302,30 @@ fun WorkerAccountScreen(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = locality, onValueChange = { locality = it }, label = { Text("Service Locality") }, singleLine = true, modifier = Modifier.weight(1.4f))
-                            OutlinedTextField(
+                            BcFormField(value = locality, onValueChange = { locality = it }, label = "Service Locality", singleLine = true, modifier = Modifier.weight(1.4f))
+                            BcFormField(
                                 value = experience,
                                 onValueChange = { experience = it },
-                                label = { Text("Exp (Yrs)") },
+                                label = "Exp (Yrs)",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.weight(0.8f)
                             )
                         }
 
-                        OutlinedTextField(
+                        BcFormField(
                             value = services,
                             onValueChange = { services = it },
-                            label = { Text("Services (comma-separated)") },
-                            placeholder = { Text("MCB Rewiring, Fan Install, Fault Check") },
+                            label = "Services (comma-separated)",
+                            placeholder = "MCB Rewiring, Fan Install, Fault Check",
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        BcFormField(
                             value = about,
                             onValueChange = { about = it },
-                            label = { Text("About / Experience Bio") },
-                            minLines = 3,
+                            label = "About / Experience Bio",
+                            singleLine = false,
+                            minHeight = 100.dp,
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -402,11 +394,7 @@ fun WorkerAccountScreen(
             }
 
             item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
+                BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             modifier = Modifier

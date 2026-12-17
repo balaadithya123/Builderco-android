@@ -30,3 +30,6 @@ upload.keystore
 
 # Local logs
 *.log
+
+# Supabase CLI local link metadata can contain connection details
+supabase/.temp/

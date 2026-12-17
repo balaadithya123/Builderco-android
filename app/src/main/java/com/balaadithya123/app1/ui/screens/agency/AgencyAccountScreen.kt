@@ -1,12 +1,10 @@
 package com.balaadithya123.app1.ui.screens.agency
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -14,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +24,8 @@ import com.balaadithya123.app1.data.model.AppLanguage
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.PortalEmptyCard
-import com.balaadithya123.app1.ui.components.PortalTopAppBar
+import com.balaadithya123.app1.ui.components.VerifyPhoneRow
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.theme.*
@@ -50,6 +48,7 @@ fun AgencyAccountScreen(
     ) -> Unit,
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
+    onVerifyPhone: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -99,11 +98,13 @@ fun AgencyAccountScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PortalTopAppBar(
-                portalBadge = "LEADS & AGENCY",
-                isRefreshing = state.agencyDashLoading,
-                onRefresh = onRefresh,
-                refreshTestTag = "agency_account_refresh"
+            BcTopBar(
+                title = "Leads & agency",
+                subtitle = agency?.name ?: session?.name,
+                actionIcon = Icons.Rounded.Refresh,
+                actionContentDescription = "Refresh agency account",
+                actionTestTag = "agency_account_refresh",
+                onAction = onRefresh
             )
         }
     ) { innerPadding ->
@@ -137,11 +138,7 @@ fun AgencyAccountScreen(
                     }
                 } else {
                     items(callbacks, key = { it.id }) { cb ->
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
+                        BcCard {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -149,33 +146,26 @@ fun AgencyAccountScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text("${cb.clientName} → ${cb.workerName}", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                                    Surface(color = BrandOrangeSoft, shape = RoundedCornerShape(8.dp)) {
-                                        Text(
-                                            cb.status.uppercase(),
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = BrandOrange,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
+                                    BcPill(cb.status.replaceFirstChar { it.uppercase() }, tone = BcTone.Accent)
                                 }
                                 Text(cb.serviceNeeded, fontSize = 13.sp)
                                 Text("Preferred: ${cb.preferredTime} • ${cb.clientPhone}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
-                                        onClick = { IntentActions.dialWorker(context, cb.clientPhone) },
-                                        modifier = Modifier.weight(1f).height(46.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Call Client", fontSize = 12.sp)
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            IntentActions.openWhatsApp(context, cb.clientPhone, "Hi ${cb.clientName}, calling from ${agencyName} regarding ${cb.serviceNeeded}")
-                                        },
-                                        modifier = Modifier.weight(1f).height(46.dp)
-                                    ) { Text("WhatsApp", color = WhatsAppGreen, fontSize = 12.sp) }
+                                     BcSolidButton(
+                                         label = "Call Client",
+                                         icon = Icons.Rounded.Phone,
+                                         onClick = { IntentActions.dialWorker(context, cb.clientPhone) },
+                                         modifier = Modifier.weight(1f)
+                                     )
+                                     BcSolidButton(
+                                         label = "WhatsApp",
+                                         icon = Icons.Rounded.Chat,
+                                         onClick = {
+                                             IntentActions.openWhatsApp(context, cb.clientPhone, "Hi ${cb.clientName}, calling from ${agencyName} regarding ${cb.serviceNeeded}")
+                                         },
+                                         container = WhatsAppGreen,
+                                         modifier = Modifier.weight(1f)
+                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("new" to "New", "contacted" to "Mark Contacted", "closed" to "Mark Resolved").forEach { (st, lbl) ->
@@ -192,32 +182,26 @@ fun AgencyAccountScreen(
                 }
             } else {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
+                    BcCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(s.editAgencyProfile, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            OutlinedTextField(value = agencyName, onValueChange = { agencyName = it }, label = { Text("Agency Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("agency_edit_name"))
-                            OutlinedTextField(value = contactPerson, onValueChange = { contactPerson = it }, label = { Text("Contact Person Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(
+                            BcSectionHeading(title = s.editAgencyProfile)
+                            BcFormField(value = agencyName, onValueChange = { agencyName = it }, label = "Agency name", testTag = "agency_edit_name")
+                            BcFormField(value = contactPerson, onValueChange = { contactPerson = it }, label = "Contact person name")
+                            BcFormField(
                                 value = phone,
                                 onValueChange = { phone = it },
-                                label = { Text("10-digit Phone") },
+                                label = "10-digit phone",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                                singleLine = true
                             )
-                            OutlinedTextField(
+                            BcFormField(
                                 value = email,
                                 onValueChange = { email = it },
-                                label = { Text("Contact Email") },
+                                label = "Contact email",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                                singleLine = true
                             )
-                            OutlinedTextField(value = serviceAreas, onValueChange = { serviceAreas = it }, label = { Text("Service Areas (comma-separated)") }, modifier = Modifier.fillMaxWidth())
+                            BcFormField(value = serviceAreas, onValueChange = { serviceAreas = it }, label = "Service areas (comma-separated)")
 
                             Text("Trade Specializations", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -244,76 +228,50 @@ fun AgencyAccountScreen(
                                 }
                             }
 
-                            OutlinedTextField(value = regNumber, onValueChange = { regNumber = it }, label = { Text("GST / Business Registration No.") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Agency Description") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                            BcFormField(value = regNumber, onValueChange = { regNumber = it }, label = "GST / business registration no.")
+                            BcFormField(value = description, onValueChange = { description = it }, label = "Agency description", singleLine = false, minHeight = 104.dp)
 
-                            Button(
+                            VerifyPhoneRow(
+                                phone = state.data.userProfile?.phone ?: phone,
+                                verified = state.data.userProfile?.phoneVerified ?: false,
+                                onVerify = onVerifyPhone
+                            )
+
+                            BcSolidButton(
+                                label = if (state.agencyDashLoading) "Saving to Supabase..." else s.saveAgencyProfile,
+                                icon = if (state.agencyDashLoading) Icons.Rounded.Sync else Icons.Rounded.Save,
                                 onClick = {
-                                    val areasList = serviceAreas.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                                    onSaveAgencyProfile(
-                                        agencyName,
-                                        contactPerson,
-                                        phone,
-                                        email,
-                                        selectedCategories,
-                                        areasList,
-                                        teamSizeBand,
-                                        regNumber,
-                                        description
-                                    )
+                                    if (agencyName.isNotBlank() && !state.agencyDashLoading) {
+                                        val areasList = serviceAreas.split(",").map { it.trim() }.filter { it.isNotBlank() }
+                                        onSaveAgencyProfile(
+                                            agencyName,
+                                            contactPerson,
+                                            phone,
+                                            email,
+                                            selectedCategories,
+                                            areasList,
+                                            teamSizeBand,
+                                            regNumber,
+                                            description
+                                        )
+                                    }
                                 },
-                                enabled = agencyName.isNotBlank() && !state.agencyDashLoading,
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("agency_save_profile_button")
-                            ) {
-                                if (state.agencyDashLoading) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        color = OnAccentInk,
-                                        strokeWidth = 2.dp
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Saving to Supabase...", color = OnAccentInk, fontWeight = FontWeight.Bold)
-                                } else {
-                                    Text(s.saveAgencyProfile, color = OnAccentInk, fontWeight = FontWeight.Bold)
-                                }
-                            }
+                                modifier = Modifier.fillMaxWidth().testTag("agency_save_profile_button")
+                            )
                         }
                     }
                 }
 
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
+                    BcCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { globalActions.onOpenLanguagePicker() }
-                                    .padding(vertical = 6.dp)
-                                    .testTag("agency_language_picker_row"),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(s.appLanguageLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                    Text(
-                                        "${activeLang.nativeLabel} (${activeLang.englishLabel})",
-                                        fontSize = 12.sp,
-                                        color = BrandOrange,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Icon(Icons.Rounded.Translate, contentDescription = s.appLanguageLabel, tint = BrandOrange, modifier = Modifier.size(18.dp))
-                                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
+                            BcListRow(
+                                icon = Icons.Rounded.Translate,
+                                title = s.appLanguageLabel,
+                                subtitle = "${activeLang.nativeLabel} (${activeLang.englishLabel})",
+                                testTag = "agency_language_picker_row",
+                                onClick = globalActions.onOpenLanguagePicker
+                            )
                             HorizontalDivider()
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -331,15 +289,14 @@ fun AgencyAccountScreen(
                                 )
                             }
                             HorizontalDivider()
-                            OutlinedButton(
+                            BcSolidButton(
+                                label = s.signOutButton,
+                                icon = Icons.Rounded.Logout,
                                 onClick = onSignOut,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("agency_sign_out_button")
-                            ) {
-                                Icon(Icons.Rounded.Logout, contentDescription = null, tint = DangerRose, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(s.signOutButton, color = DangerRose, fontWeight = FontWeight.SemiBold)
-                            }
+                                container = DangerRose.copy(alpha = 0.12f),
+                                content = DangerRose,
+                                modifier = Modifier.fillMaxWidth().testTag("agency_sign_out_button")
+                            )
                         }
                     }
                 }

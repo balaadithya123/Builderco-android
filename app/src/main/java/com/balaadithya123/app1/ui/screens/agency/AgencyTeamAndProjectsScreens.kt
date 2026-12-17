@@ -1,21 +1,17 @@
 package com.balaadithya123.app1.ui.screens.agency
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -25,7 +21,7 @@ import com.balaadithya123.app1.data.model.Worker
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.PortalEmptyCard
-import com.balaadithya123.app1.ui.components.PortalTopAppBar
+import com.balaadithya123.app1.ui.components.design.*
 import com.balaadithya123.app1.ui.theme.*
 import java.time.LocalDate
 
@@ -58,11 +54,13 @@ fun AgencyTeamScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PortalTopAppBar(
-                portalBadge = "TEAM ROSTER",
-                isRefreshing = state.agencyDashLoading,
-                onRefresh = onRefresh,
-                refreshTestTag = "agency_team_refresh"
+            BcTopBar(
+                title = "Team roster",
+                subtitle = "${roster.size} workers connected",
+                actionIcon = Icons.Rounded.Refresh,
+                actionContentDescription = "Refresh team roster",
+                actionTestTag = "agency_team_refresh",
+                onAction = onRefresh
             )
         }
     ) { innerPadding ->
@@ -72,15 +70,14 @@ fun AgencyTeamScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    label = { Text("Search name, trade, phone or locality") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("agency_team_search")
-                )
+                    BcFormField(
+                        value = search,
+                        onValueChange = { search = it },
+                        label = "Search name, trade, phone or locality",
+                        modifier = Modifier.fillMaxWidth().testTag("agency_team_search"),
+                        singleLine = true,
+                        testTag = "agency_team_search"
+                    )
             }
 
             item {
@@ -121,11 +118,7 @@ fun AgencyTeamScreen(
                 }
             } else if (tableView) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
+                    BcCard {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -135,7 +128,7 @@ fun AgencyTeamScreen(
                                 Text("Trade / Area", fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(1.2f))
                                 Text("Status", fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(0.7f))
                             }
-                            HorizontalDivider()
+                            BcDivider(modifier = Modifier.padding(start = 0.dp))
                             filtered.forEachIndexed { idx, w ->
                                 Row(
                                     modifier = Modifier
@@ -160,21 +153,17 @@ fun AgencyTeamScreen(
                                         modifier = Modifier.weight(0.7f)
                                     )
                                 }
-                                if (idx < filtered.lastIndex) HorizontalDivider()
+                                 if (idx < filtered.lastIndex) BcDivider(modifier = Modifier.padding(start = 0.dp))
                             }
                         }
                     }
                 }
             } else {
                 items(filtered, key = { it.id }) { w ->
-                    Surface(
+                    BcCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
                             .clickable { detailWorker = w },
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -186,28 +175,25 @@ fun AgencyTeamScreen(
                                     Text(w.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                     Text("${w.category} • ${w.locality} • ${w.experienceYears}y exp", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Surface(
-                                    color = if (w.availableToday) VerifiedEmerald.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = if (w.availableToday) "AVAILABLE" else "OFF DUTY",
-                                        color = if (w.availableToday) VerifiedEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
+                                BcPill(
+                                    text = if (w.availableToday) "Available" else "Off duty",
+                                    tone = if (w.availableToday) BcTone.Trust else BcTone.Neutral
+                                )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
+                                BcSolidButton(
+                                    label = "Call",
+                                    icon = Icons.Rounded.Phone,
                                     onClick = { IntentActions.dialWorker(context, w.phone) },
-                                    modifier = Modifier.weight(1f).height(46.dp)
-                                ) { Text("Call", fontSize = 12.sp) }
-                                OutlinedButton(
+                                    modifier = Modifier.weight(1f)
+                                )
+                                BcSolidButton(
+                                    label = "WhatsApp",
+                                    icon = Icons.Rounded.Chat,
                                     onClick = { IntentActions.openWhatsApp(context, w.phone, "Hi ${w.name}, checking your availability via Builderco Agency") },
-                                    modifier = Modifier.weight(1f).height(46.dp)
-                                ) { Text("WhatsApp", color = WhatsAppGreen, fontSize = 12.sp) }
+                                    container = WhatsAppGreen,
+                                    modifier = Modifier.weight(1f)
+                                )
                                 IconButton(onClick = { onRemoveWorker(w.id, w.phone) }) {
                                     Icon(Icons.Rounded.PersonRemove, contentDescription = "Remove ${w.name}", tint = DangerRose)
                                 }
@@ -223,7 +209,7 @@ fun AgencyTeamScreen(
     if (selected != null) {
         AlertDialog(
             onDismissRequest = { detailWorker = null },
-            title = { Text(selected.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold) },
+            title = { Text(selected.name, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Trade: ${selected.category}", fontSize = 13.sp)
@@ -268,11 +254,13 @@ fun AgencyProjectsScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PortalTopAppBar(
-                portalBadge = "PROJECT ASSIGNMENTS",
-                isRefreshing = state.agencyDashLoading,
-                onRefresh = onRefresh,
-                refreshTestTag = "agency_projects_refresh"
+            BcTopBar(
+                title = "Project assignments",
+                subtitle = "${projects.size} active projects",
+                actionIcon = Icons.Rounded.Refresh,
+                actionContentDescription = "Refresh project assignments",
+                actionTestTag = "agency_projects_refresh",
+                onAction = onRefresh
             )
         },
         floatingActionButton = {
@@ -302,11 +290,7 @@ fun AgencyProjectsScreen(
                 }
             } else {
                 items(projects, key = { it.id }) { proj ->
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
+                    BcCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -314,28 +298,28 @@ fun AgencyProjectsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(proj.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                                Surface(color = BrandOrangeSoft, shape = RoundedCornerShape(8.dp)) {
-                                    Text(
-                                        proj.status.replace("_", " ").uppercase(),
-                                        color = BrandOrange,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
+                                BcPill(
+                                    text = proj.status.replace("_", " "),
+                                    tone = BcTone.Accent
+                                )
                             }
                             Text("Assigned: ${proj.workerName} • Client: ${proj.clientName}", fontSize = 12.sp)
                             Text("${proj.service} • ${proj.location}${if (proj.deadline.isNotBlank()) " • Due ${proj.deadline}" else ""}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (proj.clientPhone.isNotBlank()) {
-                                    OutlinedButton(
+                                    BcSolidButton(
+                                        label = "Call Client",
+                                        icon = Icons.Rounded.Phone,
                                         onClick = { IntentActions.dialWorker(context, proj.clientPhone) },
-                                        modifier = Modifier.weight(1f).height(46.dp)
-                                    ) { Text("Call Client", fontSize = 12.sp) }
-                                    OutlinedButton(
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    BcSolidButton(
+                                        label = "WhatsApp",
+                                        icon = Icons.Rounded.Chat,
                                         onClick = { IntentActions.openWhatsApp(context, proj.clientPhone, "Hi ${proj.clientName}, regarding ${proj.title} assigned to ${proj.workerName}") },
-                                        modifier = Modifier.weight(1f).height(46.dp)
-                                    ) { Text("WhatsApp", color = WhatsAppGreen, fontSize = 12.sp) }
+                                        container = WhatsAppGreen,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                                 IconButton(onClick = { onDeleteProject(proj.id) }) {
                                     Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Assignment", tint = DangerRose)
@@ -362,9 +346,9 @@ fun AgencyProjectsScreen(
             title = { Text("Assign Crew Project", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Project Title") }, singleLine = true)
-                    OutlinedTextField(value = client, onValueChange = { client = it }, label = { Text("Client Name") }, singleLine = true)
-                    OutlinedTextField(value = clientPhone, onValueChange = { clientPhone = it }, label = { Text("Client Phone") }, singleLine = true)
+                    BcFormField(value = title, onValueChange = { title = it }, label = "Project title")
+                    BcFormField(value = client, onValueChange = { client = it }, label = "Client name")
+                    BcFormField(value = clientPhone, onValueChange = { clientPhone = it }, label = "Client phone")
                     if (roster.isNotEmpty()) {
                         Text("Select Roster Worker", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Row(
@@ -385,9 +369,9 @@ fun AgencyProjectsScreen(
                     } else {
                         Text("Add workers to your roster first via your invite code.", fontSize = 12.sp, color = DangerRose)
                     }
-                    OutlinedTextField(value = service, onValueChange = { service = it }, label = { Text("Trade") }, singleLine = true)
-                    OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("Site Location") }, singleLine = true)
-                    OutlinedTextField(value = deadline, onValueChange = { deadline = it }, label = { Text("Deadline (YYYY-MM-DD)") }, singleLine = true)
+                    BcFormField(value = service, onValueChange = { service = it }, label = "Trade")
+                    BcFormField(value = location, onValueChange = { location = it }, label = "Site location")
+                    BcFormField(value = deadline, onValueChange = { deadline = it }, label = "Deadline (YYYY-MM-DD)")
                 }
             },
             confirmButton = {

@@ -1,7 +1,7 @@
 package com.balaadithya123.app1.ui.screens.supplier
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +29,8 @@ import com.balaadithya123.app1.data.remote.*
 import com.balaadithya123.app1.data.seed.*
 import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.*
+import com.balaadithya123.app1.ui.components.design.*
+import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.navigation.AppRoute
 import com.balaadithya123.app1.ui.theme.*
 import java.time.LocalDate
@@ -75,15 +77,11 @@ fun SupplierDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
+                BcCard {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -94,7 +92,7 @@ fun SupplierDashboardScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 supplier?.name ?: "Supplier Depot",
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DisplayFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp
                             )
@@ -109,21 +107,7 @@ fun SupplierDashboardScreen(
                             )
                         }
                         if ((supplier?.rating ?: 0.0) >= 4.0) {
-                            Surface(color = VerifiedEmerald.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Verified,
-                                        contentDescription = null,
-                                        tint = VerifiedEmerald,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Verified", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = VerifiedEmerald)
-                                }
-                            }
+                            BcPill("Verified", tone = BcTone.Trust)
                         }
                     }
                 }
@@ -135,30 +119,39 @@ fun SupplierDashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    KpiCard("Quote Requests", "0", Icons.Rounded.ReceiptLong, BrandOrange, Modifier.weight(1f))
-                    KpiCard("Products", "${products.size}", Icons.Rounded.Inventory2, VerifiedEmerald, Modifier.weight(1f))
-                    KpiCard("Stale Prices", "$staleCount", Icons.Rounded.WarningAmber, WarningAmber, Modifier.weight(1f))
-                    KpiCard(
-                        "Pincodes",
-                        "${supplier?.servicePincodes?.size ?: 0}",
-                        Icons.Rounded.LocationOn,
-                        VerifiedBlue,
-                        Modifier.weight(1f)
+                    BcStatTile(
+                        value = "0",
+                        label = "Quote Requests",
+                        icon = Icons.Rounded.ReceiptLong,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BcStatTile(
+                        value = "${products.size}",
+                        label = "Products",
+                        icon = Icons.Rounded.Inventory2,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BcStatTile(
+                        value = "$staleCount",
+                        label = "Stale Prices",
+                        icon = Icons.Rounded.WarningAmber,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BcStatTile(
+                        value = "${supplier?.servicePincodes?.size ?: 0}",
+                        label = "Pincodes",
+                        icon = Icons.Rounded.LocationOn,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Quote Requests", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    TextButton(onClick = { onNavigate(AppRoute.SupplierQuotes) }) {
-                        Text("View All", color = BrandOrange, fontWeight = FontWeight.Bold)
-                    }
-                }
+                BcSectionHeading(
+                    title = "Quote Requests",
+                    actionLabel = "View all",
+                    onAction = { onNavigate(AppRoute.SupplierQuotes) }
+                )
             }
             item {
                 PortalEmptyCard(
@@ -168,16 +161,11 @@ fun SupplierDashboardScreen(
             }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Price Board", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    TextButton(onClick = { onNavigate(AppRoute.SupplierCatalogue) }) {
-                        Text("Manage", color = BrandOrange, fontWeight = FontWeight.Bold)
-                    }
-                }
+                BcSectionHeading(
+                    title = "Price board",
+                    actionLabel = "Manage",
+                    onAction = { onNavigate(AppRoute.SupplierCatalogue) }
+                )
             }
 
             if (products.isEmpty()) {
@@ -190,15 +178,12 @@ fun SupplierDashboardScreen(
             } else {
                 items(products, key = { it.id }) { product ->
                     val stale = product.isStale()
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, if (stale) WarningAmber.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outline)
+                    BcCard(
+                        modifier = Modifier.clickable { onNavigate(AppRoute.SupplierCatalogue) }
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onNavigate(AppRoute.SupplierCatalogue) }
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -211,18 +196,10 @@ fun SupplierDashboardScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Surface(
-                                color = if (stale) WarningAmber.copy(alpha = 0.15f) else VerifiedEmerald.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    if (stale) "STALE" else "FRESH",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (stale) WarningAmber else VerifiedEmerald,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
+                            BcPill(
+                                text = if (stale) "Stale" else "Fresh",
+                                tone = if (stale) BcTone.Accent else BcTone.Trust
+                            )
                         }
                     }
                 }
@@ -289,7 +266,9 @@ fun SupplierCatalogueScreen(
                 onClick = { openEditor(null) },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
-                modifier = Modifier.testTag("supplier_add_product_fab")
+                modifier = Modifier
+                    .padding(bottom = 96.dp)
+                    .testTag("supplier_add_product_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -301,15 +280,13 @@ fun SupplierCatalogueScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text("Products", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(
-                    "Manage your listings, prices and availability",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                BcSectionHeading(
+                    title = "Products",
+                    subtitle = "Manage your listings, prices and availability"
                 )
             }
 
@@ -323,11 +300,7 @@ fun SupplierCatalogueScreen(
             } else {
                 items(products, key = { it.id }) { product ->
                     val stale = product.isStale()
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, if (stale) WarningAmber.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outline)
-                    ) {
+                    BcCard {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -339,23 +312,15 @@ fun SupplierCatalogueScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(product.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    Text(
-                                        "${product.unit} · ${PassbookLogic.formatRupees(product.indicativePrice ?: 0)}",
-                                        fontSize = 13.sp,
-                                        color = BrandOrange,
-                                        fontWeight = FontWeight.SemiBold
+                                    BcPrice(
+                                        amount = PassbookLogic.formatRupees(product.indicativePrice ?: 0),
+                                        unit = "/${product.unit}",
+                                        numberSize = 18,
+                                        color = BrandOrange
                                     )
                                 }
                                 if (stale) {
-                                    Surface(color = WarningAmber.copy(alpha = 0.15f), shape = RoundedCornerShape(6.dp)) {
-                                        Text(
-                                            "STALE >14d",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = WarningAmber,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
-                                    }
+                                    BcPill("Stale >14d", tone = BcTone.Accent)
                                 }
                             }
                             Text(
@@ -398,24 +363,24 @@ fun SupplierCatalogueScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedTextField(
+                    BcFormField(
                         value = productName,
                         onValueChange = { productName = it },
-                        label = { Text("Product name") },
+                        label = "Product name",
                         singleLine = true
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        BcFormField(
                             value = productUnit,
                             onValueChange = { productUnit = it },
-                            label = { Text("Unit (bag, tonne…)") },
+                            label = "Unit (bag, tonne…)",
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
-                        OutlinedTextField(
+                        BcFormField(
                             value = productPrice,
                             onValueChange = { productPrice = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Price ₹") },
+                            label = "Price ₹",
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -460,11 +425,9 @@ fun SupplierQuotesScreen(
         modifier = modifier
     ) {
         item {
-            Text("Quote Requests", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text(
-                "Customer requests for your products",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            BcSectionHeading(
+                title = "Quote requests",
+                subtitle = "Customer requests for your products"
             )
         }
         item {
@@ -479,11 +442,17 @@ fun SupplierQuotesScreen(
 @Composable
 fun SupplierBusinessProfileScreen(
     state: AppUiState,
+    onSignOut: () -> Unit,
+    onVerifyPhone: () -> Unit = {},
     onSaveProfile: (
         name: String,
         category: String,
+        addressLine1: String,
+        addressLine2: String,
         area: String,
         city: String,
+        state: String,
+        postalPincode: String,
         pincodes: String,
         contactName: String,
         phone: String,
@@ -498,6 +467,10 @@ fun SupplierBusinessProfileScreen(
     var category by remember(supplier) { mutableStateOf(supplier?.category ?: "Cement") }
     var area by remember(supplier) { mutableStateOf(supplier?.area.orEmpty()) }
     var city by remember(supplier) { mutableStateOf(supplier?.city.orEmpty()) }
+    var addressLine1 by remember(supplier) { mutableStateOf(supplier?.addressLine1.orEmpty()) }
+    var addressLine2 by remember(supplier) { mutableStateOf(supplier?.addressLine2.orEmpty()) }
+    var stateName by remember(supplier) { mutableStateOf(supplier?.state.orEmpty()) }
+    var postalPincode by remember(supplier) { mutableStateOf(supplier?.postalPincode.orEmpty()) }
     var pincodes by remember(supplier) { mutableStateOf(supplier?.servicePincodes?.joinToString(", ").orEmpty()) }
     var contactName by remember(supplier) { mutableStateOf(supplier?.contactName.orEmpty()) }
     var phone by remember(supplier) { mutableStateOf(supplier?.phone.orEmpty()) }
@@ -513,89 +486,123 @@ fun SupplierBusinessProfileScreen(
         modifier = modifier
     ) {
         item {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
+            BcCard {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Business Details", fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    BcSectionHeading(title = "Business details")
 
-                    OutlinedTextField(
+                    BcFormField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Depot / Business Name") },
+                        label = "Depot / Business Name",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
-                    OutlinedTextField(
+                    BcFormField(
                         value = category,
                         onValueChange = { category = it },
-                        label = { Text("Material Category") },
+                        label = "Material Category",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        BcFormField(
                             value = area,
                             onValueChange = { area = it },
-                            label = { Text("Area") },
+                            label = "Area",
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
-                        OutlinedTextField(
+                        BcFormField(
                             value = city,
                             onValueChange = { city = it },
-                            label = { Text("City") },
+                            label = "City",
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
                     }
-                    OutlinedTextField(
+                    BcFormField(
+                        value = addressLine1,
+                        onValueChange = { addressLine1 = it },
+                        label = "Shop / Street Address",
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    BcFormField(
+                        value = addressLine2,
+                        onValueChange = { addressLine2 = it },
+                        label = "Landmark (optional)",
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BcFormField(
+                            value = stateName,
+                            onValueChange = { stateName = it },
+                            label = "State",
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                        BcFormField(
+                            value = postalPincode,
+                            onValueChange = { postalPincode = it.filter { ch -> ch.isDigit() }.take(6) },
+                            label = "PIN Code",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            isError = postalPincode.isNotBlank() && postalPincode.length != 6,
+                            supportingText = if (postalPincode.isNotBlank() && postalPincode.length != 6) {
+                                "Use a six-digit pincode."
+                            } else null,
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                    }
+                    BcFormField(
                         value = pincodes,
                         onValueChange = { pincodes = it },
-                        label = { Text("Service Pincodes (comma-separated)") },
+                        label = "Service Pincodes (comma-separated)",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
-                    OutlinedTextField(
+                    BcFormField(
                         value = contactName,
                         onValueChange = { contactName = it },
-                        label = { Text("Contact Person") },
+                        label = "Contact Person",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
-                    OutlinedTextField(
+                    BcFormField(
                         value = phone,
                         onValueChange = { phone = ContactValidation.sanitizeMobileInput(it) },
-                        label = { Text("10-digit Phone") },
+                        label = "10-digit Phone",
                         singleLine = true,
                         isError = phone.isNotBlank() && !ContactValidation.isValidMobile(phone),
-                        supportingText = {
-                            Text(
-                                if (phone.isNotBlank() && !ContactValidation.isValidMobile(phone)) {
-                                    "Enter the full 10-digit number"
-                                } else {
-                                    "Digits only, no +91"
-                                }
-                            )
+                        supportingText = if (phone.isNotBlank() && !ContactValidation.isValidMobile(phone)) {
+                            "Enter the full 10-digit number"
+                        } else {
+                            "Digits only, no +91"
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    BcFormField(
                         value = deliveryRadius,
                         onValueChange = { deliveryRadius = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Delivery Radius (km)") },
+                        label = "Delivery Radius (km)",
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    BcFormField(
                         value = description,
                         onValueChange = { description = it },
-                        label = { Text("Description") },
-                        minLines = 3,
+                        label = "Description",
+                        singleLine = false,
+                        minHeight = 96.dp,
                         modifier = Modifier.fillMaxWidth()
+                    )
+
+                    VerifyPhoneRow(
+                        phone = state.data.userProfile?.phone ?: supplier?.phone.orEmpty(),
+                        verified = state.data.userProfile?.phoneVerified ?: false,
+                        onVerify = onVerifyPhone
                     )
 
                     Button(
@@ -603,8 +610,12 @@ fun SupplierBusinessProfileScreen(
                             onSaveProfile(
                                 name,
                                 category,
+                                addressLine1,
+                                addressLine2,
                                 area,
                                 city,
+                                stateName,
+                                postalPincode,
                                 pincodes,
                                 contactName,
                                 phone,
@@ -633,11 +644,7 @@ fun SupplierBusinessProfileScreen(
         }
 
         item {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
+            BcCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -655,28 +662,25 @@ fun SupplierBusinessProfileScreen(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     if ((supplier?.rating ?: 0.0) >= 4.0) {
-                        Surface(color = VerifiedEmerald.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
-                            Text(
-                                "Verified",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = VerifiedEmerald,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                        BcPill("Verified", tone = BcTone.Trust)
                     } else {
-                        Surface(color = WarningAmber.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp)) {
-                            Text(
-                                "Pending",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = WarningAmber,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                        BcPill("Pending", tone = BcTone.Accent)
                     }
                 }
             }
+        }
+
+        item {
+            BcSolidButton(
+                label = LocalAppStrings.current.signOutButton,
+                icon = Icons.Rounded.Logout,
+                onClick = onSignOut,
+                container = DangerRose.copy(alpha = 0.12f),
+                content = DangerRose,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("supplier_sign_out_button")
+            )
         }
     }
 }
@@ -705,48 +709,9 @@ private fun SupplierScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )
-    }
-}
-
-@Composable
-private fun KpiCard(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.height(92.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-            Text(
-                value,
-                fontFamily = SpaceGroteskFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                color = color
-            )
-            Text(
-                title,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
-        }
     }
 }

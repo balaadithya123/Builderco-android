@@ -38,7 +38,9 @@ data class PersistedAppData(
     val jobSlips: List<JobSlip> = SeedDirectory.defaultJobSlips,
     val callbacks: List<CallbackRequest> = SeedDirectory.defaultCallbacks,
     val projects: List<AgencyProject> = SeedDirectory.defaultProjects,
+    val ratingReviews: List<RatingReview> = emptyList(),
     val authSession: AuthSession? = null,
+    val userProfile: UserProfile? = null,
     val rememberMe: Boolean = false,
     val rememberedEmail: String = ""
 )

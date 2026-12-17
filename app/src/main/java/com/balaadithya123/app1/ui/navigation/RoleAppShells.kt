@@ -88,7 +88,6 @@ fun WorkerAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
         ) {
             NavHost(
                 navController = navController,
@@ -153,7 +152,8 @@ fun WorkerAppShell(
                         onToggleTheme = vm::toggleDarkMode,
                         onSignOut = vm::signOut,
                         onNavigate = { route -> navController.navigate(route) },
-                        onOpenRates = { navigateWorkerTab(AppRoute.WorkerPassbook) }
+                        onOpenRates = { navigateWorkerTab(AppRoute.WorkerPassbook) },
+                        onVerifyPhone = vm::startPhoneVerification
                     )
                 }
 
@@ -247,7 +247,6 @@ fun AgencyAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
         ) {
             NavHost(
                 navController = navController,
@@ -291,7 +290,8 @@ fun AgencyAppShell(
                         onUpdateCallbackStatus = vm::updateAgencyCallbackStatus,
                         onSaveAgencyProfile = vm::saveAgencyProfile,
                         onToggleTheme = vm::toggleDarkMode,
-                        onSignOut = vm::signOut
+                        onSignOut = vm::signOut,
+                        onVerifyPhone = vm::startPhoneVerification
                     )
                 }
             }
@@ -355,7 +355,6 @@ fun SupplierAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTopRoute != null) innerPadding.calculateBottomPadding() else 0.dp)
         ) {
             NavHost(
                 navController = navController,
@@ -392,6 +391,8 @@ fun SupplierAppShell(
                 composable<AppRoute.SupplierBusinessProfile> {
                     SupplierBusinessProfileScreen(
                         state = state,
+                        onSignOut = vm::signOut,
+                        onVerifyPhone = vm::startPhoneVerification,
                         onSaveProfile = vm::saveSupplierProfile
                     )
                 }

@@ -35,7 +35,12 @@ import com.balaadithya123.app1.data.remote.*
 import com.balaadithya123.app1.data.seed.*
 import com.balaadithya123.app1.ui.components.ComingSoonCard
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.components.WorkerDirectoryCard
+import com.balaadithya123.app1.ui.components.RatingReviewSheet
+import com.balaadithya123.app1.ui.components.design.BcCardIdentity
+import com.balaadithya123.app1.ui.components.design.BcCardShape
+import com.balaadithya123.app1.ui.components.design.BcSegmentedTabs
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.theme.*
 
@@ -53,9 +58,13 @@ fun SearchScreen(
     onBack: () -> Unit,
     onOpenWorkerProfile: (String) -> Unit,
     onOpenRateGuide: () -> Unit,
+    onToggleSaveWorker: (String) -> Unit = {},
+    onAddRating: (String, String, Int, String) -> Unit = { _, _, _, _ -> },
+    initialShowFilters: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val gate = LocalContactGate.current
     val s = LocalAppStrings.current
     var query by remember(initialQuery) { mutableStateOf(initialQuery) }
     var selectedCategory by remember(initialCategory) {
@@ -66,7 +75,12 @@ fun SearchScreen(
     var minRating45 by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(0) } // 0 = Workers, 1 = Agencies
     var showExcluded by remember { mutableStateOf(false) }
-    var showFilters by remember { mutableStateOf(false) }
+    var showFilters by remember { mutableStateOf(initialShowFilters) }
+    var ratingTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+
+    val savedIds = remember(data.savedWorkers) {
+        data.savedWorkers.map { it.workerId }.toSet()
+    }
 
     // Hard 60 km service-radius filter applied to every search result set.
     // Unknown localities fall back to a locality token match inside LocationFilter.
@@ -115,7 +129,7 @@ fun SearchScreen(
                     Column {
                         Text(
                             text = if (selectedCategory == "All") "Find Professionals" else selectedCategory,
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp
                         )
@@ -162,61 +176,7 @@ fun SearchScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Search Box
-                item(key = "search_box", contentType = "search_box") {
-                    OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Search name, skill, or area (e.g. MCB, leak)") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear search")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = BrandOrange,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                    ),
-                    modifier = Modifier
-                        .widthIn(max = maxContentWidth)
-                        .fillMaxWidth()
-                        .testTag("search_query_input")
-                )
-            }
-
-            // Category Pills
-            item(key = "category_chips", contentType = "category_chips") {
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = maxContentWidth)
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    searchCategories.forEach { cat ->
-                        val selected = selectedCategory == cat
-                        FilterChip(
-                            selected = selected,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = BrandOrange,
-                                selectedLabelColor = OnAccentInk
-                            ),
-                            modifier = Modifier.testTag("search_cat_${cat.lowercase().replace(" ", "_")}")
-                        )
-                    }
-                }
-            }
-
-            // Availability / Verified / Rating Toggles + Workers vs Agencies Switch
+                // Availability / Verified / Rating Toggles + Workers vs Agencies Switch
             item(key = "filter_bar", contentType = "filter_bar") {
                 Column(
                     modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth(),
@@ -251,24 +211,16 @@ fun SearchScreen(
                         )
                     }
 
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = activeTab == 0,
-                            onClick = { activeTab = 0 },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2),
-                            modifier = Modifier.testTag("tab_workers")
-                        ) {
-                            Text("Workers (${rankedWorkers.size})")
-                        }
-                        SegmentedButton(
-                            selected = activeTab == 1,
-                            onClick = { activeTab = 1 },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2),
-                            modifier = Modifier.testTag("tab_agencies")
-                        ) {
-                            Text("Agencies (${filteredAgencies.size})")
-                        }
-                    }
+                    BcSegmentedTabs(
+                        labels = listOf(
+                            "Workers (${rankedWorkers.size})",
+                            "Agencies (${filteredAgencies.size})"
+                        ),
+                        selectedIndex = activeTab,
+                        onSelect = { activeTab = it },
+                        icons = listOf(Icons.Rounded.Engineering, Icons.Rounded.Apartment),
+                        testTags = listOf("tab_workers", "tab_agencies")
+                    )
                 }
             }
 
@@ -338,6 +290,9 @@ fun SearchScreen(
                                             "Hi ${ranked.worker.name}, I found you on Builderco for ${ranked.worker.category} work in ${data.selectedLocation}. Are you available?"
                                         )
                                     },
+                                    saved = ranked.worker.id in savedIds,
+                                    onToggleSave = { onToggleSaveWorker(ranked.worker.id) },
+                                    onOpenRating = { ratingTarget = Triple("worker", ranked.worker.id, ranked.worker.name) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -359,6 +314,9 @@ fun SearchScreen(
                                     "Hi ${ranked.worker.name}, I found you on Builderco for ${ranked.worker.category} work in ${data.selectedLocation}. Are you available?"
                                 )
                             },
+                            saved = ranked.worker.id in savedIds,
+                            onToggleSave = { onToggleSaveWorker(ranked.worker.id) },
+                            onOpenRating = { ratingTarget = Triple("worker", ranked.worker.id, ranked.worker.name) },
                             modifier = Modifier.widthIn(max = maxContentWidth)
                         )
                     }
@@ -384,7 +342,7 @@ fun SearchScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Why ${excludedWorkers.size} other pro(s) were filtered out",
+                                        text = "Why ${excludedWorkers.size} other ${if (excludedWorkers.size == 1) "pro was" else "pros were"} filtered out",
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp
                                     )
@@ -460,6 +418,7 @@ fun SearchScreen(
                             pair.forEach { agency ->
                                 AgencySearchCard(
                                     agency = agency,
+                                    onOpenRating = { ratingTarget = Triple("agency", agency.id, agency.name) },
                                     onCall = { IntentActions.dialWorker(context, agency.phone) },
                                     onWhatsApp = {
                                         IntentActions.openWhatsApp(
@@ -480,6 +439,7 @@ fun SearchScreen(
                     items(filteredAgencies, key = { it.id }, contentType = { "agency_card" }) { agency ->
                         AgencySearchCard(
                             agency = agency,
+                            onOpenRating = { ratingTarget = Triple("agency", agency.id, agency.name) },
                             onCall = { IntentActions.dialWorker(context, agency.phone) },
                             onWhatsApp = {
                                 IntentActions.openWhatsApp(
@@ -496,6 +456,18 @@ fun SearchScreen(
         }
         }
     }
+    ratingTarget?.let { (targetType, targetId, targetName) ->
+        RatingReviewSheet(
+            targetName = targetName,
+            reviews = data.ratingReviews.filter {
+                it.targetType == targetType && it.targetId == targetId
+            },
+            isAuthenticated = data.authSession != null,
+            onDismiss = { ratingTarget = null },
+            onSubmit = { rating, feedback -> onAddRating(targetType, targetId, rating, feedback) },
+            onRequestSignIn = { gate.requireSignIn("leave a rating") }
+        )
+    }
 }
 
 @Composable
@@ -504,7 +476,10 @@ private fun RankedWorkerResultCard(
     onOpenProfile: () -> Unit,
     onCall: () -> Unit,
     onWhatsApp: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    saved: Boolean = false,
+    onToggleSave: (() -> Unit)? = null,
+    onOpenRating: () -> Unit = {}
 ) {
     WorkerDirectoryCard(
         worker = ranked.worker,
@@ -513,53 +488,78 @@ private fun RankedWorkerResultCard(
         onWhatsApp = onWhatsApp,
         highlight = ranked.reason,
         testTagPrefix = "search_worker_card",
-        modifier = modifier
+        modifier = modifier.fillMaxWidth(),
+        saved = saved,
+        onToggleSave = onToggleSave,
+        onOpenRating = onOpenRating
     )
 }
 
 @Composable
 private fun AgencySearchCard(
     agency: Agency,
+    onOpenRating: () -> Unit,
     onCall: () -> Unit,
     onWhatsApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = BcCardShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(agency.name, fontFamily = SpaceGroteskFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    if (agency.verified) {
-                        Icon(Icons.Rounded.Verified, contentDescription = "Verified Agency", tint = VerifiedEmerald, modifier = Modifier.size(16.dp))
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            BcCardIdentity(
+                name = agency.name,
+                category = agency.categories.firstOrNull() ?: "Agency",
+                area = agency.location,
+                rating = agency.rating,
+                reviewsCount = agency.reviewsCount,
+                verified = agency.verified,
+                onRatingClick = onOpenRating,
+                trailing = {
+                    Surface(color = BrandOrange.copy(alpha = 0.12f), shape = RoundedCornerShape(9.dp)) {
+                        Text(
+                            text = "${agency.teamSizeBand} pros",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandOrange,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                        )
                     }
                 }
-                Surface(color = BrandOrange.copy(alpha = 0.12f), shape = RoundedCornerShape(9.dp)) {
-                    Text(
-                        text = "${agency.teamSizeBand} pros",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandOrange,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                    )
-                }
-            }
-            Text(agency.description, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            )
+            // Fixed two-line block: every agency card reserves the same space,
+            // so a long blurb ellipses instead of pushing the buttons down.
+            Text(
+                text = agency.description,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+            )
             Text(
                 text = "Lead: ${agency.contactPersonName} • ${agency.location} • Code ${agency.agencyCode}",
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedButton(
                     onClick = onCall,
                     modifier = Modifier.weight(1f).height(48.dp),
