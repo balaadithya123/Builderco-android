@@ -250,6 +250,74 @@ fun BcSortTabs(
     }
 }
 
+/**
+ * The app's own segmented control: a pill track with an accent pill on the
+ * active tab. Messages, Search and the Home sort row share this one tab
+ * language instead of the Material segmented button.
+ */
+@Composable
+fun BcSegmentedTabs(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    icons: List<ImageVector?> = emptyList(),
+    testTags: List<String?> = emptyList()
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(BcPillShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        labels.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            val contentColor =
+                if (selected) BrandOrange else MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .clip(BcPillShape)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.surface else Color.Transparent
+                    )
+                    .border(
+                        width = if (selected) 1.dp else 0.dp,
+                        color = if (selected) BrandOrange.copy(alpha = 0.30f) else Color.Transparent,
+                        shape = BcPillShape
+                    )
+                    .clickable { onSelect(index) }
+                    .then(
+                        testTags.getOrNull(index)?.let { Modifier.testTag(it) } ?: Modifier
+                    ),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                icons.getOrNull(index)?.let { icon ->
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
 /** Section heading with an optional supporting line and a single text action. */
 @Composable
 fun BcSectionHeading(
@@ -656,6 +724,134 @@ fun BcProCard(
                         modifier = Modifier.weight(1f),
                         container = BrandGreen,
                         testTag = "${testTagPrefix}_whatsapp_${worker.id}"
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Compact professional card for chat and list suggestions: the Home card's
+ * identity (tinted initials avatar, name, trade · area, rating) without the
+ * price band, save toggle or full-width action row.
+ */
+@Composable
+fun BcMiniProCard(
+    worker: Worker,
+    onOpen: () -> Unit,
+    onCall: () -> Unit,
+    onWhatsApp: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTagPrefix: String = "mini_pro_card"
+) {
+    val visual = bcTileVisual(worker.category)
+    val gate = LocalContactGate.current
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(BcCardShape)
+            .clickable(onClick = onOpen)
+            .testTag("${testTagPrefix}_${worker.id}"),
+        shape = BcCardShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(visual.ink)
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = worker.name.trim().split(" ")
+                        .take(2)
+                        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+                        .joinToString("")
+                        .ifBlank { "?" },
+                    fontFamily = DisplayFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = Color.White
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = worker.name,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${worker.category} \u00B7 ${worker.locality}",
+                    fontSize = 12.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = StarAmber,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = worker.rating.toString(),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(BrandOrange.copy(alpha = 0.12f))
+                        .clickable { gate.guard("call professionals") { onCall() } }
+                        .testTag("${testTagPrefix}_call_${worker.id}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Phone,
+                        contentDescription = "Call ${worker.name}",
+                        tint = BrandOrange,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(BrandGreen.copy(alpha = 0.12f))
+                        .clickable { gate.guard("message professionals") { onWhatsApp() } }
+                        .testTag("${testTagPrefix}_whatsapp_${worker.id}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Chat,
+                        contentDescription = "WhatsApp ${worker.name}",
+                        tint = BrandGreen,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

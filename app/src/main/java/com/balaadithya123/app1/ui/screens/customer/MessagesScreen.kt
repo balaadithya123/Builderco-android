@@ -42,6 +42,8 @@ import com.balaadithya123.app1.ui.AppUiState
 import com.balaadithya123.app1.ui.components.BcGuestLockOverlay
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.components.design.BcMiniProCard
+import com.balaadithya123.app1.ui.components.design.BcSegmentedTabs
 import com.balaadithya123.app1.ui.components.guestLockBlur
 import com.balaadithya123.app1.ui.theme.*
 
@@ -109,25 +111,18 @@ fun MessagesScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    shape = SegmentedButtonDefaults.itemShape(0, 2),
-                    modifier = Modifier.testTag("messages_tab_concierge")
-                ) { Text(s.conciergeTab, fontSize = 12.sp) }
-                val displayedCallbacksCount = when (state.data.authSession?.role) {
-                    UserRole.WORKER -> state.workerCallbacks.size
-                    UserRole.AGENCY -> state.agencyDashboard.callbacks.size
-                    else -> state.data.callbacks.size
-                }
-                SegmentedButton(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    shape = SegmentedButtonDefaults.itemShape(1, 2),
-                    modifier = Modifier.testTag("messages_tab_callbacks")
-                ) { Text("${s.callbacksTab} ($displayedCallbacksCount)", fontSize = 11.sp) }
+            val displayedCallbacksCount = when (state.data.authSession?.role) {
+                UserRole.WORKER -> state.workerCallbacks.size
+                UserRole.AGENCY -> state.agencyDashboard.callbacks.size
+                else -> state.data.callbacks.size
             }
+            BcSegmentedTabs(
+                labels = listOf(s.conciergeTab, "${s.callbacksTab} ($displayedCallbacksCount)"),
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                icons = listOf(Icons.Rounded.AutoAwesome, Icons.Rounded.CalendarMonth),
+                testTags = listOf("messages_tab_concierge", "messages_tab_callbacks")
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -180,42 +175,21 @@ fun MessagesScreen(
                                 if (msg.matchedWorkerIds.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     msg.matchedWorkerIds.mapNotNull { id -> state.data.workers.find { it.id == id } }.forEach { w ->
-                                        Surface(
+                                        BcMiniProCard(
+                                            worker = w,
+                                            onOpen = { onOpenWorkerProfile(w.id) },
+                                            onCall = { IntentActions.dialWorker(context, w.phone) },
+                                            onWhatsApp = {
+                                                IntentActions.openWhatsApp(
+                                                    context,
+                                                    w.phone,
+                                                    "Hi ${w.name}, matched via Builderco Concierge."
+                                                )
+                                            },
                                             modifier = Modifier
-                                                .fillMaxWidth(0.92f)
-                                                .padding(vertical = 3.dp)
-                                                .clickable { onOpenWorkerProfile(w.id) },
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = MaterialTheme.colorScheme.surface,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(w.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                                    Text("${w.category} • ${w.locality} • ${w.rating}★", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                }
-                                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    IconButton(onClick = {
-                                                        gate.guard("call professionals") {
-                                                            IntentActions.dialWorker(context, w.phone)
-                                                        }
-                                                    }) {
-                                                        Icon(Icons.Rounded.Phone, contentDescription = "Call ${w.name}", tint = BrandOrange)
-                                                    }
-                                                    IconButton(onClick = {
-                                                        gate.guard("message professionals") {
-                                                            IntentActions.openWhatsApp(context, w.phone, "Hi ${w.name}, matched via Builderco Concierge.")
-                                                        }
-                                                    }) {
-                                                        Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp ${w.name}", tint = WhatsAppGreen)
-                                                    }
-                                                }
-                                            }
-                                        }
+                                                .fillMaxWidth(0.94f)
+                                                .padding(vertical = 4.dp)
+                                        )
                                     }
                                 }
                             }

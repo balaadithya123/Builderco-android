@@ -38,6 +38,7 @@ import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.components.WorkerDirectoryCard
 import com.balaadithya123.app1.ui.components.RatingReviewSheet
+import com.balaadithya123.app1.ui.components.design.BcSegmentedTabs
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.theme.*
 
@@ -208,24 +209,16 @@ fun SearchScreen(
                         )
                     }
 
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = activeTab == 0,
-                            onClick = { activeTab = 0 },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2),
-                            modifier = Modifier.testTag("tab_workers")
-                        ) {
-                            Text("Workers (${rankedWorkers.size})")
-                        }
-                        SegmentedButton(
-                            selected = activeTab == 1,
-                            onClick = { activeTab = 1 },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2),
-                            modifier = Modifier.testTag("tab_agencies")
-                        ) {
-                            Text("Agencies (${filteredAgencies.size})")
-                        }
-                    }
+                    BcSegmentedTabs(
+                        labels = listOf(
+                            "Workers (${rankedWorkers.size})",
+                            "Agencies (${filteredAgencies.size})"
+                        ),
+                        selectedIndex = activeTab,
+                        onSelect = { activeTab = it },
+                        icons = listOf(Icons.Rounded.Engineering, Icons.Rounded.Apartment),
+                        testTags = listOf("tab_workers", "tab_agencies")
+                    )
                 }
             }
 
