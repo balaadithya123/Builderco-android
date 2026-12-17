@@ -54,7 +54,6 @@ fun HomeScreen(
     onSearchSubmit: (query: String, category: String) -> Unit,
     onOpenWorkerProfile: (String) -> Unit,
     onOpenProfileHub: () -> Unit,
-    onOpenMoreServices: () -> Unit,
     onOpenMaterials: (String) -> Unit = {},
     onToggleSaveWorker: (String) -> Unit = {},
     onOpenFilters: (query: String) -> Unit = { onSearchSubmit(it, "") },
@@ -425,28 +424,28 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     BcSectionHeading(
-                        title = s.exploreServices,
-                        actionLabel = s.viewAll,
-                        actionTestTag = "explore_view_all",
-                        onAction = { onSearchSubmit("", "") }
+                        title = s.exploreServices
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        serviceGrid.chunked(4).forEach { row ->
+                        serviceGrid.chunked(4).forEachIndexed { rowIndex, row ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                row.forEach { (label, category) ->
+                                row.forEachIndexed { columnIndex, (label, category) ->
                                     val isAll = category.isEmpty()
                                     BcCategoryTile(
                                         category = if (isAll) "All services" else category,
                                         label = if (isAll) s.allServices else s.categoryLabel(label),
                                         modifier = Modifier.weight(1f),
                                         onClick = {
-                                            if (isAll) onOpenMoreServices()
-                                            else onSearchSubmit("", category)
-                                        }
+                                            // "All services" opens the full services view
+                                            // (no category filter); every other tile opens
+                                            // its own category.
+                                            onSearchSubmit("", category)
+                                        },
+                                        tileIndex = rowIndex * 4 + columnIndex
                                     )
                                 }
                                 repeat(4 - row.size) {

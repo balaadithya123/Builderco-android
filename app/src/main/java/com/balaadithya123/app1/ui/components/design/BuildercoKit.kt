@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -64,142 +65,27 @@ data class BcTileVisual(
     val icon: ImageVector
 )
 
-/** Glass-tile palette sampled from the "Icon effects" reference sheet. */
-private data class BcGlassSpec(
-    val top: Color,
-    val bottom: Color,
-    val ink: Color,
-    val dark: Boolean = false
-)
-
-private fun bcGlassSpec(category: String): BcGlassSpec = when (category.lowercase()) {
-    "electrician", "electrical" -> BcGlassSpec(Color(0xFFFDF0B8), Color(0xFFF6C544), Color(0xFF7A5A12))
-    "plumber", "plumbing" -> BcGlassSpec(Color(0xFFE3ECFF), Color(0xFF7FA6F2), Color(0xFF2D57C9))
-    "cleaning" -> BcGlassSpec(Color(0xFFD8F6E6), Color(0xFF74D8AC), Color(0xFF1C8555))
-    "painting", "paint" -> BcGlassSpec(Color(0xFFFFE0D4), Color(0xFFF58C79), Color(0xFFA63B2B))
-    "carpenter", "carpentry" -> BcGlassSpec(Color(0xFFF3E4D2), Color(0xFFD8AE86), Color(0xFF6B4A2F))
-    "mason", "masonry" -> BcGlassSpec(Color(0xFFFCD8D3), Color(0xFFE9837C), Color(0xFFA0302A))
-    "ac repair", "ac" -> BcGlassSpec(Color(0xFFD8F2FA), Color(0xFF86D3EA), Color(0xFF1F6F9E))
-    "all services", "all" -> BcGlassSpec(Color(0xFF3A2F28), Color(0xFF14100D), Color.White, dark = true)
-    else -> BcGlassSpec(Color(0xFFF3E4D2), Color(0xFFD8AE86), Color(0xFF6B4A2F))
-}
-
 /**
- * Glass-effect category tile from the reference sheet: vertical colour
- * gradient, a specular highlight at the top-left, an inner glow along the
- * bottom edge and a hairline rim, with the category glyph floating on top.
+ * Liquid-glass category tile from the "Icon effect A" reference sheet.
+ *
+ * The glass stack (tinted body, coloured orbs, inner glow, caustic, specular
+ * rim, coloured shadow) and the gradient jewel glyph live in [IconEffects].
  */
 @Composable
 fun BcGlassTile(
     category: String,
     modifier: Modifier = Modifier,
-    size: Dp = 64.dp
+    size: Dp = 64.dp,
+    tileIndex: Int = 0,
+    pressed: Boolean = false
 ) {
-    val spec = bcGlassSpec(category)
-    val corner = size * 0.30f
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(corner)),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val w = this.size.width
-            val h = this.size.height
-            drawRect(Brush.verticalGradient(listOf(spec.top, spec.bottom)))
-            drawRect(
-                Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.60f), Color.Transparent),
-                    center = Offset(w * 0.30f, h * 0.14f),
-                    radius = w * 0.62f
-                )
-            )
-            drawRect(
-                Brush.radialGradient(
-                    colors = listOf(
-                        (if (spec.dark) Color.White else spec.top).copy(alpha = 0.26f),
-                        Color.Transparent
-                    ),
-                    center = Offset(w * 0.5f, h * 1.02f),
-                    radius = h * 0.62f
-                )
-            )
-            drawRoundRect(
-                color = Color.White.copy(alpha = if (spec.dark) 0.28f else 0.55f),
-                topLeft = Offset(0.8.dp.toPx(), 0.8.dp.toPx()),
-                size = androidx.compose.ui.geometry.Size(
-                    w - 1.6.dp.toPx(),
-                    h - 1.6.dp.toPx()
-                ),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx()),
-                style = Stroke(width = 1.1.dp.toPx())
-            )
-        }
-
-        when (category.lowercase()) {
-            "mason", "masonry" -> Canvas(modifier = Modifier.size(size * 0.52f)) {
-                val w = this.size.width
-                val h = this.size.height
-                val gap = w * 0.07f
-                val brickH = (h - gap) / 2f - gap
-                val third = (w - gap * 2f) / 3f
-                val radius = androidx.compose.ui.geometry.CornerRadius(w * 0.06f)
-                // Top row: three whole bricks.
-                repeat(3) { i ->
-                    drawRoundRect(
-                        color = spec.ink,
-                        topLeft = Offset(i * (third + gap), 0f),
-                        size = androidx.compose.ui.geometry.Size(third, brickH),
-                        cornerRadius = radius
-                    )
-                }
-                // Bottom row: offset by half a brick, as in the reference.
-                drawRoundRect(
-                    color = spec.ink,
-                    topLeft = Offset(0f, brickH + gap),
-                    size = androidx.compose.ui.geometry.Size((third - gap) / 2f, brickH),
-                    cornerRadius = radius
-                )
-                repeat(2) { i ->
-                    drawRoundRect(
-                        color = spec.ink,
-                        topLeft = Offset((third + gap) / 2f + i * (third + gap), brickH + gap),
-                        size = androidx.compose.ui.geometry.Size(third, brickH),
-                        cornerRadius = radius
-                    )
-                }
-                drawRoundRect(
-                    color = spec.ink,
-                    topLeft = Offset(w - (third - gap) / 2f, brickH + gap),
-                    size = androidx.compose.ui.geometry.Size((third - gap) / 2f, brickH),
-                    cornerRadius = radius
-                )
-            }
-
-            "cleaning" -> Canvas(modifier = Modifier.size(size * 0.52f)) {
-                val cx = this.size.width / 2f
-                val cy = this.size.height / 2f
-                val r = this.size.minDimension / 2f
-                val waist = r * 0.20f
-                val sparkle = Path().apply {
-                    moveTo(cx, cy - r)
-                    quadraticTo(cx + waist, cy - waist, cx + r, cy)
-                    quadraticTo(cx + waist, cy + waist, cx, cy + r)
-                    quadraticTo(cx - waist, cy + waist, cx - r, cy)
-                    quadraticTo(cx - waist, cy - waist, cx, cy - r)
-                    close()
-                }
-                drawPath(sparkle, color = spec.ink)
-            }
-
-            else -> Icon(
-                imageVector = bcTileVisual(category).icon,
-                contentDescription = null,
-                tint = spec.ink,
-                modifier = Modifier.size(size * 0.46f)
-            )
-        }
-    }
+    LiquidGlassIconTile(
+        category = category,
+        modifier = modifier,
+        size = size,
+        tileIndex = tileIndex,
+        pressed = pressed
+    )
 }
 
 
@@ -216,7 +102,7 @@ fun bcTileVisual(category: String): BcTileVisual = when (category.lowercase()) {
     else -> BcTileVisual(BannerDarkBg, Color.White, Icons.Rounded.Apps)
 }
 
-/** 64dp rounded tile with the label underneath. Used in 4-column grids. */
+/** 64dp liquid-glass tile with the label underneath. Used in 4-column grids. */
 @Composable
 fun BcServiceTile(
     label: String,
@@ -225,7 +111,8 @@ fun BcServiceTile(
     category: String? = null,
     tileColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     iconColor: Color = MaterialTheme.colorScheme.onSurface,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    tileIndex: Int = 0
 ) {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
@@ -234,10 +121,16 @@ fun BcServiceTile(
         animationSpec = tween(durationMillis = 240),
         label = "service_icon_enter"
     )
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -249,7 +142,9 @@ fun BcServiceTile(
                 modifier = Modifier.graphicsLayer {
                     scaleX = iconScale
                     scaleY = iconScale
-                }
+                },
+                tileIndex = tileIndex,
+                pressed = pressed
             )
         } else {
             Box(
@@ -290,13 +185,14 @@ fun BcServiceTile(
     }
 }
 
-/** Service tile that derives its colour and icon from the category name. */
+/** Service tile that derives its glass tile from the category name. */
 @Composable
 fun BcCategoryTile(
     category: String,
     modifier: Modifier = Modifier,
     label: String = category,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    tileIndex: Int = 0
 ) {
     val visual = bcTileVisual(category)
     BcServiceTile(
@@ -306,7 +202,8 @@ fun BcCategoryTile(
         category = category,
         tileColor = visual.background,
         iconColor = visual.ink,
-        onClick = onClick
+        onClick = onClick,
+        tileIndex = tileIndex
     )
 }
 

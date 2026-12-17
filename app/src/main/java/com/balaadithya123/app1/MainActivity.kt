@@ -414,7 +414,6 @@ private fun CustomerAppShell(
                                     navigateTopLevel(AppRoute.MoreHub)
                                 }
                             },
-                            onOpenMoreServices = { navigateTopLevel(AppRoute.MoreHub) },
                             onOpenMaterials = { category ->
                                 navController.navigate(AppRoute.Materials(initialCategory = category))
                             },
