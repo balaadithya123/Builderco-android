@@ -979,9 +979,11 @@ fun BcMaterialsEntryCard(
 }
 
 /**
- * Materials list card: identity, rating, category + area and the cheapest
- * indicative price. The whole card opens the supplier profile, so there are no
- * inline steppers or call buttons here.
+ * Materials list card: the shared identity block (avatar, name, category +
+ * area, rating) with the cheapest indicative price pinned underneath. Every
+ * card reserves the same line heights, so ratings and prices line up across
+ * the list. The whole card opens the supplier profile, so there are no inline
+ * steppers or call buttons here.
  */
 @Composable
 fun BcSupplierCard(
@@ -1005,59 +1007,44 @@ fun BcSupplierCard(
         shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.Top
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = supplier.name,
-                    fontFamily = DisplayFontFamily,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
-                    lineHeight = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                BcRating(supplier.rating.toString())
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "${supplier.category} · ${supplier.area}, ${supplier.city}",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+            BcCardIdentity(
+                name = supplier.name,
+                category = supplier.category,
+                area = "${supplier.area}, ${supplier.city}",
+                rating = supplier.rating,
+                reviewsCount = supplier.reviewsCount,
+                verified = supplier.isVerified
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 if (cheapest?.indicativePrice != null) {
                     BcPrice(
                         amount = "From ${PassbookLogic.formatRupees(cheapest.indicativePrice)}",
                         unit = "/${cheapest.unit}",
-                        numberSize = 20
+                        numberSize = 18
                     )
                 } else {
                     Text(
                         text = "Ask for price",
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .size(20.dp)
-            )
         }
     }
 }

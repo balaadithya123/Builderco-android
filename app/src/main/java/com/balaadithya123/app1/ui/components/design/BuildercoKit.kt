@@ -731,6 +731,125 @@ fun BcProCard(
     }
 }
 
+/** Initials for a card avatar: first letter of the first two words. */
+private fun bcInitials(name: String): String =
+    name.trim().split(" ")
+        .take(2)
+        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+        .joinToString("")
+        .ifBlank { "?" }
+
+/**
+ * The identity block every directory card shares: tinted initials avatar,
+ * name, trade · area and the star rating, in that order. Workers, agencies
+ * and suppliers present the same fields the same way so a list reads as one
+ * family; [trailing] carries the card-specific actions.
+ */
+@Composable
+fun BcCardIdentity(
+    name: String,
+    category: String,
+    area: String,
+    rating: Double,
+    reviewsCount: Int = 0,
+    verified: Boolean = false,
+    avatarSize: Dp = 44.dp,
+    modifier: Modifier = Modifier,
+    onRatingClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    val visual = bcTileVisual(category)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(avatarSize)
+                .clip(CircleShape)
+                .background(visual.ink)
+                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = bcInitials(name),
+                fontFamily = DisplayFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = (avatarSize.value * 0.34f).sp,
+                color = Color.White
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = name,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (verified) {
+                    Icon(
+                        imageVector = Icons.Rounded.Verified,
+                        contentDescription = "Verified",
+                        tint = BrandGreenDeep,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+            Text(
+                text = "$category \u00B7 $area",
+                fontSize = 12.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                modifier = Modifier.then(
+                    if (onRatingClick != null) {
+                        Modifier.clickable(onClick = onRatingClick)
+                    } else {
+                        Modifier
+                    }
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Star,
+                    contentDescription = null,
+                    tint = StarAmber,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = "%.1f".format(rating),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (reviewsCount > 0) {
+                    Text(
+                        text = "($reviewsCount)",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        trailing?.invoke()
+    }
+}
+
 /**
  * Compact professional card for chat and list suggestions: the Home card's
  * identity (tinted initials avatar, name, trade · area, rating) without the
@@ -745,7 +864,6 @@ fun BcMiniProCard(
     modifier: Modifier = Modifier,
     testTagPrefix: String = "mini_pro_card"
 ) {
-    val visual = bcTileVisual(worker.category)
     val gate = LocalContactGate.current
     Surface(
         modifier = modifier
@@ -758,104 +876,50 @@ fun BcMiniProCard(
         shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Row(
+        BcCardIdentity(
+            name = worker.name,
+            category = worker.category,
+            area = worker.locality,
+            rating = worker.rating,
+            verified = worker.verified,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(visual.ink)
-                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = worker.name.trim().split(" ")
-                        .take(2)
-                        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-                        .joinToString("")
-                        .ifBlank { "?" },
-                    fontFamily = DisplayFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = Color.White
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = worker.name,
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${worker.category} \u00B7 ${worker.locality}",
-                    fontSize = 12.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = StarAmber,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = worker.rating.toString(),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+            trailing = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(BrandOrange.copy(alpha = 0.12f))
+                            .clickable { gate.guard("call professionals") { onCall() } }
+                            .testTag("${testTagPrefix}_call_${worker.id}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Phone,
+                            contentDescription = "Call ${worker.name}",
+                            tint = BrandOrange,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(BrandGreen.copy(alpha = 0.12f))
+                            .clickable { gate.guard("message professionals") { onWhatsApp() } }
+                            .testTag("${testTagPrefix}_whatsapp_${worker.id}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Chat,
+                            contentDescription = "WhatsApp ${worker.name}",
+                            tint = BrandGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(BrandOrange.copy(alpha = 0.12f))
-                        .clickable { gate.guard("call professionals") { onCall() } }
-                        .testTag("${testTagPrefix}_call_${worker.id}"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Phone,
-                        contentDescription = "Call ${worker.name}",
-                        tint = BrandOrange,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(BrandGreen.copy(alpha = 0.12f))
-                        .clickable { gate.guard("message professionals") { onWhatsApp() } }
-                        .testTag("${testTagPrefix}_whatsapp_${worker.id}"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Chat,
-                        contentDescription = "WhatsApp ${worker.name}",
-                        tint = BrandGreen,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
+        )
     }
 }
 

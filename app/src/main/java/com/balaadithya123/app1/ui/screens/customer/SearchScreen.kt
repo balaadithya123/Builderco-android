@@ -38,6 +38,8 @@ import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.LocalContactGate
 import com.balaadithya123.app1.ui.components.WorkerDirectoryCard
 import com.balaadithya123.app1.ui.components.RatingReviewSheet
+import com.balaadithya123.app1.ui.components.design.BcCardIdentity
+import com.balaadithya123.app1.ui.components.design.BcCardShape
 import com.balaadithya123.app1.ui.components.design.BcSegmentedTabs
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.theme.*
@@ -503,53 +505,61 @@ private fun AgencySearchCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = BcCardShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(agency.name, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    if (agency.verified) {
-                        Icon(Icons.Rounded.Verified, contentDescription = "Verified Agency", tint = VerifiedEmerald, modifier = Modifier.size(16.dp))
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            BcCardIdentity(
+                name = agency.name,
+                category = agency.categories.firstOrNull() ?: "Agency",
+                area = agency.location,
+                rating = agency.rating,
+                reviewsCount = agency.reviewsCount,
+                verified = agency.verified,
+                onRatingClick = onOpenRating,
+                trailing = {
+                    Surface(color = BrandOrange.copy(alpha = 0.12f), shape = RoundedCornerShape(9.dp)) {
+                        Text(
+                            text = "${agency.teamSizeBand} pros",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandOrange,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                        )
                     }
                 }
-                Surface(color = BrandOrange.copy(alpha = 0.12f), shape = RoundedCornerShape(9.dp)) {
-                    Text(
-                        text = "${agency.teamSizeBand} pros",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandOrange,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                    )
-                }
-            }
-            Text(agency.description, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(
+            )
+            // Fixed two-line block: every agency card reserves the same space,
+            // so a long blurb ellipses instead of pushing the buttons down.
+            Text(
+                text = agency.description,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onOpenRating),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "★ ${"%.1f".format(agency.rating)} · ${agency.reviewsCount} reviews",
-                    color = BrandOrange,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
-                )
-            }
+                    .height(34.dp)
+            )
             Text(
                 text = "Lead: ${agency.contactPersonName} • ${agency.location} • Code ${agency.agencyCode}",
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedButton(
                     onClick = onCall,
                     modifier = Modifier.weight(1f).height(48.dp),
