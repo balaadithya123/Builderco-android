@@ -154,22 +154,60 @@ fun MessagesScreen(
 
                         items(state.chatMessages, key = { it.id }) { msg ->
                             val isUser = msg.sender == "user"
+                            // Sent messages get a bottom-right tail, the concierge
+                            // a bottom-left one, so the two sides read apart.
+                            val bubbleShape = if (isUser) {
+                                RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)
+                            } else {
+                                RoundedCornerShape(18.dp, 18.dp, 18.dp, 6.dp)
+                            }
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
                             ) {
                                 Surface(
                                     color = if (isUser) BrandOrange else MaterialTheme.colorScheme.surface,
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = bubbleShape,
                                     border = if (isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    modifier = Modifier.widthIn(max = 310.dp)
+                                    shadowElevation = 0.dp,
+                                    modifier = Modifier
+                                        .widthIn(max = 310.dp)
+                                        .then(
+                                            if (isUser) {
+                                                Modifier.shadow(
+                                                    elevation = 8.dp,
+                                                    shape = bubbleShape,
+                                                    ambientColor = BrandOrange.copy(alpha = 0.30f),
+                                                    spotColor = BrandOrange.copy(alpha = 0.45f)
+                                                )
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
                                 ) {
-                                    Text(
-                                        text = msg.text,
-                                        color = if (isUser) OnAccentInk else MaterialTheme.colorScheme.onSurface,
-                                        fontSize = 13.sp,
-                                        modifier = Modifier.padding(12.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(bubbleShape)
+                                            .then(
+                                                if (isUser) {
+                                                    Modifier.background(
+                                                        Brush.linearGradient(
+                                                            listOf(BrandOrange, BrandOrangeDeep)
+                                                        )
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                    ) {
+                                        Text(
+                                            text = msg.text,
+                                            color = if (isUser) OnAccentInk else MaterialTheme.colorScheme.onSurface,
+                                            fontSize = 14.sp,
+                                            lineHeight = 19.sp,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)
+                                        )
+                                    }
                                 }
 
                                 if (msg.matchedWorkerIds.isNotEmpty()) {

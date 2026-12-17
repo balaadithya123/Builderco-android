@@ -755,6 +755,7 @@ fun BcCardIdentity(
     verified: Boolean = false,
     avatarSize: Dp = 44.dp,
     modifier: Modifier = Modifier,
+    rateLine: String? = null,
     onRatingClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
@@ -844,6 +845,21 @@ fun BcCardIdentity(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (!rateLine.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 2.dp)
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.outline)
+                    )
+                    Text(
+                        text = rateLine,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
         trailing?.invoke()
@@ -882,6 +898,7 @@ fun BcMiniProCard(
             area = worker.locality,
             rating = worker.rating,
             verified = worker.verified,
+            rateLine = "${PassbookLogic.formatRupees(worker.dailyRate)}/day",
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
