@@ -13,6 +13,10 @@ import java.util.Locale
 
 object IntentActions {
     fun dialWorker(context: Context, phone: String) {
+        if (phone == "911-demo") {
+            Toast.makeText(context, "This is a demo profile — calling is disabled", Toast.LENGTH_SHORT).show()
+            return
+        }
         val clean = phone.filter { it.isDigit() }
         val number = if (clean.length == 10) "+91$clean" else "+$clean"
         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
@@ -21,6 +25,10 @@ object IntentActions {
     }
 
     fun openWhatsApp(context: Context, phone: String, message: String) {
+        if (phone == "911-demo") {
+            Toast.makeText(context, "This is a demo profile — WhatsApp is disabled", Toast.LENGTH_SHORT).show()
+            return
+        }
         val clean = phone.filter { it.isDigit() }
         val waNum = if (clean.length == 10) "91$clean" else clean
         val url = "https://wa.me/$waNum?text=${Uri.encode(message)}"
@@ -39,7 +47,7 @@ object IntentActions {
             @Suppress("DEPRECATION")
             val addresses = Geocoder(context, Locale.getDefault()).getFromLocation(loc.latitude, loc.longitude, 1)
             val addr = addresses?.firstOrNull()
-            listOfNotNull(addr?.subLocality, addr?.locality).distinct().joinToString(", ").ifBlank { addr?.adminArea }
+            listOfNotNull(addr?.subLocality, addr?.locality).distinct().joinToString(", ").ifBlank { "" }
         }.getOrNull()
     }
 }
