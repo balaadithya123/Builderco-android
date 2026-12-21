@@ -272,6 +272,48 @@ class AppViewModel(
         }
     }
 
+    /**
+     * Completes the email-code flow after the code was accepted. Until the
+     * backend endpoints in docs/design/AUTH_CONTRACT.md exist, debug builds use
+     * the local fake repository, so this stores a clearly-marked local demo
+     * session (never a real credential). Release builds should call the real
+     * endpoint and pass the returned tokens here instead.
+     */
+    fun signInWithVerifiedEmailCode(email: String, onSuccess: (UserRole) -> Unit) {
+        if (!BuildConfig.DEBUG) {
+            _transient.update { it.copy(authLoading = false, authError = "Email sign-in is not available yet.") }
+            return
+        }
+        val clean = email.trim().lowercase()
+        val session = AuthSession(
+            accessToken = "demo-email-code",
+            refreshToken = "",
+            expiresAtEpochSec = 0L,
+            userId = "demo-${clean.hashCode()}",
+            email = clean,
+            name = clean.substringBefore("@").ifBlank { "Builderco user" },
+            role = UserRole.CUSTOMER
+        )
+        viewModelScope.launch {
+            store.update {
+                it.copy(
+                    authSession = session,
+                    activeRole = UserRole.CUSTOMER,
+                    userName = session.name
+                )
+            }
+            _transient.update {
+                it.copy(
+                    authLoading = false,
+                    authError = null,
+                    activeRolePreference = UserRole.CUSTOMER,
+                    statusMessage = "Signed in as ${session.name}"
+                )
+            }
+            onSuccess(UserRole.CUSTOMER)
+        }
+    }
+
     fun signUpCustomer(
         name: String,
         phone: String,

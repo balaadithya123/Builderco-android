@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -332,6 +333,7 @@ private fun CustomerAppShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val dest = backStackEntry?.destination
     val s = LocalAppStrings.current
+    val globalActionsNav = LocalGlobalAssistantActions.current
 
     LaunchedEffect(pendingVoiceNav) {
         when (pendingVoiceNav) {
@@ -377,10 +379,41 @@ private fun CustomerAppShell(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (currentTopRoute != null) {
-                MobileBottomNavBar(
-                    currentRoute = currentTopRoute,
-                    dueReminderCount = dueReminderCount,
-                    onNavigate = navigateTopLevel
+                val dimens = com.balaadithya123.app1.ui.theme.BuilderTheme.dimens
+                val navItems = listOf(
+                    com.balaadithya123.app1.ui.design.BuilderNavItem(
+                        label = androidx.compose.ui.res.stringResource(R.string.nav_home),
+                        iconRes = if (currentTopRoute == AppRoute.Home) R.drawable.ph_house_fill else R.drawable.ph_house_regular,
+                        selected = currentTopRoute == AppRoute.Home,
+                        onClick = { navigateTopLevel(AppRoute.Home) }
+                    ),
+                    com.balaadithya123.app1.ui.design.BuilderNavItem(
+                        label = androidx.compose.ui.res.stringResource(R.string.nav_bookings),
+                        iconRes = if (currentTopRoute == AppRoute.Bookings) R.drawable.ph_calendar_blank_fill else R.drawable.ph_calendar_blank_regular,
+                        selected = currentTopRoute == AppRoute.Bookings,
+                        showBadge = dueReminderCount > 0,
+                        onClick = { navigateTopLevel(AppRoute.Bookings) }
+                    ),
+                    com.balaadithya123.app1.ui.design.BuilderNavItem(
+                        label = androidx.compose.ui.res.stringResource(R.string.nav_chat),
+                        iconRes = if (currentTopRoute == AppRoute.Messages) R.drawable.ph_chat_circle_fill else R.drawable.ph_chat_circle_regular,
+                        selected = currentTopRoute == AppRoute.Messages,
+                        showBadge = true,
+                        onClick = { navigateTopLevel(AppRoute.Messages) }
+                    ),
+                    com.balaadithya123.app1.ui.design.BuilderNavItem(
+                        label = androidx.compose.ui.res.stringResource(R.string.nav_more),
+                        iconRes = R.drawable.ph_dots_three_regular,
+                        selected = currentTopRoute == AppRoute.MoreHub,
+                        onClick = { navigateTopLevel(AppRoute.MoreHub) }
+                    )
+                )
+                com.balaadithya123.app1.ui.design.GlassNavBar(
+                    items = navItems,
+                    onOrbClick = { globalActionsNav.onOpenVoiceAssistant() },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = dimens.navBottomInset)
                 )
             }
         }
@@ -576,24 +609,26 @@ private fun CustomerAppShell(
                     }
 
                     composable<AppRoute.Login> {
-                        LoginScreen(
-                            state = state,
+                        com.balaadithya123.app1.ui.design.auth.SignInScreen(
+                            onCodeSent = { email ->
+                                navController.navigate(AppRoute.VerifyCode(email))
+                            },
+                            onGoogle = { /* enabled only once GOOGLE_WEB_CLIENT_ID is configured */ },
+                            googleEnabled = BuildConfig.GOOGLE_SIGNIN_ENABLED
+                        )
+                    }
+
+                    composable<AppRoute.VerifyCode> { entry ->
+                        val args = entry.toRoute<AppRoute.VerifyCode>()
+                        com.balaadithya123.app1.ui.design.auth.VerifyCodeScreen(
+                            email = args.email,
                             onBack = { navController.popBackStack() },
-                            onClearError = vm::clearAuthError,
-                            onSignIn = vm::signIn,
-                            onSignUpCustomer = vm::signUpCustomer,
-                            onForgotPassword = vm::requestPasswordReset,
-                            onSignedInRoute = { role ->
-                                // Worker and Agency roles automatically swap via DataStore activeRolePreference to WorkerDashboard / AgencyDashboard.
-                                if (role == UserRole.CUSTOMER) {
+                            onChangeEmail = { navController.popBackStack() },
+                            onVerified = { email ->
+                                vm.signInWithVerifiedEmailCode(email) {
                                     navController.navigate(AppRoute.Home) {
                                         popUpTo(AppRoute.Home) { inclusive = true }
                                     }
-                                }
-                            },
-                            onOpenRegisterWorkerOrAgency = {
-                                navController.navigate(AppRoute.RegisterRole) {
-                                    popUpTo(AppRoute.Login) { inclusive = true }
                                 }
                             }
                         )

@@ -50,6 +50,9 @@ sealed interface AppRoute {
     @Serializable
     data object Login : AppRoute
 
+    @Serializable
+    data class VerifyCode(val email: String) : AppRoute
+
     // Dedicated Worker App Tabs & Screens
     @Serializable
     data object WorkerDashboard : AppRoute
