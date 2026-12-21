@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +43,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,10 +77,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -109,14 +113,14 @@ fun Modifier.pressScale(
 
 /** Entrance: alpha 0 -> 1 and 16dp down -> 0, staggered, final state on reduced motion. */
 @Composable
-fun Modifier.entrance(index: Int): Modifier {
+fun Modifier.entrance(index: Int, staggerMs: Int = BuilderTheme.motion.entranceStaggerMs): Modifier {
     val motion = BuilderTheme.motion
     val reduced = BuilderTheme.reducedMotion
     val density = LocalDensity.current
     var shown by remember { mutableStateOf(reduced) }
     LaunchedEffect(Unit) {
         if (!reduced) {
-            delay(index * motion.entranceStaggerMs.toLong())
+            delay(index * staggerMs.toLong())
             shown = true
         }
     }
@@ -317,7 +321,7 @@ fun BuilderIconButton(
     Box(
         modifier = modifier
             .size(dimens.touch)
-            .pressScale(interaction, 0.94f)
+            .pressScale(interaction)
             .clip(CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -354,6 +358,7 @@ fun SectionHeader(
     val colors = BuilderTheme.colors
     val dimens = BuilderTheme.dimens
     val type = BuilderTheme.type
+    val shapes = BuilderTheme.shapes
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = dimens.touch),
         verticalAlignment = Alignment.CenterVertically
@@ -362,23 +367,24 @@ fun SectionHeader(
             text = title.uppercase(),
             style = type.caps,
             color = colors.ink2,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            modifier = Modifier.weight(1f)
         )
         if (actionLabel != null && onAction != null) {
+            val actionInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .heightIn(min = dimens.touch)
+                    .pressScale(actionInteraction)
+                    .clip(shapes.pill)
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = actionInteraction,
                         indication = null,
                         onClick = onAction
                     )
                     .padding(horizontal = dimens.hairline),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = actionLabel, style = type.link, color = colors.accentText)
+                Text(text = actionLabel, style = type.link, color = colors.accentText, textAlign = TextAlign.Center)
             }
         }
     }
@@ -395,15 +401,18 @@ fun CategoryTab(
     val colors = BuilderTheme.colors
     val dimens = BuilderTheme.dimens
     val type = BuilderTheme.type
+    val shapes = BuilderTheme.shapes
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .width(dimens.categoryItemWidth)
+            .pressScale(interaction)
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 this.selected = selected
             }
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 onClick = onClick
             )
@@ -416,8 +425,7 @@ fun CategoryTab(
             text = label,
             style = type.label.copy(fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium),
             color = colors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(dimens.hairline * 2))
         Box(
@@ -512,7 +520,13 @@ fun PrimaryButton(
                 )
                 Spacer(Modifier.width(dimens.carouselGap))
             }
-            Text(text = text, style = type.button, color = colors.onAccent, maxLines = 1)
+            Text(
+                text = text,
+                style = type.button,
+                color = colors.onAccent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false)
+            )
             if (showArrow && !loading) {
                 Spacer(Modifier.width(dimens.carouselGap))
                 Image(
@@ -566,7 +580,7 @@ fun OutlineButton(
             )
             Spacer(Modifier.width(dimens.carouselGap))
         }
-        Text(text = text, style = type.button, color = colors.ink, maxLines = 1)
+        Text(text = text, style = type.button, color = colors.ink, textAlign = TextAlign.Center)
     }
 }
 
@@ -619,9 +633,11 @@ fun PromoCard(
                         .padding(end = dimens.promoBodyInset)
                 )
                 Spacer(Modifier.height(dimens.blockGap))
+                val ctaInteraction = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .heightIn(min = dimens.touch)
+                        .pressScale(ctaInteraction, BuilderTheme.motion.pressScale)
                         .clip(shapes.buttonPill)
                         .background(
                             Brush.linearGradient(
@@ -629,7 +645,7 @@ fun PromoCard(
                             )
                         )
                         .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = ctaInteraction,
                             indication = null,
                             onClick = onFindPro
                         )
@@ -686,15 +702,17 @@ fun BookingCard(
     val dimens = BuilderTheme.dimens
     val type = BuilderTheme.type
     val shapes = BuilderTheme.shapes
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale(interaction)
             .clip(shapes.cardLarge)
             .background(
                 Brush.linearGradient(listOf(colors.inkGradientStart, colors.inkGradientEnd))
             )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 onClick = onClick
             )
@@ -764,12 +782,13 @@ fun MaterialCard(
     val dimens = BuilderTheme.dimens
     val type = BuilderTheme.type
     val shapes = BuilderTheme.shapes
+    val interaction = remember { MutableInteractionSource() }
     GlassSurface(
         modifier = modifier
             .widthIn(min = dimens.materialCardMin, max = dimens.materialCardMax)
-            .pressScale(remember { MutableInteractionSource() })
+            .pressScale(interaction)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 onClick = onClick
             ),
@@ -777,12 +796,11 @@ fun MaterialCard(
         contentPadding = PaddingValues(dimens.blockGap)
     ) {
         Column {
-            Text(text = title, style = type.title, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = title, style = type.title, color = colors.ink)
             Text(
                 text = stringResource(R.string.supplier_count, supplierCount),
                 style = type.label,
-                color = colors.ink2,
-                maxLines = 1
+                color = colors.ink2
             )
             Spacer(Modifier.height(dimens.blockGap))
             BuilderTile(iconRes = iconRes, size = dimens.tileSmall)
@@ -816,6 +834,7 @@ fun AvatarInitials(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ProCard(
     name: String,
@@ -837,6 +856,7 @@ fun ProCard(
     val dimens = BuilderTheme.dimens
     val type = BuilderTheme.type
     val shapes = BuilderTheme.shapes
+    val heartInteraction = remember { MutableInteractionSource() }
     val priceDescription = stringResource(R.string.price_per_day_a11y, dailyRate)
     val reviewsText = stringResource(R.string.review_count, reviews)
     GlassSurface(
@@ -878,10 +898,11 @@ fun ProCard(
                 Box(
                     modifier = Modifier
                         .size(dimens.touch)
+                        .pressScale(heartInteraction, BuilderTheme.motion.pressScale)
                         .clip(CircleShape)
                         .toggleable(
                             value = saved,
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = heartInteraction,
                             indication = null,
                             role = Role.Checkbox,
                             onValueChange = { onToggleSave() }
@@ -900,32 +921,39 @@ fun ProCard(
                 }
             }
             Spacer(Modifier.height(dimens.blockGap))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = stringResource(R.string.price_per_day_short, dailyRate),
-                    style = type.price,
-                    color = colors.ink,
-                    maxLines = 1,
-                    modifier = Modifier.semantics {
-                        contentDescription = priceDescription
-                    }
-                )
-                Spacer(Modifier.width(dimens.categoryGap))
-                Text(
-                    text = stringResource(R.string.per_day),
-                    style = type.label,
-                    color = colors.ink2,
-                    modifier = Modifier.padding(bottom = dimens.hairline * 3)
-                )
-                Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(text = String.format("%.1f", rating), style = type.title, color = colors.ink)
-                    Text(text = reviewsText, style = type.caption, color = colors.ink2, maxLines = 1)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap),
+                verticalArrangement = Arrangement.spacedBy(dimens.categoryGap)
+            ) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = stringResource(R.string.price_per_day_short, dailyRate),
+                        style = type.price,
+                        color = colors.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.semantics {
+                            contentDescription = priceDescription
+                        }
+                    )
+                    Spacer(Modifier.width(dimens.categoryGap))
+                    Text(
+                        text = stringResource(R.string.per_day),
+                        style = type.label,
+                        color = colors.ink2,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(bottom = dimens.hairline * 3)
+                    )
                 }
-                Spacer(Modifier.width(dimens.blockGap))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(text = String.format("%.1f", distanceKm), style = type.title, color = colors.ink)
-                    Text(text = stringResource(R.string.km_away), style = type.caption, color = colors.ink2, maxLines = 1)
+                    Text(text = String.format("%.1f", rating), style = type.title, color = colors.ink, maxLines = 1)
+                    Text(text = reviewsText, style = type.caption, color = colors.ink2)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(text = String.format("%.1f", distanceKm), style = type.title, color = colors.ink, maxLines = 1)
+                    Text(text = stringResource(R.string.km_away), style = type.caption, color = colors.ink2)
                 }
             }
             Spacer(Modifier.height(dimens.carouselGap))
@@ -940,23 +968,26 @@ fun ProCard(
                 Text(
                     text = stringResource(R.string.available_today),
                     style = type.label.copy(fontWeight = FontWeight.Bold),
-                    color = if (available) colors.ok else colors.ink2,
-                    maxLines = 1
+                    color = if (available) colors.ok else colors.ink2
                 )
             }
             Spacer(Modifier.height(dimens.blockGap))
             Row(horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)) {
+                val callInteraction = remember { MutableInteractionSource() }
+                val whatsAppInteraction = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = dimens.buttonMinHeight)
+                        .pressScale(callInteraction, BuilderTheme.motion.pressScale)
                         .clip(shapes.button)
                         .background(colors.accent)
                         .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = callInteraction,
                             indication = null,
                             onClick = onCall
-                        ),
+                        )
+                        .padding(horizontal = dimens.categoryGap, vertical = dimens.categoryGap),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -967,19 +998,21 @@ fun ProCard(
                         colorFilter = ColorFilter.tint(colors.onAccent)
                     )
                     Spacer(Modifier.width(dimens.categoryGap))
-                    Text(stringResource(R.string.call), style = type.button, color = colors.onAccent, maxLines = 1)
+                    Text(stringResource(R.string.call), style = type.button, color = colors.onAccent, textAlign = TextAlign.Center)
                 }
                 Row(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = dimens.buttonMinHeight)
+                        .pressScale(whatsAppInteraction, BuilderTheme.motion.pressScale)
                         .clip(shapes.button)
                         .border(dimens.fieldBorder, colors.ink, shapes.button)
                         .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = whatsAppInteraction,
                             indication = null,
                             onClick = onWhatsApp
-                        ),
+                        )
+                        .padding(horizontal = dimens.categoryGap, vertical = dimens.categoryGap),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -990,7 +1023,7 @@ fun ProCard(
                         colorFilter = ColorFilter.tint(colors.ok)
                     )
                     Spacer(Modifier.width(dimens.categoryGap))
-                    Text(stringResource(R.string.whatsapp), style = type.button, color = colors.ink, maxLines = 1)
+                    Text(stringResource(R.string.whatsapp), style = type.button, color = colors.ink, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -1020,9 +1053,11 @@ fun BuilderTextField(
     val type = BuilderTheme.type
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsStateCompat()
+    val motion = BuilderTheme.motion
+    val reduced = BuilderTheme.reducedMotion
     val ring by animateFloatAsState(
-        if (focused) 1f else 0f,
-        tween(BuilderTheme.motion.focusRingMs, easing = BuilderTheme.motion.easing),
+        targetValue = if (focused && !reduced) 1f else if (focused) 1f else 0f,
+        animationSpec = tween(if (reduced) 0 else motion.focusRingMs, easing = motion.easing),
         label = "fieldRing"
     )
     Column(modifier = modifier.fillMaxWidth()) {
@@ -1043,9 +1078,20 @@ fun BuilderTextField(
                         .fillMaxWidth()
                         .heightIn(min = dimens.fieldHeight)
                         .clip(shapes.field)
+                        .drawBehind {
+                            if (ring > 0f) {
+                                val halo = dimens.focusHalo.toPx()
+                                drawRoundRect(
+                                    color = colors.ink.copy(alpha = dimens.fieldHaloAlpha * ring),
+                                    topLeft = Offset(-halo, -halo),
+                                    size = Size(size.width + halo * 2, size.height + halo * 2),
+                                    cornerRadius = CornerRadius((dimens.fieldRadius + dimens.focusHalo).toPx())
+                                )
+                            }
+                        }
                         .background(colors.white.copy(alpha = 0.80f))
                         .border(
-                            width = if (focused) dimens.focusRing else dimens.fieldBorder,
+                            width = lerp(dimens.fieldBorder, dimens.focusRing, ring),
                             color = when {
                                 isError -> colors.warn
                                 focused -> colors.ink
@@ -1169,20 +1215,25 @@ fun OtpField(
         cursorBrush = Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
         decorationBox = {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer { translationX = shake.value }
-                    .semantics { contentDescription = otpDescription },
-                horizontalArrangement = Arrangement.spacedBy(dimens.otpGap)
+                    .semantics { contentDescription = otpDescription }
             ) {
+                val boxWidth = ((maxWidth - dimens.otpGap * 5) / 6f)
+                    .coerceAtMost(dimens.otpMaxWidth)
+                    .coerceAtLeast(0.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(dimens.otpGap, Alignment.CenterHorizontally)
+                ) {
                 repeat(6) { index ->
                     val digit = value.getOrNull(index)?.toString().orEmpty()
                     val active = focused && index == value.length.coerceAtMost(5)
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .widthIn(max = dimens.otpMaxWidth)
+                            .width(boxWidth)
                             .heightIn(min = dimens.otpHeight)
                             .clip(shapes.otpBox)
                             .background(colors.white.copy(alpha = 0.85f))
@@ -1218,6 +1269,7 @@ fun OtpField(
                     }
                 }
             }
+            }
         }
     )
 }
@@ -1251,29 +1303,37 @@ fun FloatingTiles(
         0.52f to 0.58f
     )
     BoxWithConstraints(modifier = modifier.fillMaxSize().clearAndSetSemantics { }) {
+        val density = LocalDensity.current
+        val amplitudePx = with(density) { motion.floatAmplitude.toPx() }
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
         icons.take(6).forEachIndexed { index, icon ->
             val (fx, fy) = positions[index]
-            val travel = if (reduced || lifecycle != Lifecycle.State.RESUMED) 0f else {
-                val transition = rememberInfiniteTransition(label = "float$index")
-                val value by transition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(motion.floatDurationMs, easing = motion.easing),
-                        repeatMode = RepeatMode.Reverse,
-                        initialStartOffset = StartOffset(motion.floatStaggerMs[index])
-                    ),
-                    label = "floatValue$index"
-                )
-                value
-            }
-            val amplitude = motion.floatAmplitude
+            val travelState: State<Float>? =
+                if (reduced || lifecycle != Lifecycle.State.RESUMED) null else {
+                    val transition = rememberInfiniteTransition(label = "float$index")
+                    transition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(motion.floatDurationMs, easing = motion.easing),
+                            repeatMode = RepeatMode.Reverse,
+                            initialStartOffset = StartOffset(motion.floatStaggerMs[index])
+                        ),
+                        label = "floatValue$index"
+                    )
+                }
+            val xPx = widthPx * fx
+            val yPx = heightPx * fy
+            val rotation = motion.floatBaseRotationDeg[index]
             BuilderTile(
                 iconRes = icon,
                 size = if (index % 2 == 0) dimens.tile else dimens.tileSmall,
-                modifier = Modifier
-                    .offset(x = maxWidth * fx, y = maxHeight * fy + (amplitude * -travel))
-                    .graphicsLayer { rotationZ = motion.floatBaseRotationDeg[index] }
+                modifier = Modifier.graphicsLayer {
+                    translationX = xPx
+                    translationY = yPx - amplitudePx * (travelState?.value ?: 0f)
+                    rotationZ = rotation
+                }
             )
         }
     }
@@ -1345,115 +1405,123 @@ fun GlassNavBar(
     val navShape = shapes.navBar
     val badgeDescription = stringResource(R.string.new_updates)
     val orbRadiusPx = with(LocalDensity.current) { dimens.orb.toPx() }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = dimens.gutter),
-        verticalAlignment = Alignment.CenterVertically
+    Box(
+        modifier = modifier.fillMaxWidth().padding(horizontal = dimens.gutter),
+        contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
-                .weight(1f)
-                .height(dimens.navBarHeight)
-                .shadow(
-                    elevation = dimens.shadowGlassElevation,
-                    shape = navShape,
-                    ambientColor = colors.ink.copy(alpha = 0.20f),
-                    spotColor = colors.ink.copy(alpha = 0.30f)
-                )
-                .clip(navShape)
-                .background(colors.white.copy(alpha = dimens.navFallbackAlpha))
-                .border(dimens.hairline, colors.line, navShape)
-                .padding(horizontal = dimens.hairline * 2),
+                .widthIn(max = dimens.contentMaxWidth)
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { item ->
-                val selected = item.selected
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = dimens.navItemHeight)
-                        .clip(shapes.pill)
-                        .then(
-                            if (selected) Modifier
-                                .background(colors.navActivePill)
-                                .border(dimens.hairline, colors.navActiveStroke, shapes.pill)
-                            else Modifier
-                        )
-                        .semantics(mergeDescendants = true) {
-                            role = Role.Tab
-                            this.selected = selected
-                            if (item.showBadge) contentDescription = item.label + " " + badgeDescription
-                        }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = item.onClick
-                        )
-                        .padding(vertical = dimens.categoryGap),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box {
-                        Image(
-                            painter = painterResource(item.iconRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(dimens.tileSmallGlyph),
-                            colorFilter = ColorFilter.tint(if (selected) colors.accentText else colors.navText)
-                        )
-                        if (item.showBadge) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = dimens.categoryGap, y = -dimens.categoryGap)
-                                    .size(dimens.availabilityDot)
-                                    .clip(CircleShape)
-                                    .background(colors.accent)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(dimens.hairline))
-                    Text(
-                        text = item.label,
-                        style = if (selected) type.navLabelActive else type.navLabel,
-                        color = if (selected) colors.accentText else colors.navText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(dimens.navBarHeight)
+                    .shadow(
+                        elevation = dimens.shadowGlassElevation,
+                        shape = navShape,
+                        ambientColor = colors.ink.copy(alpha = 0.20f),
+                        spotColor = colors.ink.copy(alpha = 0.30f)
                     )
+                    .clip(navShape)
+                    .background(colors.white.copy(alpha = dimens.navFallbackAlpha))
+                    .border(dimens.hairline, colors.line, navShape)
+                    .padding(horizontal = dimens.hairline * 2),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { item ->
+                    val selected = item.selected
+                    val itemInteraction = remember { MutableInteractionSource() }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = dimens.navItemHeight)
+                            .pressScale(itemInteraction, BuilderTheme.motion.pressScale)
+                            .clip(shapes.pill)
+                            .then(
+                                if (selected) Modifier
+                                    .background(colors.navActivePill)
+                                    .border(dimens.hairline, colors.navActiveStroke, shapes.pill)
+                                else Modifier
+                            )
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Tab
+                                this.selected = selected
+                                if (item.showBadge) contentDescription = item.label + " " + badgeDescription
+                            }
+                            .clickable(
+                                interactionSource = itemInteraction,
+                                indication = null,
+                                onClick = item.onClick
+                            )
+                            .padding(vertical = dimens.categoryGap),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box {
+                            Image(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(dimens.tileSmallGlyph),
+                                colorFilter = ColorFilter.tint(if (selected) colors.accentText else colors.navText)
+                            )
+                            if (item.showBadge) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = dimens.categoryGap, y = -dimens.categoryGap)
+                                        .size(dimens.availabilityDot)
+                                        .clip(CircleShape)
+                                        .background(colors.accent)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(dimens.hairline))
+                        Text(
+                            text = item.label,
+                            style = if (selected) type.navLabelActive else type.navLabel,
+                            color = if (selected) colors.accentText else colors.navText,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
-        }
-        Spacer(Modifier.width(dimens.carouselGap))
-        Box(
-            modifier = Modifier
-                .size(dimens.orb)
-                .shadow(
-                    elevation = dimens.shadowTileElevation,
-                    shape = shapes.orb,
-                    ambientColor = colors.accent.copy(alpha = 0.40f),
-                    spotColor = colors.accent.copy(alpha = 0.65f)
-                )
-                .clip(shapes.orb)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(colors.orbInner, colors.orbOuter),
-                        center = Offset(0.32f, 0.24f),
-                        radius = orbRadiusPx
+            Spacer(Modifier.width(dimens.carouselGap))
+            val orbInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .size(dimens.orb)
+                    .pressScale(orbInteraction, BuilderTheme.motion.pressScale)
+                    .shadow(
+                        elevation = dimens.shadowTileElevation,
+                        shape = shapes.orb,
+                        ambientColor = colors.accent.copy(alpha = 0.40f),
+                        spotColor = colors.accent.copy(alpha = 0.65f)
                     )
+                    .clip(shapes.orb)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(colors.orbInner, colors.orbOuter),
+                            center = Offset(0.32f, 0.24f),
+                            radius = orbRadiusPx
+                        )
+                    )
+                    .clickable(
+                        interactionSource = orbInteraction,
+                        indication = null,
+                        onClick = onOrbClick
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ph_waveform_bold),
+                    contentDescription = stringResource(R.string.cd_voice_search),
+                    modifier = Modifier.size(dimens.tileGlyph * 0.85f),
+                    colorFilter = ColorFilter.tint(colors.onAccent)
                 )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onOrbClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ph_waveform_bold),
-                contentDescription = stringResource(R.string.cd_voice_search),
-                modifier = Modifier.size(dimens.tileGlyph * 0.85f),
-                colorFilter = ColorFilter.tint(colors.onAccent)
-            )
+            }
         }
     }
 }

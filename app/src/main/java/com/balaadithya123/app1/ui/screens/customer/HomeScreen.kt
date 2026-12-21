@@ -13,15 +13,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -53,6 +59,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.lifecycle.Lifecycle
@@ -75,6 +82,8 @@ import com.balaadithya123.app1.ui.design.MaterialCard
 import com.balaadithya123.app1.ui.design.ProCard
 import com.balaadithya123.app1.ui.design.PromoCard
 import com.balaadithya123.app1.ui.design.SectionHeader
+import com.balaadithya123.app1.ui.design.entrance
+import com.balaadithya123.app1.ui.design.pressScale
 import com.balaadithya123.app1.ui.theme.BuilderTheme
 import java.time.LocalDate
 
@@ -114,6 +123,7 @@ fun HomeScreen(
     val dimens = BuilderTheme.dimens
     val type = BuilderTheme.type
     val shapes = BuilderTheme.shapes
+    val motion = BuilderTheme.motion
     val context = LocalContext.current
     var selectedCategory by remember { mutableStateOf(0) }
     var showLocationDialog by remember { mutableStateOf(false) }
@@ -131,6 +141,16 @@ fun HomeScreen(
         data.suppliers.groupBy { it.category }.map { (category, list) -> category to list.size }
     }
 
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val columnContentWidth =
+        (minOf(screenWidth, dimens.contentMaxWidth) - dimens.gutter * 2).coerceAtLeast(0.dp)
+    val proCardWidth = minOf(dimens.proCardMax, columnContentWidth * dimens.proCardFraction)
+    val materialCardWidth = (columnContentWidth * dimens.materialFraction)
+        .coerceIn(dimens.materialCardMin, dimens.materialCardMax)
+    val homeStagger = motion.homeEntranceStaggerMs
+
     BuilderBackground(modifier = modifier) {
         if (data.workers.isEmpty()) {
             HomeSkeleton()
@@ -139,97 +159,119 @@ fun HomeScreen(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = dimens.gutter,
-                    end = dimens.gutter,
-                    top = dimens.gutter,
-                    bottom = dimens.navBarHeight + dimens.navBottomInset + dimens.navExtraPadding + dimens.gutter
+                    top = dimens.gutter + statusTop,
+                    bottom = dimens.navBarHeight + dimens.navBottomInset + navInset + dimens.navExtraPadding
                 )
             ) {
                 item(key = "header", contentType = "header") {
-                    HomeHeader(
-                        city = data.selectedLocation,
-                        onOpenLocation = { showLocationDialog = true },
-                        onSearch = { onOpenFilters("") }
-                    )
+                    HomeBlock(Modifier.entrance(0, homeStagger)) {
+                        HomeHeader(
+                            city = data.selectedLocation,
+                            onOpenLocation = { showLocationDialog = true },
+                            onSearch = { onOpenFilters("") }
+                        )
+                    }
                 }
                 item(key = "categories", contentType = "categories") {
-                    Spacer(Modifier.height(dimens.blockGap))
-                    LazyRow(
-                        state = rememberLazyListState(),
-                        horizontalArrangement = Arrangement.spacedBy(dimens.categoryGap)
-                    ) {
-                        itemsIndexed(homeCategories, key = { _, item -> item.labelRes }) { index, category ->
-                            CategoryTab(
-                                label = stringResource(category.labelRes),
-                                iconRes = category.iconRes,
-                                selected = index == selectedCategory,
-                                onClick = {
-                                    selectedCategory = index
-                                    onSearchSubmit("", category.query)
-                                }
-                            )
+                    HomeBlock(Modifier.entrance(1, homeStagger)) {
+                        Spacer(Modifier.height(dimens.blockGap))
+                        LazyRow(
+                            state = rememberLazyListState(),
+                            horizontalArrangement = Arrangement.spacedBy(dimens.categoryGap)
+                        ) {
+                            itemsIndexed(
+                                homeCategories,
+                                key = { _, item -> item.labelRes },
+                                contentType = { _, _ -> "category" }
+                            ) { index, category ->
+                                CategoryTab(
+                                    label = stringResource(category.labelRes),
+                                    iconRes = category.iconRes,
+                                    selected = index == selectedCategory,
+                                    onClick = {
+                                        selectedCategory = index
+                                        onSearchSubmit("", category.query)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
                 item(key = "promo", contentType = "promo") {
-                    Spacer(Modifier.height(dimens.blockGap))
-                    PromoCard(onFindPro = { onSearchSubmit("", "") })
+                    HomeBlock(Modifier.entrance(2, homeStagger)) {
+                        Spacer(Modifier.height(dimens.blockGap))
+                        PromoCard(onFindPro = { onSearchSubmit("", "") })
+                    }
                 }
                 if (activeBooking != null) {
                     item(key = "booking", contentType = "booking") {
-                        Spacer(Modifier.height(dimens.sectionGap))
-                        SectionHeader(title = stringResource(R.string.your_booking))
-                        Spacer(Modifier.height(dimens.carouselGap))
-                        val worker = data.workers.firstOrNull { it.id == activeBooking.workerId }
-                        BookingCard(
-                            name = activeBooking.workerName,
-                            role = activeBooking.workerCategory,
-                            time = activeBooking.jobDate,
-                            etaMinutes = worker?.replyMinutes ?: 12,
-                            verified = worker?.verified ?: true,
-                            onClick = { onOpenWorkerProfile(activeBooking.workerId) }
-                        )
-                    }
-                }
-                item(key = "materials-header", contentType = "header") {
-                    Spacer(Modifier.height(dimens.sectionGap))
-                    SectionHeader(
-                        title = stringResource(R.string.materials_header),
-                        actionLabel = stringResource(R.string.view_all),
-                        onAction = { onOpenMaterials("All") }
-                    )
-                }
-                item(key = "materials", contentType = "materials") {
-                    LazyRow(
-                        state = rememberLazyListState(),
-                        horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
-                    ) {
-                        items(materialGroups, key = { it.first }) { (category, count) ->
-                            MaterialCard(
-                                title = category,
-                                supplierCount = count,
-                                iconRes = materialIcon(category),
-                                onClick = { onOpenMaterials(category) }
+                        HomeBlock(Modifier.entrance(3, homeStagger)) {
+                            Spacer(Modifier.height(dimens.sectionGap))
+                            SectionHeader(title = stringResource(R.string.your_booking))
+                            Spacer(Modifier.height(dimens.carouselGap))
+                            val worker = data.workers.firstOrNull { it.id == activeBooking.workerId }
+                            BookingCard(
+                                name = activeBooking.workerName,
+                                role = activeBooking.workerCategory,
+                                time = activeBooking.jobDate,
+                                etaMinutes = worker?.replyMinutes ?: 12,
+                                verified = worker?.verified ?: true,
+                                onClick = { onOpenWorkerProfile(activeBooking.workerId) }
                             )
                         }
                     }
                 }
-                item(key = "top-header", contentType = "header") {
-                    Spacer(Modifier.height(dimens.sectionGap))
-                    SectionHeader(
-                        title = stringResource(R.string.top_rated_header),
-                        actionLabel = stringResource(R.string.view_all),
-                        onAction = { onSearchSubmit("", "") }
-                    )
+                item(key = "materials-header", contentType = "header") {
+                    val headerModifier =
+                        if (activeBooking == null) Modifier.entrance(3, homeStagger) else Modifier
+                    HomeBlock(headerModifier) {
+                        Spacer(Modifier.height(dimens.sectionGap))
+                        SectionHeader(
+                            title = stringResource(R.string.materials_header),
+                            actionLabel = stringResource(R.string.view_all),
+                            onAction = { onOpenMaterials("All") }
+                        )
+                    }
                 }
-                item(key = "top-rated", contentType = "pros") {
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val cardWidth: Dp = minOf(dimens.proCardMax, maxWidth * dimens.proCardFraction)
+                item(key = "materials", contentType = "materials") {
+                    HomeBlock {
                         LazyRow(
                             state = rememberLazyListState(),
                             horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
                         ) {
-                            items(topRated, key = { it.id }) { worker ->
+                            items(
+                                materialGroups,
+                                key = { it.first },
+                                contentType = { "material" }
+                            ) { (category, count) ->
+                                MaterialCard(
+                                    title = category,
+                                    supplierCount = count,
+                                    iconRes = materialIcon(category),
+                                    onClick = { onOpenMaterials(category) },
+                                    modifier = Modifier.width(materialCardWidth)
+                                )
+                            }
+                        }
+                    }
+                }
+                item(key = "top-header", contentType = "header") {
+                    HomeBlock {
+                        Spacer(Modifier.height(dimens.sectionGap))
+                        SectionHeader(
+                            title = stringResource(R.string.top_rated_header),
+                            actionLabel = stringResource(R.string.view_all),
+                            onAction = { onSearchSubmit("", "") }
+                        )
+                    }
+                }
+                item(key = "top-rated", contentType = "pros") {
+                    HomeBlock {
+                        LazyRow(
+                            state = rememberLazyListState(),
+                            horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
+                        ) {
+                            items(topRated, key = { it.id }, contentType = { "pro" }) { worker ->
                                 val greeting = stringResource(R.string.whatsapp_greeting, worker.name)
                                 ProCard(
                                     name = worker.name,
@@ -251,7 +293,7 @@ fun HomeScreen(
                                             greeting
                                         )
                                     },
-                                    modifier = Modifier.width(cardWidth)
+                                    modifier = Modifier.width(proCardWidth)
                                 )
                             }
                         }
@@ -298,6 +340,24 @@ fun HomeScreen(
 }
 
 @Composable
+private fun HomeBlock(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val dimens = BuilderTheme.dimens
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = dimens.contentMaxWidth)
+                .fillMaxWidth()
+                .padding(horizontal = dimens.gutter)
+                .then(modifier),
+            content = content
+        )
+    }
+}
+
+@Composable
 private fun HomeHeader(
     city: String,
     onOpenLocation: () -> Unit,
@@ -319,14 +379,16 @@ private fun HomeHeader(
         ) {
             BuilderLogo()
             Spacer(Modifier.weight(1f))
+            val locationInteraction = remember { MutableInteractionSource() }
             Row(
                 modifier = Modifier
                     .heightIn(min = dimens.touch)
+                    .pressScale(locationInteraction, BuilderTheme.motion.pressScale)
                     .clip(shapes.pill)
-                    .background(colors.white.copy(alpha = 0.80f))
+                    .background(colors.iconButtonBg)
                     .border(dimens.hairline, colors.line, shapes.pill)
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = locationInteraction,
                         indication = null,
                         onClick = onOpenLocation
                     )
