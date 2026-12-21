@@ -1,0 +1,39 @@
+{
+  "$schema": "builderco-screens/2",
+  "note": "Order = top to bottom. 'ref' is the reference PNG in assets/reference. Layout is fluid: no fixed screen widths, max content width 480dp centred.",
+  "global": {
+    "edgeToEdge": true, "safeAreas": "status bar top, nav/gesture bottom; the bottom bar floats at 12dp + bottom inset",
+    "background": "vertical gradient bgTop to bgBottom + faint accent glow top-right",
+    "gutter": 20, "minTested": "320dp wide, 360, 411, 600 (tablet: centre column 480)",
+    "fontScaleTested": [1.0, 1.3]
+  },
+  "screens": {
+    "home": {
+      "ref": ["home_390.png", "home_320.png", "home_with_booking_390.png"],
+      "sections": [
+        {"id": "header", "layout": "row, centre-aligned, min height 48; logo mark 36 + wordmark left; spacer; location pill (pin fill, 'Chennai', caret-down bold) glass, 44 high; search icon button glass 44", "narrow": "below 340dp hide the city text, keep pin and caret; wordmark never wraps or truncates"},
+        {"id": "categories", "layout": "horizontal LazyRow, items 76 wide, 4 gap, full-bleed (edge to edge scroll, content starts at the 20 gutter)", "item": "tile 64 + label 13 + 3dp underline slot", "selected": "tile becomes ink gradient + fill glyph white + white 2dp ring then ink 2dp ring; label weight 800; accent underline 28x3 radius 2", "tabs": "role Tab, selected state announced"},
+        {"id": "promo", "layout": "glass card r28, padding 24; title display style (max width = card width - 96); body 15 ink2 (max width = card width - 100); CTA 'Find a pro' ink-gradient pill 48 high; decorative accent orb 112dp at right -22 top 20 with seal-check duotone 58 white", "copy": {"title": "The right people. The right help.", "title2ndLineColor": "accent", "body": "ID-checked electricians, plumbers and more, near you."}},
+        {"id": "booking", "visibleWhen": "activeBooking != null (a confirmed or in-progress booking). When null the section AND its 32dp gap do not exist. Default state in the reference home_390.png is null.", "layout": "caps label 'Your booking' then ink-gradient card r28 padding 16; 3-column grid: avatar 52 | name (16/800) + badge, below 'Role · time' 13 | right column right-aligned: caps 'Arrives in' 11/800 over '12' 34/800 + 'min' 14/700 on one baseline", "alignment": "all three columns vertically centred; right column does not shrink; name ellipsizes", "data": "name, role, scheduledTime, etaMinutes (live countdown), verified", "tap": "opens booking detail"},
+        {"id": "materials", "header": "caps 'Materials & Suppliers' + 'View all' (accentText 14/700, 48 high touch)", "layout": "LazyRow, cards width clamp(132, 40%, 152), padding 16, r24, glass; title 15/800, sub '12 suppliers' 13 ink2, small tile 52 with duotone icon below"},
+        {"id": "topRated", "header": "caps 'Top rated near you' + View all", "layout": "LazyRow of ProCards width min(312, 82% of width) so the next card peeks", "proCard": "glass r28 padding 20, gap 16: row[avatar 52 initials on avatarBg | name 17/800 + verified seal-check fill ok + sub 'Role · Area' 13 ink2 | heart 44 button (fill accent when saved)] ; row[price '₹900' 38/800 + '/day' 13 ink2 | right: rating and reviews, distance and 'km away' each as bold 16 over caption 12] ; availability dot 8 + 'Available today' 13/700 ok ; row[Call (accent fill, phone fill) | WhatsApp (transparent, 1.5dp ink outline, green glyph, ink text)] both min height 52, r18, equal weight"},
+        {"id": "bottomBar", "layout": "floating glass bar (r34, height 68, inset 12 + bottom inset) with 4 items + separate accent orb button 68 (waveform bold 28, voice search)", "items": "Home active, Bookings (dot), Chat (dot), More", "active": "fill icon, accentText label 800, lighter glass pill with 1dp accent 22% stroke", "glass": "Real backdrop blur (about 26dp) with saturation boost on API 31+ via the Haze library; fallback below API 31 or if blur is disabled: white at 88% alpha. Content must scroll visibly behind it. Add bottom content padding = bar height + 12 + inset + 20 so the last card is never hidden at the end of the list."}
+      ],
+      "empty": {"noProsNearby": "No pros in this area yet. Try a nearby area, or post a job and we will find someone.", "offline": "You are offline. Showing what we saved earlier."},
+      "loading": "Skeleton: same shapes as the real cards (see existing skeleton work), shimmer alpha only"
+    },
+    "signIn": {
+      "ref": ["signin_390.png", "signin_320.png"],
+      "layout": "Column fills the screen. Top: logo row. Middle: weighted spacer containing 6 floating tiles (hero, decorative, hidden from accessibility). Bottom: glass sheet (top corners 32, full width, white 95 to 80% gradient, bottom inset padding >= 24) containing the form.",
+      "sheet": ["title: 'Sign in to find' + new line accent 'trusted pros' (authTitle)", "body: 'Enter your email. We will send a 6-digit code.' 15 ink2", "email field: 60 high, r20, 1.5dp fieldBorder, envelope icon ink2, input type email, autofill hint emailAddress, keyboard Email, IME action Send; focus = 2.5dp ink ring + 5dp ink 8% halo", "primary button: 'Send code' + arrow, accent fill, full width, min 52, CTA shadow, shine sweep", "divider: line - 'or' - line", "outline button: google-logo bold + 'Continue with Google' (ghost: white 70%, 1.5dp ink outline)", "trust line: seal-check ok + 'Every pro on Builderco is ID-checked.' 12 ink2 centred", "legal: 'By continuing you agree to our Terms and Privacy Policy.' links ink 700"],
+      "states": {"emailInvalid": "Inline under field, 13/600 color warn #9A3412 with an info icon: 'That email does not look right. Check it and try again.'", "sending": "Button shows a 20dp progress indicator, label 'Sending...', disabled, field disabled", "sendFailed": "Snackbar: 'We could not send the code. Check your connection and try again.'", "googleNotConfigured": "See GOOGLE_OAUTH_SETUP.md. Debug builds: tap shows snackbar 'Google sign-in is not set up yet.' Release builds: button hidden together with the 'or' divider."},
+      "animation": "Entrance stagger (logo 0s, sheet .15s, title .25s, body .32s, form .4s, divider .48s, google .54s, trust .6s, legal .64s). Tiles float continuously. Field focus ring animates 200ms. Button shine every 5s. Press scale .97."
+    },
+    "verifyCode": {
+      "ref": ["verify_code_390.png", "verify_code_320.png"],
+      "layout": "back icon button (glass 44) left, logo centred, balancing 44dp spacer right. Caps 'Step 2 of 2', title 'Enter the code', body 'Sent to <email in bold>. Change' (Change returns to sign in with the email prefilled). Six OTP boxes in one row sharing width (flex, max 52, height 60, r18, gap 8). Resend row with timer icon: 'Resend code in 0:24' (tabular nums), becomes a 'Resend code' link when 0. Weighted spacer. Primary 'Verify and continue'. Footer 'Did not get it? Check your messages, or get a call instead.' - OMIT the 'get a call instead' link unless the backend supports it.",
+      "behaviour": "One hidden text field captures input (numeric keyboard, autofill oneTimeCode / SMS Retriever is NOT applicable to email: allow clipboard paste of 6 digits). Active box = ink ring + blinking accent caret. Digit pop-in 300ms scale from .6. Auto-submit when 6 digits entered. Wrong code: boxes shake 6dp x3 within 300ms (translation only), clear, error text 'That code did not work. Try again.' Success: navigate to Home and clear back stack.",
+      "a11y": "Single text field semantics with contentDescription 'Verification code, 6 digits'; announce each digit."
+    }
+  }
+}

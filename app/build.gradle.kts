@@ -39,6 +39,11 @@ android {
             "REQUIRE_PHONE_OTP",
             (localProperties.getProperty("builderco.phoneOtp", "false")).toBoolean().toString()
         )
+        // Google sign-in stays off until GOOGLE_WEB_CLIENT_ID is set in
+        // local.properties (never committed). See docs/design/03_GOOGLE_OAUTH_SETUP.md.
+        val googleWebClientId = localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "").trim()
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        buildConfigField("boolean", "GOOGLE_SIGNIN_ENABLED", googleWebClientId.isNotBlank().toString())
     }
 
     signingConfigs {

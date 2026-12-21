@@ -73,14 +73,9 @@ fun LocalWorkerTheme(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content
-    )
+    // Dark mode is out of scope for this pass: the Builderco light identity is
+    // forced so the app never ships a half-styled dark surface.
+    BuilderTheme(content = content)
 }
 
 /**
