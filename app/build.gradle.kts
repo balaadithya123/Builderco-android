@@ -8,6 +8,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Release builds must be signed with the real upload key (RELEASE_* env vars / CI secrets).
+// Set ALLOW_DEBUG_SIGNED_RELEASE=true (or -PallowDebugSignedRelease=true) only for throwaway test installs.
+val allowDebugSignedRelease: Boolean =
+    System.getenv("ALLOW_DEBUG_SIGNED_RELEASE") == "true" ||
+        project.findProperty("allowDebugSignedRelease") == "true"
+val hasReleaseKey: Boolean = !System.getenv("RELEASE_STORE_FILE").isNullOrBlank()
+
 android {
     namespace = "com.balaadithya123.app1"
     compileSdk = 36
@@ -49,12 +56,17 @@ android {
             keyPassword = "android"
         }
         create("release") {
-            storeFile = file(
-                System.getenv("RELEASE_STORE_FILE") ?: "${rootDir}/debug.keystore"
-            )
-            storePassword = System.getenv("RELEASE_STORE_PASSWORD") ?: "android"
-            keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "androiddebugkey"
-            keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: "android"
+            if (hasReleaseKey) {
+                storeFile = file(System.getenv("RELEASE_STORE_FILE"))
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            } else if (allowDebugSignedRelease) {
+                storeFile = file("${rootDir}/debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
@@ -81,6 +93,20 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// Fail fast instead of silently shipping a release signed with the public debug key.
+gradle.taskGraph.whenReady {
+    val releaseRequested = allTasks.any { task ->
+        task.name.contains("Release", ignoreCase = true) &&
+            (task.name.startsWith("assemble") || task.name.startsWith("bundle") || task.name.startsWith("package"))
+    }
+    if (releaseRequested && !hasReleaseKey && !allowDebugSignedRelease) {
+        throw GradleException(
+            "Release build needs RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS and " +
+                "RELEASE_KEY_PASSWORD. For a throwaway test install only, set ALLOW_DEBUG_SIGNED_RELEASE=true."
+        )
     }
 }
 
