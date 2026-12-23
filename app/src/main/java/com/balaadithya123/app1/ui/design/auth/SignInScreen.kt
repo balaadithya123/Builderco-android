@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -50,22 +51,26 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import com.balaadithya123.app1.BuildConfig
 import com.balaadithya123.app1.R
-import com.balaadithya123.app1.ui.design.BuilderBackground
+import com.balaadithya123.app1.ui.design.AdaptiveScaffold
+import com.balaadithya123.app1.ui.design.AdaptiveMetrics
 import com.balaadithya123.app1.ui.design.BuilderLogo
 import com.balaadithya123.app1.ui.design.BuilderTextField
 import com.balaadithya123.app1.ui.design.FloatingTiles
 import com.balaadithya123.app1.ui.design.OutlineButton
 import com.balaadithya123.app1.ui.design.PrimaryButton
+import com.balaadithya123.app1.ui.design.WindowWidthClass
 import com.balaadithya123.app1.ui.design.entrance
 import com.balaadithya123.app1.ui.theme.BuilderTheme
 import kotlinx.coroutines.launch
 
 /**
- * Sign in: logo on top, floating tiles in the weighted middle, glass sheet with
- * the email form anchored to the bottom. The column scrolls when the keyboard
- * or large font scale leaves less room than the sheet needs.
+ * Sign in. Compact: logo on top, floating tiles in the weighted middle, bottom
+ * sheet with only top corners rounded. Medium/Expanded: logo top-left in the
+ * column, tiles clustered in a 520dp area, and the form is a centred 460dp
+ * card with all corners rounded. Landscape phones hide the decorative tiles.
  */
 @Composable
 fun SignInScreen(
@@ -89,7 +94,6 @@ fun SignInScreen(
 
     val googleNotSetup = stringResource(R.string.google_not_setup)
     val sendFailed = stringResource(R.string.send_failed)
-    // Release hides Google and the "or" divider until the backend + flag exist.
     val googleVisible = googleEnabled || BuildConfig.DEBUG
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -117,16 +121,17 @@ fun SignInScreen(
         }
     }
 
-    BuilderBackground(modifier = modifier) {
+    AdaptiveScaffold(modifier = modifier) { metrics ->
+        val wide = metrics.widthClass != WindowWidthClass.Compact
+        val landscapePhone = !wide &&
+            LocalConfiguration.current.screenHeightDp.dp < dimens.compactHeightBreakpoint
+        val gutter = metrics.gutter
+
         Box(modifier = Modifier.fillMaxSize().imePadding()) {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.TopCenter
-            ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val viewportHeight = maxHeight
                 Column(
                     modifier = Modifier
-                        .widthIn(max = dimens.contentMaxWidth)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .heightIn(min = viewportHeight)
@@ -136,199 +141,124 @@ fun SignInScreen(
                             .fillMaxWidth()
                             .statusBarsPadding()
                             .padding(
-                                start = dimens.gutter,
-                                end = dimens.gutter,
+                                start = gutter,
+                                end = gutter,
                                 top = dimens.navBottomInset,
                                 bottom = dimens.navBottomInset
                             )
                             .heightIn(min = dimens.touch),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Entrance mapping (reference delay -> entrance(index) = index * 70ms):
-                        // logo 0.00s -> 0, sheet 0.15s -> 2, title 0.25s -> 3, body 0.32s -> 4,
-                        // form 0.40s -> 5, divider 0.48s -> 6, google 0.54s -> 7,
-                        // trust 0.60s -> 8, legal 0.64s -> 9.
                         BuilderLogo(modifier = Modifier.entrance(0))
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .clipToBounds()
-                    ) {
-                        FloatingTiles()
+                    if (!landscapePhone) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .clipToBounds(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (wide) {
+                                Box(
+                                    modifier = Modifier
+                                        .widthIn(max = dimens.signInTilesArea)
+                                        .fillMaxWidth()
+                                        .fillMaxSize()
+                                ) {
+                                    FloatingTiles()
+                                }
+                            } else {
+                                FloatingTiles()
+                            }
+                        }
+                    } else {
+                        Spacer(Modifier.weight(1f).height(dimens.blockGap))
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .entrance(2)
-                            .shadow(
-                                elevation = dimens.shadowGlassElevation,
-                                shape = shapes.authSheet,
-                                ambientColor = colors.ink.copy(alpha = 0.18f),
-                                spotColor = colors.ink.copy(alpha = 0.30f)
-                            )
-                            .clip(shapes.authSheet)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        colors.white.copy(alpha = 0.95f),
-                                        colors.white.copy(alpha = 0.80f)
-                                    )
-                                )
-                            )
-                            .padding(
-                                start = dimens.gutter,
-                                end = dimens.gutter,
-                                top = dimens.blockGap + dimens.categoryGap,
-                                bottom = dimens.sheetBottomMin + navBottom
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(dimens.gutter)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().entrance(3),
-                            verticalArrangement = Arrangement.spacedBy(dimens.categoryGap * 2)
-                        ) {
-                            Text(
-                                text = buildAnnotatedString {
-                                    append(stringResource(R.string.sign_in_title_line1))
-                                    append("\n")
-                                    withStyle(SpanStyle(color = colors.accent)) {
-                                        append(stringResource(R.string.sign_in_title_line2))
-                                    }
-                                },
-                                style = type.authTitle,
-                                color = colors.ink
-                            )
-                            Text(
-                                text = stringResource(R.string.sign_in_body),
-                                style = type.body,
-                                color = colors.ink2,
-                                modifier = Modifier.entrance(4)
-                            )
-                        }
-
-                        Column(
-                            modifier = Modifier.fillMaxWidth().entrance(5),
-                            verticalArrangement = Arrangement.spacedBy(dimens.carouselGap)
-                        ) {
-                            BuilderTextField(
-                                value = email,
-                                onValueChange = { next ->
-                                    email = next
-                                    if (showEmailError) showEmailError = false
-                                },
-                                enabled = !sending,
-                                isError = showEmailError,
-                                imeAction = ImeAction.Send,
-                                onImeAction = { submit() },
-                                keyboardType = KeyboardType.Email
-                            )
-                            PrimaryButton(
-                                text = stringResource(
-                                    if (sending) R.string.sending else R.string.send_code
-                                ),
-                                onClick = { submit() },
-                                enabled = !sending,
-                                loading = sending,
-                                showArrow = true
-                            )
-                        }
-
-                        if (googleVisible) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().entrance(6),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(dimens.hairline)
-                                        .background(colors.divider)
-                                )
-                                Text(
-                                    text = stringResource(R.string.or_separator),
-                                    style = type.label.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.ink2
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(dimens.hairline)
-                                        .background(colors.divider)
-                                )
-                            }
-
-                            OutlineButton(
-                                text = stringResource(R.string.continue_with_google),
-                                onClick = {
-                                    if (googleEnabled) {
-                                        onGoogle()
-                                    } else {
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar(googleNotSetup)
-                                        }
-                                    }
-                                },
-                                iconRes = R.drawable.ph_google_logo_bold,
-                                enabled = !sending,
-                                modifier = Modifier.entrance(7)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth().entrance(8),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.ph_seal_check_fill),
-                                contentDescription = null,
-                                modifier = Modifier.size(dimens.tileSmallGlyph * 0.62f),
-                                colorFilter = ColorFilter.tint(colors.ok)
-                            )
-                            Spacer(Modifier.width(dimens.categoryGap * 1.5f))
-                            Text(
-                                text = stringResource(R.string.trust_line),
-                                style = type.caption,
-                                color = colors.ink2,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                        }
-
-                        Text(
-                            text = buildAnnotatedString {
-                                append(stringResource(R.string.legal_prefix))
-                                withStyle(
-                                    SpanStyle(
-                                        color = colors.ink,
-                                        fontWeight = FontWeight.Bold,
-                                        textDecoration = TextDecoration.Underline
-                                    )
-                                ) {
-                                    append(stringResource(R.string.legal_terms))
-                                }
-                                append(stringResource(R.string.legal_and))
-                                withStyle(
-                                    SpanStyle(
-                                        color = colors.ink,
-                                        fontWeight = FontWeight.Bold,
-                                        textDecoration = TextDecoration.Underline
-                                    )
-                                ) {
-                                    append(stringResource(R.string.legal_privacy))
-                                }
-                                append(stringResource(R.string.legal_suffix))
+                    val form: @Composable () -> Unit = {
+                        SignInForm(
+                            email = email,
+                            onEmailChange = { next ->
+                                email = next
+                                if (showEmailError) showEmailError = false
                             },
-                            style = type.caption,
-                            color = colors.ink2,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().entrance(9)
+                            sending = sending,
+                            showEmailError = showEmailError,
+                            googleVisible = googleVisible,
+                            googleEnabled = googleEnabled,
+                            onGoogle = onGoogle,
+                            onGoogleNotSetup = {
+                                scope.launch { snackbarHostState.showSnackbar(googleNotSetup) }
+                            },
+                            onSubmit = { submit() }
                         )
+                    }
+
+                    if (wide) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = dimens.blockGap, bottom = dimens.signInCardBottomMargin),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .widthIn(max = dimens.signInCardMax)
+                                    .fillMaxWidth()
+                                    .entrance(2)
+                                    .shadow(
+                                        elevation = dimens.shadowGlassElevation,
+                                        shape = shapes.authCard,
+                                        ambientColor = colors.ink.copy(alpha = 0.18f),
+                                        spotColor = colors.ink.copy(alpha = 0.30f)
+                                    )
+                                    .clip(shapes.authCard)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                colors.white.copy(alpha = 0.95f),
+                                                colors.white.copy(alpha = 0.80f)
+                                            )
+                                        )
+                                    )
+                                    .padding(dimens.signInCardPadding),
+                                verticalArrangement = Arrangement.spacedBy(dimens.gutter)
+                            ) {
+                                form()
+                            }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .entrance(2)
+                                .shadow(
+                                    elevation = dimens.shadowGlassElevation,
+                                    shape = shapes.authSheet,
+                                    ambientColor = colors.ink.copy(alpha = 0.18f),
+                                    spotColor = colors.ink.copy(alpha = 0.30f)
+                                )
+                                .clip(shapes.authSheet)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            colors.white.copy(alpha = 0.95f),
+                                            colors.white.copy(alpha = 0.80f)
+                                        )
+                                    )
+                                )
+                                .padding(
+                                    start = gutter,
+                                    end = gutter,
+                                    top = dimens.blockGap + dimens.categoryGap,
+                                    bottom = dimens.sheetBottomMin + navBottom
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(dimens.gutter)
+                        ) {
+                            form()
+                        }
                     }
                 }
             }
@@ -337,10 +267,10 @@ fun SignInScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .widthIn(max = dimens.contentMaxWidth)
+                    .widthIn(max = metrics.contentMaxWidth ?: dimens.contentMaxWidth)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = dimens.gutter, vertical = dimens.blockGap)
+                    .padding(horizontal = maxOf(dimens.gutter, gutter), vertical = dimens.blockGap)
             ) { data ->
                 Row(
                     modifier = Modifier
@@ -369,4 +299,153 @@ fun SignInScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SignInForm(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    sending: Boolean,
+    showEmailError: Boolean,
+    googleVisible: Boolean,
+    googleEnabled: Boolean,
+    onGoogle: () -> Unit,
+    onGoogleNotSetup: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    val colors = BuilderTheme.colors
+    val dimens = BuilderTheme.dimens
+    val type = BuilderTheme.type
+
+    Column(
+        modifier = Modifier.fillMaxWidth().entrance(3),
+        verticalArrangement = Arrangement.spacedBy(dimens.categoryGap * 2)
+    ) {
+        Text(
+            text = buildAnnotatedString {
+                append(stringResource(R.string.sign_in_title_line1))
+                append("\n")
+                withStyle(SpanStyle(color = colors.accent)) {
+                    append(stringResource(R.string.sign_in_title_line2))
+                }
+            },
+            style = type.authTitle,
+            color = colors.ink
+        )
+        Text(
+            text = stringResource(R.string.sign_in_body),
+            style = type.body,
+            color = colors.ink2,
+            modifier = Modifier.entrance(4)
+        )
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().entrance(5),
+        verticalArrangement = Arrangement.spacedBy(dimens.carouselGap)
+    ) {
+        BuilderTextField(
+            value = email,
+            onValueChange = onEmailChange,
+            enabled = !sending,
+            isError = showEmailError,
+            imeAction = ImeAction.Send,
+            onImeAction = { onSubmit() },
+            keyboardType = KeyboardType.Email
+        )
+        PrimaryButton(
+            text = stringResource(if (sending) R.string.sending else R.string.send_code),
+            onClick = { onSubmit() },
+            enabled = !sending,
+            loading = sending,
+            showArrow = true
+        )
+    }
+
+    if (googleVisible) {
+        Row(
+            modifier = Modifier.fillMaxWidth().entrance(6),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(dimens.hairline)
+                    .background(colors.divider)
+            )
+            Text(
+                text = stringResource(R.string.or_separator),
+                style = type.label.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.ink2
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(dimens.hairline)
+                    .background(colors.divider)
+            )
+        }
+
+        OutlineButton(
+            text = stringResource(R.string.continue_with_google),
+            onClick = {
+                if (googleEnabled) onGoogle() else onGoogleNotSetup()
+            },
+            iconRes = R.drawable.ph_google_logo_bold,
+            enabled = !sending,
+            modifier = Modifier.entrance(7)
+        )
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().entrance(8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ph_seal_check_fill),
+            contentDescription = null,
+            modifier = Modifier.size(dimens.tileSmallGlyph * 0.62f),
+            colorFilter = ColorFilter.tint(colors.ok)
+        )
+        Spacer(Modifier.width(dimens.categoryGap * 1.5f))
+        Text(
+            text = stringResource(R.string.trust_line),
+            style = type.caption,
+            color = colors.ink2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+    }
+
+    Text(
+        text = buildAnnotatedString {
+            append(stringResource(R.string.legal_prefix))
+            withStyle(
+                SpanStyle(
+                    color = colors.ink,
+                    fontWeight = FontWeight.Bold,
+                    textDecoration = TextDecoration.Underline
+                )
+            ) {
+                append(stringResource(R.string.legal_terms))
+            }
+            append(stringResource(R.string.legal_and))
+            withStyle(
+                SpanStyle(
+                    color = colors.ink,
+                    fontWeight = FontWeight.Bold,
+                    textDecoration = TextDecoration.Underline
+                )
+            ) {
+                append(stringResource(R.string.legal_privacy))
+            }
+            append(stringResource(R.string.legal_suffix))
+        },
+        style = type.caption,
+        color = colors.ink2,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().entrance(9)
+    )
 }

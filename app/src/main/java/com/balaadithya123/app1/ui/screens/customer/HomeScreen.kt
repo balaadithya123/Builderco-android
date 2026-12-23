@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,12 +14,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,11 +30,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -46,42 +48,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.balaadithya123.app1.R
 import com.balaadithya123.app1.data.local.PersistedAppData
 import com.balaadithya123.app1.data.model.JobStatus
-import com.balaadithya123.app1.data.model.Worker
 import com.balaadithya123.app1.data.seed.SeedDirectory
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.design.AdaptiveScaffold
+import com.balaadithya123.app1.ui.design.AdaptiveMetrics
 import com.balaadithya123.app1.ui.design.BookingCard
-import com.balaadithya123.app1.ui.design.BuilderBackground
 import com.balaadithya123.app1.ui.design.BuilderIconButton
 import com.balaadithya123.app1.ui.design.BuilderLogo
-import com.balaadithya123.app1.ui.design.BuilderTile
+import com.balaadithya123.app1.ui.design.CategoryIcons
 import com.balaadithya123.app1.ui.design.CategoryTab
-import com.balaadithya123.app1.ui.design.GlassSurface
 import com.balaadithya123.app1.ui.design.MaterialCard
 import com.balaadithya123.app1.ui.design.ProCard
 import com.balaadithya123.app1.ui.design.PromoCard
 import com.balaadithya123.app1.ui.design.SectionHeader
+import com.balaadithya123.app1.ui.design.WindowWidthClass
 import com.balaadithya123.app1.ui.design.entrance
 import com.balaadithya123.app1.ui.design.pressScale
 import com.balaadithya123.app1.ui.theme.BuilderTheme
@@ -99,13 +95,6 @@ private val homeCategories = listOf(
     CategoryDef(R.string.cat_mason, R.drawable.ph_wall_duotone, "Mason"),
     CategoryDef(R.string.cat_ac_repair, R.drawable.ph_fan_duotone, "AC Repair")
 )
-
-private fun materialIcon(category: String): Int = when (category.lowercase()) {
-    "cement" -> R.drawable.ph_cube_duotone
-    "paint" -> R.drawable.ph_paint_bucket_duotone
-    "steel" -> R.drawable.ph_plug_duotone
-    else -> R.drawable.ph_pipe_duotone
-}
 
 @Composable
 fun HomeScreen(
@@ -128,8 +117,6 @@ fun HomeScreen(
     var selectedCategory by remember { mutableStateOf(0) }
     var showLocationDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
-    val reduced = BuilderTheme.reducedMotion
 
     val activeBooking = remember(data.jobSlips) {
         val today = LocalDate.now().toString()
@@ -143,28 +130,32 @@ fun HomeScreen(
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val columnContentWidth =
-        (minOf(screenWidth, dimens.contentMaxWidth) - dimens.gutter * 2).coerceAtLeast(0.dp)
-    val proCardWidth = minOf(dimens.proCardMax, columnContentWidth * dimens.proCardFraction)
-    val materialCardWidth = (columnContentWidth * dimens.materialFraction)
-        .coerceIn(dimens.materialCardMin, dimens.materialCardMax)
     val homeStagger = motion.homeEntranceStaggerMs
 
-    BuilderBackground(modifier = modifier) {
+    AdaptiveScaffold(modifier = modifier) { metrics ->
+        val compact = metrics.widthClass == WindowWidthClass.Compact
+        val gutter = metrics.gutter
+        val columnContent = when (metrics.contentMaxWidth) {
+            null -> LocalScreenWidth() - gutter * 2
+            else -> metrics.contentMaxWidth - gutter * 2
+        }.coerceAtLeast(0.dp)
+        val proCardWidth = minOf(dimens.proCardMax, columnContent * dimens.proCardFraction)
+        val materialCardWidth = (columnContent * dimens.materialFraction)
+            .coerceIn(dimens.materialCardMin, dimens.materialCardMax)
+
         if (data.workers.isEmpty()) {
-            HomeSkeleton()
+            HomeSkeleton(metrics)
         } else {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = dimens.gutter + statusTop,
-                    bottom = dimens.navBarHeight + dimens.navBottomInset + navInset + dimens.navExtraPadding
+                    top = gutter + statusTop,
+                    bottom = dimens.navBarHeight + dimens.navBottomInset + navInset + dimens.navExtraPadding + dimens.sectionGap
                 )
             ) {
                 item(key = "header", contentType = "header") {
-                    HomeBlock(Modifier.entrance(0, homeStagger)) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = gutter).then(Modifier.entrance(0, homeStagger))) {
                         HomeHeader(
                             city = data.selectedLocation,
                             onOpenLocation = { showLocationDialog = true },
@@ -173,10 +164,13 @@ fun HomeScreen(
                     }
                 }
                 item(key = "categories", contentType = "categories") {
-                    HomeBlock(Modifier.entrance(1, homeStagger)) {
-                        Spacer(Modifier.height(dimens.blockGap))
+                    Spacer(Modifier.height(dimens.blockGap))
+                    if (compact) {
+                        // Compact: full-bleed LazyRow with gutter content padding (first item visible, next peeks).
                         LazyRow(
                             state = rememberLazyListState(),
+                            modifier = Modifier.fillMaxWidth().then(Modifier.entrance(1, homeStagger)),
+                            contentPadding = PaddingValues(horizontal = gutter),
                             horizontalArrangement = Arrangement.spacedBy(dimens.categoryGap)
                         ) {
                             itemsIndexed(
@@ -195,17 +189,44 @@ fun HomeScreen(
                                 )
                             }
                         }
+                    } else {
+                        // Medium/Expanded: all tiles in one row, spread evenly, no scrolling.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = gutter)
+                                .then(Modifier.entrance(1, homeStagger)),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            homeCategories.forEachIndexed { index, category ->
+                                CategoryTab(
+                                    label = stringResource(category.labelRes),
+                                    iconRes = category.iconRes,
+                                    selected = index == selectedCategory,
+                                    onClick = {
+                                        selectedCategory = index
+                                        onSearchSubmit("", category.query)
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
                 item(key = "promo", contentType = "promo") {
-                    HomeBlock(Modifier.entrance(2, homeStagger)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = gutter).then(Modifier.entrance(2, homeStagger))) {
                         Spacer(Modifier.height(dimens.blockGap))
                         PromoCard(onFindPro = { onSearchSubmit("", "") })
                     }
                 }
                 if (activeBooking != null) {
                     item(key = "booking", contentType = "booking") {
-                        HomeBlock(Modifier.entrance(3, homeStagger)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = gutter)
+                                .then(Modifier.entrance(3, homeStagger))
+                        ) {
                             Spacer(Modifier.height(dimens.sectionGap))
                             SectionHeader(title = stringResource(R.string.your_booking))
                             Spacer(Modifier.height(dimens.carouselGap))
@@ -224,7 +245,7 @@ fun HomeScreen(
                 item(key = "materials-header", contentType = "header") {
                     val headerModifier =
                         if (activeBooking == null) Modifier.entrance(3, homeStagger) else Modifier
-                    HomeBlock(headerModifier) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = gutter).then(headerModifier)) {
                         Spacer(Modifier.height(dimens.sectionGap))
                         SectionHeader(
                             title = stringResource(R.string.materials_header),
@@ -234,9 +255,16 @@ fun HomeScreen(
                     }
                 }
                 item(key = "materials", contentType = "materials") {
-                    HomeBlock {
+                    if (compact) {
                         LazyRow(
                             state = rememberLazyListState(),
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(
+                                start = gutter,
+                                end = gutter,
+                                top = dimens.carouselTopPad,
+                                bottom = dimens.carouselBottomPad
+                            ),
                             horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
                         ) {
                             items(
@@ -247,16 +275,34 @@ fun HomeScreen(
                                 MaterialCard(
                                     title = category,
                                     supplierCount = count,
-                                    iconRes = materialIcon(category),
+                                    iconRes = CategoryIcons.materialIcon(category),
                                     onClick = { onOpenMaterials(category) },
                                     modifier = Modifier.width(materialCardWidth)
+                                )
+                            }
+                        }
+                    } else {
+                        // Materials: 4 equal columns, no carousel.
+                        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = gutter)) {
+                            AdaptiveGrid(
+                                items = materialGroups,
+                                columns = 4,
+                                gap = dimens.carouselGap,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { (category, count) ->
+                                MaterialCard(
+                                    title = category,
+                                    supplierCount = count,
+                                    iconRes = CategoryIcons.materialIcon(category),
+                                    onClick = { onOpenMaterials(category) },
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
                     }
                 }
                 item(key = "top-header", contentType = "header") {
-                    HomeBlock {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = gutter)) {
                         Spacer(Modifier.height(dimens.sectionGap))
                         SectionHeader(
                             title = stringResource(R.string.top_rated_header),
@@ -266,35 +312,54 @@ fun HomeScreen(
                     }
                 }
                 item(key = "top-rated", contentType = "pros") {
-                    HomeBlock {
+                    val prosContent: @Composable (Modifier, com.balaadithya123.app1.data.model.Worker) -> Unit =
+                        { cardModifier, worker ->
+                            val greeting = stringResource(R.string.whatsapp_greeting, worker.name)
+                            ProCard(
+                                name = worker.name,
+                                role = worker.category,
+                                area = worker.locality.substringBefore(","),
+                                rating = worker.rating,
+                                reviews = worker.reviewsCount,
+                                distanceKm = worker.distanceKm,
+                                dailyRate = worker.dailyRate,
+                                available = worker.availableToday,
+                                verified = worker.verified,
+                                saved = worker.id in savedIds,
+                                onToggleSave = { onToggleSaveWorker(worker.id) },
+                                onCall = { IntentActions.dialWorker(context, worker.phone) },
+                                onWhatsApp = {
+                                    IntentActions.openWhatsApp(context, worker.phone, greeting)
+                                },
+                                modifier = cardModifier
+                            )
+                        }
+                    if (compact) {
                         LazyRow(
                             state = rememberLazyListState(),
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(
+                                start = gutter,
+                                end = gutter,
+                                top = dimens.carouselTopPad,
+                                bottom = dimens.carouselBottomPad
+                            ),
                             horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
                         ) {
                             items(topRated, key = { it.id }, contentType = { "pro" }) { worker ->
-                                val greeting = stringResource(R.string.whatsapp_greeting, worker.name)
-                                ProCard(
-                                    name = worker.name,
-                                    role = worker.category,
-                                    area = worker.locality.substringBefore(","),
-                                    rating = worker.rating,
-                                    reviews = worker.reviewsCount,
-                                    distanceKm = worker.distanceKm,
-                                    dailyRate = worker.dailyRate,
-                                    available = worker.availableToday,
-                                    verified = worker.verified,
-                                    saved = worker.id in savedIds,
-                                    onToggleSave = { onToggleSaveWorker(worker.id) },
-                                    onCall = { IntentActions.dialWorker(context, worker.phone) },
-                                    onWhatsApp = {
-                                        IntentActions.openWhatsApp(
-                                            context,
-                                            worker.phone,
-                                            greeting
-                                        )
-                                    },
-                                    modifier = Modifier.width(proCardWidth)
-                                )
+                                prosContent(Modifier.width(proCardWidth), worker)
+                            }
+                        }
+                    } else {
+                        val columns = if (metrics.widthClass == WindowWidthClass.Expanded) 3 else 2
+                        Box(Modifier.fillMaxWidth().padding(horizontal = gutter)) {
+                            AdaptiveGrid(
+                                items = topRated,
+                                columns = columns,
+                                gap = dimens.carouselGap,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { worker ->
+                                prosContent(Modifier.fillMaxWidth().fillMaxHeight(), worker)
                             }
                         }
                     }
@@ -339,21 +404,38 @@ fun HomeScreen(
     }
 }
 
+/** Reads the current screen width as Dp for compact column math. */
 @Composable
-private fun HomeBlock(
+private fun LocalScreenWidth(): Dp =
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+
+/**
+ * Non-lazy grid with equal-width cells; each row is stretched to the tallest
+ * item so every card in the row has equal height. Small fixed counts only.
+ */
+@Composable
+private fun <T> AdaptiveGrid(
+    items: List<T>,
+    columns: Int,
+    gap: Dp,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable (T) -> Unit
 ) {
-    val dimens = BuilderTheme.dimens
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = dimens.contentMaxWidth)
-                .fillMaxWidth()
-                .padding(horizontal = dimens.gutter)
-                .then(modifier),
-            content = content
-        )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        items.chunked(columns).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalAlignment = Alignment.Top
+            ) {
+                rowItems.forEach { item ->
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { content(item) }
+                }
+                repeat(columns - rowItems.size) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
@@ -368,8 +450,6 @@ private fun HomeHeader(
     val type = BuilderTheme.type
     val shapes = BuilderTheme.shapes
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Narrow rule (spec 6.6): below the 340dp screen breakpoint, or when a
-        // large system font would push the search button off the row.
         val screenWidth = maxWidth + dimens.gutter * 2
         val narrow = screenWidth < dimens.narrowHeaderBreakpoint ||
             LocalDensity.current.fontScale >= dimens.narrowHeaderFontScale
@@ -405,7 +485,7 @@ private fun HomeHeader(
                     Spacer(Modifier.width(dimens.categoryGap))
                     Text(
                         text = city,
-                        style = type.label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                        style = type.label.copy(fontWeight = FontWeight.Bold),
                         color = colors.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -430,7 +510,7 @@ private fun HomeHeader(
 }
 
 @Composable
-private fun HomeSkeleton() {
+private fun HomeSkeleton(metrics: AdaptiveMetrics) {
     val colors = BuilderTheme.colors
     val dimens = BuilderTheme.dimens
     val shapes = BuilderTheme.shapes
@@ -449,7 +529,7 @@ private fun HomeSkeleton() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(dimens.gutter)
+            .padding(horizontal = metrics.gutter, vertical = dimens.gutter)
             .graphicsLayer { this.alpha = alpha }
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

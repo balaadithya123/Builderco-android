@@ -1,0 +1,24 @@
+{
+  "$schema": "builderco-adaptive/1",
+  "widthClasses": {
+    "compact": {"range": "< 600dp", "gutter": 20, "contentMaxWidth": "fill", "carousels": "LazyRow, cards peek 82% / 40%", "categories": "LazyRow scrolling", "proCard": "min(312dp, 82% width)", "navBar": "full width minus 16dp margins"},
+    "medium": {"range": "600dp to 839dp", "gutter": 32, "contentMaxWidth": 760, "contentAlignment": "centred as ONE column shared by every screen, header, content and bottom bar", "carousels": "NO carousel. Materials = 4-column grid (equal width), Pros = 2-column grid (equal width, equal height)", "categories": "all 8 tiles visible in one row, space-between, no scrolling", "navBar": "centred, max width 560dp, orb beside it"},
+    "expanded": {"range": ">= 840dp", "gutter": 32, "contentMaxWidth": 960, "carousels": "Materials 4 columns, Pros 3 columns", "categories": "one row, space-between", "navBar": "centred, max width 560dp"}
+  },
+  "rules": [
+    "One AdaptiveScaffold used by EVERY screen decides gutter, max width and centring. No screen may set its own width.",
+    "Background gradient fills the WHOLE window edge to edge. Only the content column is width-limited, never the background.",
+    "Use currentWindowAdaptiveInfo().windowSizeClass or calculateWindowSizeClass; do not hard-code device names.",
+    "Grids use LazyVerticalGrid inside the page scroll via a non-lazy FlowRow/Row with weight(1f) for the small fixed counts (4 and 2), to avoid nested-scroll crashes.",
+    "Landscape phones are Compact height: hide the decorative sign-in tiles, show the sheet only."
+  ],
+  "signIn": {
+    "compact": "logo top, floating tiles in the middle, bottom-anchored sheet full width with only top corners rounded 32dp",
+    "mediumAndUp": "logo top-left in the content column, tiles cluster in a 520dp wide area, form is a CENTRED CARD max 460dp wide with ALL corners rounded 32dp, 32dp padding, 40dp bottom margin, vertically near the lower middle"
+  },
+  "verifyCode": {"mediumAndUp": "same centred 460dp card pattern, OTP boxes max 52dp each, not stretched"},
+  "more": {
+    "all": "Rows live in glass cards (radius 28). Row = tile 48 (duotone icon 22) + title 16/800 + subtitle 13 ink2 + caret-right 20 ink2, min height 64, divider 1dp #E6DACD inset 76dp from left. Section titles use the caps label style, NOT 24sp bold headings.",
+    "mediumAndUp": "Two columns of section cards (Account + Your activity on the left, Home upkeep + For workers on the right), each column equal width."
+  }
+}

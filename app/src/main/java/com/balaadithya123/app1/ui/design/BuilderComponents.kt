@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -162,12 +163,14 @@ fun GlassSurface(
             .clip(shape)
             .drawBehind {
                 val radius = CornerRadius(shape.topStart.toPx(size, this), shape.topStart.toPx(size, this))
-                drawRect(
+                // Rounded gradient: never a raw rectangle inside the rounded card.
+                drawRoundRect(
                     brush = Brush.linearGradient(
                         colors = listOf(colors.glassTop, colors.glassBottom),
                         start = Offset.Zero,
                         end = Offset(size.width * 0.36f, size.height)
-                    )
+                    ),
+                    cornerRadius = radius
                 )
                 drawRoundRect(
                     brush = Brush.verticalGradient(
@@ -212,9 +215,15 @@ fun BuilderTile(
     val colors = BuilderTheme.colors
     val dimens = BuilderTheme.dimens
     val shapes = BuilderTheme.shapes
-    val shape = if (size == dimens.tile) shapes.tile else shapes.tileSmall
-    val radiusPx = if (size == dimens.tile) dimens.tileRadius else dimens.tileSmallRadius
-    val glyph = if (size == dimens.tile) dimens.tileGlyph else dimens.tileSmallGlyph
+    val isBig = size == dimens.tile
+    val isRow = size == dimens.rowTile
+    val shape = if (isBig) shapes.tile else shapes.tileSmall
+    val radiusPx = if (isBig) dimens.tileRadius else dimens.tileSmallRadius
+    val glyph = when {
+        isBig -> dimens.tileGlyph
+        isRow -> dimens.rowGlyph
+        else -> dimens.tileSmallGlyph
+    }
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null) {
         Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
@@ -597,8 +606,10 @@ fun PromoCard(
     val dimens = BuilderTheme.dimens
     val type = BuilderTheme.type
     val shapes = BuilderTheme.shapes
+    val adaptation = rememberAdaptiveMetrics()
+    val wide = adaptation.widthClass != WindowWidthClass.Compact
     val orbRadiusPx = with(LocalDensity.current) { dimens.promoOrbSize.toPx() }
-    Box(modifier = modifier.fillMaxWidth()) {
+    Box(modifier = modifier.fillMaxWidth().clip(shapes.cardLarge)) {
         GlassSurface(
             shape = shapes.cardLarge,
             contentPadding = PaddingValues(dimens.blockGap)
@@ -607,21 +618,21 @@ fun PromoCard(
                 Text(
                     text = buildAnnotatedString {
                         append(stringResource(R.string.promo_title_line1))
-                        append("\n")
+                        append(" ")
                         append(stringResource(R.string.promo_title_people))
+                        if (wide) append(" ") else append("\n")
                         withStyle(SpanStyle(color = colors.accent)) {
                             append(stringResource(R.string.promo_title_the))
-                        }
-                        append("\n")
-                        withStyle(SpanStyle(color = colors.accent)) {
+                            append(" ")
                             append(stringResource(R.string.promo_title_line3))
                         }
                     },
                     style = type.display,
                     color = colors.ink,
+                    maxLines = if (wide) 1 else Int.MAX_VALUE,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(end = dimens.promoTitleInset)
+                        .then(if (wide) Modifier else Modifier.padding(end = dimens.promoTitleInset))
                 )
                 Spacer(Modifier.height(dimens.carouselGap))
                 Text(
@@ -668,7 +679,7 @@ fun PromoCard(
                 .align(Alignment.TopEnd)
                 .offset(x = dimens.promoOrbSize * 0.2f, y = dimens.promoOrbSize * 0.18f)
                 .size(dimens.promoOrbSize)
-                .clip(shapes.orb)
+                .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
                         colors = listOf(colors.orbInner, colors.orbOuter),
@@ -796,9 +807,16 @@ fun MaterialCard(
         contentPadding = PaddingValues(dimens.blockGap)
     ) {
         Column {
-            Text(text = title, style = type.title, color = colors.ink)
             Text(
-                text = stringResource(R.string.supplier_count, supplierCount),
+                text = title,
+                style = type.title,
+                color = colors.ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.heightIn(min = dimens.materialTitleTwoLines)
+            )
+            Text(
+                text = pluralStringResource(R.plurals.supplier_count, supplierCount, supplierCount),
                 style = type.label,
                 color = colors.ink2
             )
@@ -858,7 +876,7 @@ fun ProCard(
     val shapes = BuilderTheme.shapes
     val heartInteraction = remember { MutableInteractionSource() }
     val priceDescription = stringResource(R.string.price_per_day_a11y, dailyRate)
-    val reviewsText = stringResource(R.string.review_count, reviews)
+    val reviewsText = pluralStringResource(R.plurals.review_count, reviews, reviews)
     GlassSurface(
         modifier = modifier.widthIn(max = dimens.proCardMax),
         shape = shapes.cardLarge,
@@ -1411,7 +1429,7 @@ fun GlassNavBar(
     ) {
         Row(
             modifier = Modifier
-                .widthIn(max = dimens.contentMaxWidth)
+                .widthIn(max = dimens.navBarMaxWidth)
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {

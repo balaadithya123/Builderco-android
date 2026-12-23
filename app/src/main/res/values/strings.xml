@@ -32,14 +32,17 @@
     <string name="cat_mason">Mason</string>
     <string name="cat_ac_repair">AC repair</string>
     <string name="promo_title_line1">The right</string>
-    <string name="promo_title_people">people. </string>
+    <string name="promo_title_people">people.</string>
     <string name="promo_title_the">The</string>
     <string name="promo_title_line3">right help.</string>
     <string name="promo_body">ID-checked electricians, plumbers and more, near you.</string>
     <string name="find_a_pro">Find a pro</string>
     <string name="materials_header">Materials &amp; Suppliers</string>
     <string name="top_rated_header">Top rated near you</string>
-    <string name="supplier_count">%1$d suppliers</string>
+    <plurals name="supplier_count">
+        <item quantity="one">%1$d supplier</item>
+        <item quantity="other">%1$d suppliers</item>
+    </plurals>
     <string name="your_booking">Your booking</string>
     <string name="arrives_in">Arrives in</string>
     <string name="min_short">min</string>
@@ -57,7 +60,10 @@
     <string name="price_per_day_a11y">%1$d rupees per day</string>
     <string name="role_and_area">%1$s · %2$s</string>
     <string name="role_and_time">%1$s · %2$s</string>
-    <string name="review_count">%1$d reviews</string>
+    <plurals name="review_count">
+        <item quantity="one">%1$d review</item>
+        <item quantity="other">%1$d reviews</item>
+    </plurals>
     <string name="brand_mark_letter">B</string>
     <string name="price_per_day_short">₹%1$d</string>
     <string name="choose_location">Choose location</string>

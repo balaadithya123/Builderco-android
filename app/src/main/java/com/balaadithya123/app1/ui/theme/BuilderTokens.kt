@@ -160,7 +160,27 @@ data class BuilderDimens(
     val navFallbackAlpha: Float,
     val tileHighlightRadiusFactor: Float,
     val narrowHeaderBreakpoint: Dp,
-    val narrowHeaderFontScale: Float
+    val narrowHeaderFontScale: Float,
+    val materialTitleTwoLines: Dp,
+    val carouselTopPad: Dp,
+    val carouselBottomPad: Dp,
+    val compactBreakpoint: Dp,
+    val compactHeightBreakpoint: Dp,
+    val expandedBreakpoint: Dp,
+    val gutterWide: Dp,
+    val contentMaxWidthMedium: Dp,
+    val contentMaxWidthExpanded: Dp,
+    val navBarMaxWidth: Dp,
+    val signInCardMax: Dp,
+    val signInTilesArea: Dp,
+    val signInCardPadding: Dp,
+    val signInCardBottomMargin: Dp,
+    val rowMinHeight: Dp,
+    val rowTile: Dp,
+    val rowGlyph: Dp,
+    val rowCaret: Dp,
+    val rowDividerInset: Dp,
+    val sectionCardRadius: Dp
 )
 
 val BuilderDimensTokens = BuilderDimens(
@@ -226,7 +246,27 @@ val BuilderDimensTokens = BuilderDimens(
     navFallbackAlpha = 0.88f,
     tileHighlightRadiusFactor = 0.60f,
     narrowHeaderBreakpoint = 340.dp,
-    narrowHeaderFontScale = 1.2f
+    narrowHeaderFontScale = 1.2f,
+    materialTitleTwoLines = 44.dp,
+    carouselTopPad = 8.dp,
+    carouselBottomPad = 32.dp,
+    compactBreakpoint = 600.dp,
+    compactHeightBreakpoint = 480.dp,
+    expandedBreakpoint = 840.dp,
+    gutterWide = 32.dp,
+    contentMaxWidthMedium = 760.dp,
+    contentMaxWidthExpanded = 960.dp,
+    navBarMaxWidth = 560.dp,
+    signInCardMax = 460.dp,
+    signInTilesArea = 520.dp,
+    signInCardPadding = 32.dp,
+    signInCardBottomMargin = 40.dp,
+    rowMinHeight = 64.dp,
+    rowTile = 48.dp,
+    rowGlyph = 22.dp,
+    rowCaret = 20.dp,
+    rowDividerInset = 76.dp,
+    sectionCardRadius = 28.dp
 )
 
 @Immutable
@@ -291,6 +331,7 @@ data class BuilderShapes(
     val navBar: RoundedCornerShape,
     val orb: RoundedCornerShape,
     val authSheet: RoundedCornerShape,
+    val authCard: RoundedCornerShape,
     val pill: RoundedCornerShape
 )
 
@@ -306,6 +347,7 @@ val BuilderShapeTokens = BuilderShapes(
     navBar = RoundedCornerShape(34.dp),
     orb = RoundedCornerShape(34.dp),
     authSheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+    authCard = RoundedCornerShape(32.dp),
     pill = RoundedCornerShape(percent = 50)
 )
 
@@ -325,6 +367,7 @@ data class BuilderTypographyTokens(
     val eta: TextStyle,
     val wordmark: TextStyle,
     val title: TextStyle,
+    val rowTitle: TextStyle,
     val body: TextStyle,
     val button: TextStyle,
     val link: TextStyle,
@@ -361,7 +404,11 @@ val BuilderTypeTokens = BuilderTypographyTokens(
     ),
     title = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.17).sp
+        fontSize = 17.sp, lineHeight = 22.sp
+    ),
+    rowTitle = TextStyle(
+        fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
+        fontSize = 16.sp, lineHeight = 20.sp
     ),
     body = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.Medium,
