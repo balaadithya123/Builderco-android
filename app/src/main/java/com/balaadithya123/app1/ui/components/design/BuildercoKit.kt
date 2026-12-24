@@ -1,5 +1,12 @@
 ﻿package com.balaadithya123.app1.ui.components.design
 
+import com.balaadithya123.app1.ui.design.pressScale
+import com.balaadithya123.app1.ui.design.SegmentedControl
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -215,39 +222,7 @@ fun BcSortTabs(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        labels.forEachIndexed { index, label ->
-            val selected = index == selectedIndex
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.surface else Color.Transparent
-                    )
-                    .clickable { onSelect(index) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
+    SegmentedControl(options = labels, selectedIndex = selectedIndex, onSelect = onSelect, modifier = modifier)
 }
 
 /**
@@ -397,23 +372,36 @@ fun BcSolidButton(
     content: Color = Color.White,
     testTag: String? = null
 ) {
+    val colors = BuilderTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(BuilderTheme.dimens.buttonRadius)
+    val primary = container == BrandOrange
+    val whatsApp = container == WhatsAppGreen
+    val fill = when {
+        primary -> Brush.linearGradient(listOf(colors.orbInner, colors.orbOuter))
+        whatsApp -> Brush.verticalGradient(listOf(colors.white.copy(alpha = 0.95f), colors.white.copy(alpha = 0.70f)))
+        else -> SolidColor(container)
+    }
+    val textColor = if (whatsApp) colors.ink else if (primary) colors.onAccent else content
     Row(
         modifier = modifier
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(BuilderTheme.dimens.buttonRadius))
-            .background(container)
-            .clickable(onClick = onClick)
+            .heightIn(min = 46.dp)
+            .pressScale(interaction, 0.95f)
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, if (primary) Color.White.copy(alpha = 0.22f) else colors.line, shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+        Icon(imageVector = icon, contentDescription = null, tint = if (whatsApp) WhatsAppGreen else textColor, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = label,
             style = BuilderTheme.type.button,
-            color = content,
+            color = textColor,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -1442,7 +1430,6 @@ fun BcRoleCard(
 }
 
 /** Filled, rounded input used by registration and profile forms. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BcFormField(
     value: String,
@@ -1460,28 +1447,59 @@ fun BcFormField(
     minHeight: Dp = 56.dp,
     testTag: String? = null
 ) {
-    OutlinedTextField(
+    val colors = BuilderTheme.colors
+    val type = BuilderTheme.type
+    val shape = BuilderTheme.shapes.field
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val borderColor by animateColorAsState(
+        if (isError) colors.warn else if (focused) colors.ink else colors.line,
+        label = "formFieldBorder"
+    )
+    BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label, fontSize = 13.sp) },
-        placeholder = placeholder?.let { hint -> { Text(hint, fontSize = 15.sp) } },
         singleLine = singleLine,
-        isError = isError,
-        supportingText = supportingText?.let { { Text(it, fontSize = 12.sp) } },
+        textStyle = type.inputText.copy(color = colors.ink),
+        cursorBrush = SolidColor(colors.accent),
         keyboardOptions = keyboardOptions,
         visualTransformation = visualTransformation,
-        shape = RoundedCornerShape(16.dp),
-        textStyle = LocalTextStyle.current.copy(fontSize = 15.sp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            errorContainerColor = MaterialTheme.colorScheme.surface
-        ),
+        interactionSource = interaction,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = minHeight)
-            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        decorationBox = { inner ->
+            Column {
+                Text(
+                    label,
+                    style = type.label.copy(fontWeight = FontWeight.Bold),
+                    color = colors.ink2,
+                    modifier = Modifier.padding(start = 2.dp, bottom = 5.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = minHeight)
+                        .clip(shape)
+                        .background(colors.white)
+                        .border(if (focused) 2.dp else 1.5.dp, borderColor, shape)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
+                ) {
+                    if (value.isEmpty() && placeholder != null) {
+                        Text(placeholder, style = type.inputText, color = colors.ink2.copy(alpha = 0.7f), maxLines = 1)
+                    }
+                    inner()
+                }
+                if (supportingText != null) {
+                    Text(
+                        supportingText,
+                        style = type.caption,
+                        color = if (isError) colors.warn else colors.ink2,
+                        modifier = Modifier.padding(start = 2.dp, top = 4.dp)
+                    )
+                }
+            }
+        }
     )
 }

@@ -1310,26 +1310,45 @@ fun GlassNavBar(
                 modifier = Modifier
                     .weight(1f)
                     .height(dimens.navBarHeight)
-                    .shadow(
-                        elevation = if (blurred) 0.dp else dimens.shadowGlassElevation,
-                        shape = navShape,
-                        ambientColor = colors.ink.copy(alpha = 0.18f),
-                        spotColor = colors.ink.copy(alpha = 0.26f)
-                    )
+                    .outerShadow(navShape, if (colors.isDark) Color.Black else colors.ink)
                     .clip(navShape)
-                    .blurBackdrop(22.dp)
+                    .blurBackdrop(24.dp)
                     .background(
                         Brush.verticalGradient(
                             if (blurred) {
-                                listOf(colors.white.copy(alpha = 0.72f), colors.white.copy(alpha = 0.50f))
+                                listOf(colors.white.copy(alpha = 0.62f), colors.white.copy(alpha = 0.38f))
                             } else {
-                                listOf(colors.white.copy(alpha = dimens.navFallbackAlpha), colors.white.copy(alpha = dimens.navFallbackAlpha))
+                                listOf(colors.white.copy(alpha = dimens.navFallbackAlpha), colors.white.copy(alpha = dimens.navFallbackAlpha - 0.08f))
                             }
                         )
                     )
-                    .border(dimens.hairline, if (colors.isDark) colors.transparent else colors.white, navShape)
+                    // Warm tint and a top sheen, so it reads as glass even over an empty page.
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(colors.accent.copy(alpha = 0.10f), Color.Transparent, colors.accent.copy(alpha = 0.07f))
+                        )
+                    )
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = if (colors.isDark) 0.12f else 0.55f),
+                            0.5f to Color.Transparent,
+                            1f to Color.White.copy(alpha = if (colors.isDark) 0.03f else 0.18f)
+                        )
+                    )
                     .border(dimens.hairline, colors.line, navShape)
-                    .padding(6.dp)
+                    .padding(1.dp)
+                    .border(
+                        1.2.dp,
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (colors.isDark) 0.30f else 1f),
+                                Color.White.copy(alpha = 0.06f),
+                                Color.White.copy(alpha = if (colors.isDark) 0.16f else 0.70f)
+                            )
+                        ),
+                        navShape
+                    )
+                    .padding(5.dp)
             ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val itemWidth = maxWidth / items.size
@@ -1345,7 +1364,8 @@ fun GlassNavBar(
                             .width(itemWidth)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(25.dp))
-                            .background(colors.accent.copy(alpha = 0.12f))
+                            .background(colors.accent.copy(alpha = 0.15f))
+                            .border(1.dp, Color.White.copy(alpha = if (colors.isDark) 0.12f else 0.75f), RoundedCornerShape(25.dp))
                     )
                     Row(Modifier.fillMaxSize()) {
                         items.forEach { item ->
@@ -1472,6 +1492,22 @@ fun BuilderBackground(modifier: Modifier = Modifier, content: @Composable () -> 
                         colors = listOf(colors.bgGlow, colors.transparent),
                         center = Offset(size.width, 0f),
                         radius = size.width * 1.2f
+                    )
+                )
+                // Light low on the page, so the glass bar has something to pick up.
+                val low = minOf(size.width, size.height)
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(colors.accent.copy(alpha = if (colors.isDark) 0.20f else 0.22f), colors.transparent),
+                        center = Offset(size.width * 0.08f, size.height),
+                        radius = low * 0.75f
+                    )
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(colors.orbInner.copy(alpha = if (colors.isDark) 0.14f else 0.18f), colors.transparent),
+                        center = Offset(size.width * 0.92f, size.height * 0.94f),
+                        radius = low * 0.62f
                     )
                 )
             }

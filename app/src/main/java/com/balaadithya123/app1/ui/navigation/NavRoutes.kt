@@ -76,6 +76,9 @@ sealed interface AppRoute {
     @Serializable
     data object AgencyAccount : AppRoute
 
+    @Serializable
+    data object AgencyProfile : AppRoute
+
     // Dedicated Supplier App Tabs & Screens
     @Serializable
     data object SupplierDashboard : AppRoute

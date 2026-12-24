@@ -776,17 +776,7 @@ fun AssistChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        shape = BcPillShape,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    ) {
-        label()
-    }
+    com.balaadithya123.app1.ui.design.BcChip(selected = false, onClick = onClick, label = label, modifier = modifier)
 }
 
 /** Standard top bar: back arrow, tight title block, one optional text or icon action. */
@@ -807,7 +797,6 @@ fun BcTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
     ) {
         ScreenHeader(

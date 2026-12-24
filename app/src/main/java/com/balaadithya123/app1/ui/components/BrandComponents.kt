@@ -348,7 +348,11 @@ fun AgencyBottomNavBar(
             roleTab(
                 s.navLeads, R.drawable.ph_tray_regular, R.drawable.ph_tray_fill,
                 currentRoute == AppRoute.AgencyAccount, "agency_nav_leads", callbacksCount > 0,
-            ) { onNavigate(AppRoute.AgencyAccount) }
+            ) { onNavigate(AppRoute.AgencyAccount) },
+            roleTab(
+                s.navProfile, R.drawable.ph_user_regular, R.drawable.ph_user_fill,
+                currentRoute == AppRoute.AgencyProfile, "agency_nav_profile", false,
+            ) { onNavigate(AppRoute.AgencyProfile) }
         )
     )
 }

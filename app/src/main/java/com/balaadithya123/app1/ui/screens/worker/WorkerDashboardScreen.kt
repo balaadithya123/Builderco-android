@@ -1,5 +1,11 @@
 package com.balaadithya123.app1.ui.screens.worker
 
+import com.balaadithya123.app1.ui.design.riseItems
+import com.balaadithya123.app1.ui.design.riseItem
+import com.balaadithya123.app1.ui.design.BcGlassButton
+import com.balaadithya123.app1.ui.design.BcButton
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.balaadithya123.app1.ui.design.LocalBarClearance
 import com.balaadithya123.app1.ui.design.ActionTile
 import com.balaadithya123.app1.ui.design.AvatarInitials
@@ -107,7 +113,8 @@ fun WorkerDashboardScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Worker portal",
@@ -134,14 +141,14 @@ fun WorkerDashboardScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
             if (state.workerDashLoading) {
-                item {
+                riseItem(0) {
                     BcDashboardSkeleton(contentPadding = PaddingValues(0.dp), rows = 3)
                 }
                 return@LazyColumn
             }
 
             if (!state.dashboardError.isNullOrBlank()) {
-                item {
+                riseItem(1) {
                     BcCard {
                         Text(
                             text = state.dashboardError,
@@ -154,7 +161,7 @@ fun WorkerDashboardScreen(
             }
 
             // Who you are
-            item {
+            riseItem(2) {
                 GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         AvatarInitials(displayName)
@@ -180,7 +187,7 @@ fun WorkerDashboardScreen(
             }
 
             // Availability and leave
-            item {
+            riseItem(3) {
                 GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         ToggleRow(
@@ -230,7 +237,7 @@ fun WorkerDashboardScreen(
                 }
             }
 
-            item {
+            riseItem(4) {
                 StatGrid(
                     stats = listOf(
                         PortalStat("${stats?.profileViewsThisWeek ?: 0}", "Views this week", R.drawable.ph_user_regular),
@@ -242,7 +249,7 @@ fun WorkerDashboardScreen(
                 )
             }
 
-            item {
+            riseItem(5) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ActionTile("Leads", R.drawable.ph_bell_ringing_regular, onOpenLeads, Modifier.weight(1f), state.workerCallbacks.size, "worker_quick_leads")
                     ActionTile("Rates", R.drawable.ph_currency_inr_duotone, onOpenRates, Modifier.weight(1f), state.passbookRates.size, "worker_quick_rates")
@@ -251,7 +258,7 @@ fun WorkerDashboardScreen(
             }
 
             // Profile Completeness Meter
-            item {
+            riseItem(6) {
                 ProfileCompletenessCard(
                     title = "Worker Profile Completeness",
                     items = completenessItems,
@@ -261,7 +268,7 @@ fun WorkerDashboardScreen(
                 )
             }
 
-            item {
+            riseItem(6) {
                 CodeCard(
                     title = "Your referral code",
                     code = referralCode,
@@ -282,7 +289,7 @@ fun WorkerDashboardScreen(
             }
 
             // Work Portfolio Photos (Upload + Delete)
-            item {
+            riseItem(6) {
                 BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Column {
@@ -331,7 +338,7 @@ fun WorkerDashboardScreen(
                                                 shape = RoundedCornerShape(10.dp)
                                             ) {
                                                 Icon(
-                                                    Icons.Rounded.DeleteOutline,
+                                                    ImageVector.vectorResource(R.drawable.ph_trash_regular),
                                                     contentDescription = "Delete Photo",
                                                     tint = OnAccentInk,
                                                     modifier = Modifier.padding(4.dp).size(18.dp)
@@ -347,7 +354,7 @@ fun WorkerDashboardScreen(
             }
 
             // Agency Affiliation Card
-            item {
+            riseItem(6) {
                 BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val aff = state.workerAffiliation
@@ -368,7 +375,7 @@ fun WorkerDashboardScreen(
                                     Icon(Icons.Rounded.Verified, contentDescription = "Verified Agency", tint = VerifiedBlue)
                                 }
                             }
-                            OutlinedButton(
+                            BcGlassButton(
                                 onClick = onLeaveAgency,
                                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("worker_unlink_agency_button")
                             ) { Text("Unlink from Agency", color = DangerRose, fontWeight = FontWeight.SemiBold) }
@@ -384,7 +391,7 @@ fun WorkerDashboardScreen(
                                 supportingText = if (joinCodeInput.isNotBlank() && joinCodeInput.trim().length < 4) "That code looks too short" else "Ask your agency for their AGN code",
                                 modifier = Modifier.fillMaxWidth().testTag("worker_join_agency_input")
                             )
-                            Button(
+                            BcButton(
                                 onClick = {
                                     onJoinAgency(joinCodeInput.trim())
                                     joinCodeInput = ""
@@ -406,7 +413,7 @@ fun WorkerDashboardScreen(
                 it.status.equals("completed", ignoreCase = true) || it.status.equals("done", ignoreCase = true)
             }
 
-            item {
+            riseItem(6) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -429,7 +436,7 @@ fun WorkerDashboardScreen(
                 }
             }
             if (state.workerProjects.isEmpty()) {
-                item {
+                riseItem(6) {
                     PortalEmptyCard(
                         s.noAgencyProjectsTitle,
                         "When your linked agency assigns a project, you can contact the client and update job status here."
@@ -437,25 +444,25 @@ fun WorkerDashboardScreen(
                 }
             } else {
                 if (activeProjects.isEmpty()) {
-                    item {
+                    riseItem(6) {
                         PortalEmptyCard(
                             s.allJobsCompletedTitle,
                             "Great work! Your completed projects are archived below."
                         )
                     }
                 } else {
-                    items(activeProjects, key = { it.id }) { proj ->
+                    riseItems(activeProjects, key = { it.id }) { proj ->
                         AssignedProjectCard(
                             project = proj,
                             onCallClient = { phone -> IntentActions.dialWorker(context, phone) },
                             onWhatsAppClient = { phone, msg -> IntentActions.openWhatsApp(context, phone, msg) },
                             onUpdateStatus = onUpdateProjectStatus,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier
                         )
                     }
                 }
                 if (completedProjects.isNotEmpty()) {
-                    item {
+                    riseItem(6) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "${s.completedJobsHeader} (${completedProjects.size})",
@@ -465,13 +472,13 @@ fun WorkerDashboardScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    items(completedProjects, key = { "done-${it.id}" }) { proj ->
+                    riseItems(completedProjects, key = { "done-${it.id}" }) { proj ->
                         AssignedProjectCard(
                             project = proj,
                             onCallClient = { phone -> IntentActions.dialWorker(context, phone) },
                             onWhatsAppClient = { phone, msg -> IntentActions.openWhatsApp(context, phone, msg) },
                             onUpdateStatus = onUpdateProjectStatus,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier
                         )
                     }
                 }
@@ -513,22 +520,22 @@ fun WorkerDashboardScreen(
                             label = { Text("Next 7 Days") }
                         )
                     }
-                    OutlinedTextField(
+                    BcFormField(
                         value = awayFrom,
                         onValueChange = { awayFrom = it },
-                        label = { Text("From Date (YYYY-MM-DD)") },
+                        label = "From Date (YYYY-MM-DD)",
                         singleLine = true
                     )
-                    OutlinedTextField(
+                    BcFormField(
                         value = awayUntil,
                         onValueChange = { awayUntil = it },
-                        label = { Text("Until Date (YYYY-MM-DD)") },
+                        label = "Until Date (YYYY-MM-DD)",
                         singleLine = true
                     )
                 }
             },
             confirmButton = {
-                Button(
+                BcButton(
                     enabled = awayFrom.isNotBlank() && awayUntil.isNotBlank(),
                     onClick = {
                         onSetAwayWindow(awayFrom.trim(), awayUntil.trim())

@@ -121,7 +121,7 @@ fun ActionTile(
                 color = BuilderTheme.colors.ink,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
-                minLines = 2,
+                minLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (count != null) {

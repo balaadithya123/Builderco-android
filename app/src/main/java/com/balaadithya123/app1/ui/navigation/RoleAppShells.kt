@@ -1,5 +1,12 @@
 package com.balaadithya123.app1.ui.navigation
 
+import com.balaadithya123.app1.ui.theme.BuilderTheme
+import com.balaadithya123.app1.ui.design.BuilderBackground
+import androidx.navigation.NavDestination
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import com.balaadithya123.app1.ui.design.LocalBarClearance
 import com.balaadithya123.app1.ui.design.LocalBackdrop
 import com.balaadithya123.app1.ui.design.rememberBackdrop
@@ -78,6 +85,7 @@ fun WorkerAppShell(
     }
 
     val backdrop = rememberBackdrop()
+    val reduced = BuilderTheme.reducedMotion
     CompositionLocalProvider(LocalBackdrop provides backdrop) {
     Scaffold(
         snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
@@ -96,16 +104,16 @@ fun WorkerAppShell(
             modifier = Modifier
                 .fillMaxSize()
                 .recordBackdrop(backdrop)
-                .background(MaterialTheme.colorScheme.background)
         ) {
+            BuilderBackground {}
             CompositionLocalProvider(LocalBarClearance provides innerPadding.calculateBottomPadding()) {
             NavHost(
                 navController = navController,
                 startDestination = AppRoute.WorkerDashboard,
-                enterTransition = { fadeIn(animationSpec = tween(150)) },
-                exitTransition = { fadeOut(animationSpec = tween(120)) },
-                popEnterTransition = { fadeIn(animationSpec = tween(150)) },
-                popExitTransition = { fadeOut(animationSpec = tween(120)) }
+                enterTransition = { roleEnter(initialState.destination, targetState.destination, reduced) },
+                exitTransition = { roleExit(initialState.destination, targetState.destination, reduced) },
+                popEnterTransition = { roleEnter(initialState.destination, targetState.destination, reduced) },
+                popExitTransition = { roleExit(initialState.destination, targetState.destination, reduced) }
             ) {
                 composable<AppRoute.WorkerDashboard> {
                     WorkerDashboardScreen(
@@ -228,6 +236,7 @@ fun AgencyAppShell(
         dest.hasRoute<AppRoute.AgencyTeam>() -> AppRoute.AgencyTeam
         dest.hasRoute<AppRoute.AgencyProjects>() -> AppRoute.AgencyProjects
         dest.hasRoute<AppRoute.AgencyAccount>() -> AppRoute.AgencyAccount
+        dest.hasRoute<AppRoute.AgencyProfile>() -> AppRoute.AgencyProfile
         else -> null
     }
 
@@ -244,6 +253,7 @@ fun AgencyAppShell(
     }
 
     val backdrop = rememberBackdrop()
+    val reduced = BuilderTheme.reducedMotion
     CompositionLocalProvider(LocalBackdrop provides backdrop) {
     Scaffold(
         snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
@@ -262,16 +272,16 @@ fun AgencyAppShell(
             modifier = Modifier
                 .fillMaxSize()
                 .recordBackdrop(backdrop)
-                .background(MaterialTheme.colorScheme.background)
         ) {
+            BuilderBackground {}
             CompositionLocalProvider(LocalBarClearance provides innerPadding.calculateBottomPadding()) {
             NavHost(
                 navController = navController,
                 startDestination = AppRoute.AgencyDashboard,
-                enterTransition = { fadeIn(animationSpec = tween(150)) },
-                exitTransition = { fadeOut(animationSpec = tween(120)) },
-                popEnterTransition = { fadeIn(animationSpec = tween(150)) },
-                popExitTransition = { fadeOut(animationSpec = tween(120)) }
+                enterTransition = { roleEnter(initialState.destination, targetState.destination, reduced) },
+                exitTransition = { roleExit(initialState.destination, targetState.destination, reduced) },
+                popEnterTransition = { roleEnter(initialState.destination, targetState.destination, reduced) },
+                popExitTransition = { roleExit(initialState.destination, targetState.destination, reduced) }
             ) {
                 composable<AppRoute.AgencyDashboard> {
                     AgencyDashboardScreen(
@@ -279,7 +289,8 @@ fun AgencyAppShell(
                         onRefresh = vm::refreshAgencyDashboard,
                         onOpenTeam = { navigateAgencyTab(AppRoute.AgencyTeam) },
                         onOpenProjects = { navigateAgencyTab(AppRoute.AgencyProjects) },
-                        onOpenLeads = { navigateAgencyTab(AppRoute.AgencyAccount) }
+                        onOpenLeads = { navigateAgencyTab(AppRoute.AgencyAccount) },
+                        onOpenProfile = { navigateAgencyTab(AppRoute.AgencyProfile) }
                     )
                 }
 
@@ -309,6 +320,19 @@ fun AgencyAppShell(
                         onToggleTheme = vm::toggleDarkMode,
                         onSignOut = vm::signOut,
                         onVerifyPhone = vm::startPhoneVerification
+                    )
+                }
+
+                composable<AppRoute.AgencyProfile> {
+                    AgencyAccountScreen(
+                        state = state,
+                        onRefresh = vm::refreshAgencyDashboard,
+                        onUpdateCallbackStatus = vm::updateAgencyCallbackStatus,
+                        onSaveAgencyProfile = vm::saveAgencyProfile,
+                        onToggleTheme = vm::toggleDarkMode,
+                        onSignOut = vm::signOut,
+                        onVerifyPhone = vm::startPhoneVerification,
+                        section = AgencyAccountSection.Profile
                     )
                 }
             }
@@ -359,6 +383,7 @@ fun SupplierAppShell(
     }
 
     val backdrop = rememberBackdrop()
+    val reduced = BuilderTheme.reducedMotion
     CompositionLocalProvider(LocalBackdrop provides backdrop) {
     Scaffold(
         snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
@@ -377,16 +402,16 @@ fun SupplierAppShell(
             modifier = Modifier
                 .fillMaxSize()
                 .recordBackdrop(backdrop)
-                .background(MaterialTheme.colorScheme.background)
         ) {
+            BuilderBackground {}
             CompositionLocalProvider(LocalBarClearance provides innerPadding.calculateBottomPadding()) {
             NavHost(
                 navController = navController,
                 startDestination = AppRoute.SupplierDashboard,
-                enterTransition = { fadeIn(animationSpec = tween(150)) },
-                exitTransition = { fadeOut(animationSpec = tween(120)) },
-                popEnterTransition = { fadeIn(animationSpec = tween(150)) },
-                popExitTransition = { fadeOut(animationSpec = tween(120)) }
+                enterTransition = { roleEnter(initialState.destination, targetState.destination, reduced) },
+                exitTransition = { roleExit(initialState.destination, targetState.destination, reduced) },
+                popEnterTransition = { roleEnter(initialState.destination, targetState.destination, reduced) },
+                popExitTransition = { roleExit(initialState.destination, targetState.destination, reduced) }
             ) {
                 composable<AppRoute.SupplierDashboard> {
                     SupplierDashboardScreen(
@@ -425,4 +450,32 @@ fun SupplierAppShell(
         }
     }
     }
+}
+
+/** Left-to-right order of the tabs, so a page slides in from the side its tab is on. */
+private fun roleTabIndex(d: NavDestination): Int? = when {
+    d.hasRoute<AppRoute.WorkerDashboard>() || d.hasRoute<AppRoute.AgencyDashboard>() || d.hasRoute<AppRoute.SupplierDashboard>() -> 0
+    d.hasRoute<AppRoute.WorkerLeads>() || d.hasRoute<AppRoute.AgencyTeam>() || d.hasRoute<AppRoute.SupplierCatalogue>() -> 1
+    d.hasRoute<AppRoute.WorkerPassbook>() || d.hasRoute<AppRoute.AgencyProjects>() || d.hasRoute<AppRoute.SupplierQuotes>() -> 2
+    d.hasRoute<AppRoute.WorkerAccount>() || d.hasRoute<AppRoute.AgencyAccount>() || d.hasRoute<AppRoute.SupplierBusinessProfile>() -> 3
+    d.hasRoute<AppRoute.AgencyProfile>() -> 4
+    else -> null
+}
+
+private fun roleDirection(from: NavDestination, to: NavDestination): Int {
+    val a = roleTabIndex(from)
+    val b = roleTabIndex(to)
+    return if (a != null && b != null && b < a) -1 else 1
+}
+
+private fun roleEnter(from: NavDestination, to: NavDestination, reduced: Boolean): EnterTransition {
+    if (reduced) return fadeIn(tween(120))
+    val direction = roleDirection(from, to)
+    return slideInHorizontally(tween(320)) { it / 5 * direction } + fadeIn(tween(240))
+}
+
+private fun roleExit(from: NavDestination, to: NavDestination, reduced: Boolean): ExitTransition {
+    if (reduced) return fadeOut(tween(90))
+    val direction = roleDirection(from, to)
+    return slideOutHorizontally(tween(320)) { -it / 5 * direction } + fadeOut(tween(140))
 }

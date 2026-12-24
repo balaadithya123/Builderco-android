@@ -1,5 +1,7 @@
 package com.balaadithya123.app1.ui.screens.agency
 
+import com.balaadithya123.app1.ui.design.riseItem
+import androidx.compose.ui.graphics.Color
 import com.balaadithya123.app1.ui.design.ActionTile
 import com.balaadithya123.app1.ui.design.AvatarInitials
 import com.balaadithya123.app1.ui.design.CodeCard
@@ -37,6 +39,7 @@ fun AgencyDashboardScreen(
     onOpenTeam: () -> Unit,
     onOpenProjects: () -> Unit,
     onOpenLeads: () -> Unit,
+    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -69,7 +72,8 @@ fun AgencyDashboardScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Agency dashboard",
@@ -96,14 +100,14 @@ fun AgencyDashboardScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
             if (state.agencyDashLoading) {
-                item {
+                riseItem(0) {
                     BcDashboardSkeleton(contentPadding = PaddingValues(0.dp), rows = 3)
                 }
                 return@LazyColumn
             }
 
             if (!state.dashboardError.isNullOrBlank()) {
-                item {
+                riseItem(1) {
                     BcCard {
                         Text(
                             text = state.dashboardError,
@@ -115,7 +119,7 @@ fun AgencyDashboardScreen(
                 }
             }
 
-            item {
+            riseItem(2) {
                 GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -145,7 +149,7 @@ fun AgencyDashboardScreen(
                 }
             }
 
-            item {
+            riseItem(3) {
                 StatGrid(
                     stats = listOf(
                         PortalStat("${roster.size}", "Workers", R.drawable.ph_users_three_regular),
@@ -157,14 +161,14 @@ fun AgencyDashboardScreen(
                 )
             }
 
-            item {
+            riseItem(4) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ActionTile(s.assignProjectBtn, R.drawable.ph_clipboard_text_regular, onOpenProjects, Modifier.weight(1f), projects.size, "agency_quick_projects")
                     ActionTile(s.navTeam, R.drawable.ph_users_three_regular, onOpenTeam, Modifier.weight(1f), roster.size, "agency_quick_team")
                 }
             }
 
-            item {
+            riseItem(5) {
                 CodeCard(
                     title = s.agencyInviteCodeTitle,
                     code = inviteCode,
@@ -181,7 +185,7 @@ fun AgencyDashboardScreen(
             }
 
             // Agency Quality / Completeness Score
-            item {
+            riseItem(6) {
                 BcSectionHeading(
                     title = "Agency readiness",
                     subtitle = "Keep your agency profile complete and ready for new work."
@@ -192,7 +196,7 @@ fun AgencyDashboardScreen(
                     items = completenessItems,
                     actionLabel = s.editAgencyProfile,
                     actionTestTag = "agency_edit_profile_shortcut",
-                    onActionClick = onOpenLeads
+                    onActionClick = onOpenProfile
                 )
             }
         }
