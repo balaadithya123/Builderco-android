@@ -73,6 +73,7 @@ fun AdaptiveScaffold(
             ) {
                 content(metrics)
             }
+            StatusBarScrim(Modifier.align(Alignment.TopCenter))
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 contentAlignment = Alignment.Center

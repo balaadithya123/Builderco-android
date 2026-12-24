@@ -1,5 +1,10 @@
 package com.balaadithya123.app1.ui.navigation
 
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.LocalBackdrop
+import com.balaadithya123.app1.ui.design.rememberBackdrop
+import com.balaadithya123.app1.ui.design.recordBackdrop
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -72,6 +77,8 @@ fun WorkerAppShell(
         state.workerCallbacks.count { it.status == "new" } + state.workerProjects.count { it.status != "completed" }
     }
 
+    val backdrop = rememberBackdrop()
+    CompositionLocalProvider(LocalBackdrop provides backdrop) {
     Scaffold(
         snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
@@ -88,7 +95,10 @@ fun WorkerAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .recordBackdrop(backdrop)
+                .background(MaterialTheme.colorScheme.background)
         ) {
+            CompositionLocalProvider(LocalBarClearance provides innerPadding.calculateBottomPadding()) {
             NavHost(
                 navController = navController,
                 startDestination = AppRoute.WorkerDashboard,
@@ -183,7 +193,9 @@ fun WorkerAppShell(
                     )
                 }
             }
+            }
         }
+    }
     }
 }
 
@@ -231,6 +243,8 @@ fun AgencyAppShell(
         state.agencyDashboard.callbacks.count { it.status == "new" }
     }
 
+    val backdrop = rememberBackdrop()
+    CompositionLocalProvider(LocalBackdrop provides backdrop) {
     Scaffold(
         snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
@@ -247,7 +261,10 @@ fun AgencyAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .recordBackdrop(backdrop)
+                .background(MaterialTheme.colorScheme.background)
         ) {
+            CompositionLocalProvider(LocalBarClearance provides innerPadding.calculateBottomPadding()) {
             NavHost(
                 navController = navController,
                 startDestination = AppRoute.AgencyDashboard,
@@ -295,7 +312,9 @@ fun AgencyAppShell(
                     )
                 }
             }
+            }
         }
+    }
     }
 }
 
@@ -339,6 +358,8 @@ fun SupplierAppShell(
         }
     }
 
+    val backdrop = rememberBackdrop()
+    CompositionLocalProvider(LocalBackdrop provides backdrop) {
     Scaffold(
         snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
@@ -355,7 +376,10 @@ fun SupplierAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .recordBackdrop(backdrop)
+                .background(MaterialTheme.colorScheme.background)
         ) {
+            CompositionLocalProvider(LocalBarClearance provides innerPadding.calculateBottomPadding()) {
             NavHost(
                 navController = navController,
                 startDestination = AppRoute.SupplierDashboard,
@@ -397,6 +421,8 @@ fun SupplierAppShell(
                     )
                 }
             }
+            }
         }
+    }
     }
 }

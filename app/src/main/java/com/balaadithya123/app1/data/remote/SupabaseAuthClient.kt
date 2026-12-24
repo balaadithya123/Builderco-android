@@ -80,6 +80,36 @@ object SupabaseAuthClient {
         AuthResult(ok = false, message = friendly)
     }
 
+    /** Exchanges a Google ID token for a Supabase session (Google must be enabled in Supabase). */
+    suspend fun signInWithGoogleIdToken(idToken: String, rawNonce: String): AuthResult = withContext(Dispatchers.IO) {
+        val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
+        val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+        if (baseUrl.isBlank() || apiKey.isBlank()) {
+            return@withContext AuthResult(false, message = "Auth is not configured.")
+        }
+
+        val body = buildJsonObject {
+            put("provider", "google")
+            put("id_token", idToken)
+            put("nonce", rawNonce)
+        }.toString()
+
+        val (code, raw) = postAuth("$baseUrl/auth/v1/token?grant_type=id_token", apiKey, body)
+        if (code in 200..299 && raw.isNotBlank()) {
+            val session = parseSessionResponse(raw)
+            if (session != null) {
+                return@withContext AuthResult(ok = true, session = session)
+            }
+        }
+        val err = parseErrorMessage(raw, code)
+        val friendly = when {
+            err.contains("not enabled", ignoreCase = true) -> "Google is not switched on in Supabase yet."
+            err.contains("audience", ignoreCase = true) -> "Add this Google client ID in Supabase, under the Google provider."
+            else -> err
+        }
+        AuthResult(ok = false, message = friendly)
+    }
+
     suspend fun signUp(
         email: String,
         password: String,

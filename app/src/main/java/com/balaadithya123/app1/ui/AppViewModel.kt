@@ -226,45 +226,7 @@ class AppViewModel(
             val res = SupabaseAuthClient.signInWithPassword(email, password)
             if (res.ok && res.session != null) {
                 val s = res.session
-                // Clear previous user's dashboard state before switching accounts
-                _transient.update {
-                    it.copy(
-                        authLoading = false,
-                        authError = null,
-                        workerStats = null,
-                        workerCallbacks = emptyList(),
-                        workerAffiliation = null,
-                        workerProjects = emptyList(),
-                        workerPortfolio = emptyList(),
-                        agencyDashboard = AgencyDashboardPayload(),
-                        dashboardError = null,
-                        passbookJobs = emptyList(),
-                        passbookRates = emptyList(),
-                        passbookError = null
-                    )
-                }
-                store.saveUserRole(s.role)
-                store.update { current ->
-                    current.copy(
-                        authSession = s,
-                        activeRole = s.role,
-                        userName = s.name,
-                        rememberMe = rememberMe,
-                        rememberedEmail = if (rememberMe) email.trim() else ""
-                    )
-                }
-                when (s.role) {
-                    UserRole.WORKER -> {
-                        refreshWorkerDashboard()
-                        refreshWorkerPassbook()
-                    }
-                    UserRole.AGENCY -> refreshAgencyDashboard()
-                    UserRole.SUPPLIER -> refreshSupplierDashboard()
-                    UserRole.CUSTOMER -> refreshHomeItems(s)
-                }
-                refreshProfile()
-                supabaseRepository.startRealtimeSync(viewModelScope, s)
-                _transient.update { it.copy(activeRolePreference = s.role, statusMessage = "Signed in as ${s.name} (${s.role.toPreferenceLabel()})") }
+                applySignedIn(s, rememberMe to (if (rememberMe) email.trim() else ""))
                 onSuccess(s.role)
             } else {
                 _transient.update { it.copy(authLoading = false, authError = res.message.ifBlank { "Sign in failed." }) }
@@ -272,46 +234,64 @@ class AppViewModel(
         }
     }
 
-    /**
-     * Completes the email-code flow after the code was accepted. Until the
-     * backend endpoints in docs/design/AUTH_CONTRACT.md exist, debug builds use
-     * the local fake repository, so this stores a clearly-marked local demo
-     * session (never a real credential). Release builds should call the real
-     * endpoint and pass the returned tokens here instead.
-     */
-    fun signInWithVerifiedEmailCode(email: String, onSuccess: (UserRole) -> Unit) {
-        if (!BuildConfig.DEBUG) {
-            _transient.update { it.copy(authLoading = false, authError = "Email sign-in is not available yet.") }
-            return
+    /** Shared by every sign-in method. [remembered] is null to leave "Remember me" as it was. */
+    private suspend fun applySignedIn(s: AuthSession, remembered: Pair<Boolean, String>?) {
+        // Clear previous user's dashboard state before switching accounts
+        _transient.update {
+            it.copy(
+                authLoading = false,
+                authError = null,
+                workerStats = null,
+                workerCallbacks = emptyList(),
+                workerAffiliation = null,
+                workerProjects = emptyList(),
+                workerPortfolio = emptyList(),
+                agencyDashboard = AgencyDashboardPayload(),
+                dashboardError = null,
+                passbookJobs = emptyList(),
+                passbookRates = emptyList(),
+                passbookError = null
+            )
         }
-        val clean = email.trim().lowercase()
-        val session = AuthSession(
-            accessToken = "demo-email-code",
-            refreshToken = "",
-            expiresAtEpochSec = 0L,
-            userId = "demo-${clean.hashCode()}",
-            email = clean,
-            name = clean.substringBefore("@").ifBlank { "Builderco user" },
-            role = UserRole.CUSTOMER
-        )
+        store.saveUserRole(s.role)
+        store.update { current ->
+            current.copy(
+                authSession = s,
+                activeRole = s.role,
+                userName = s.name,
+                rememberMe = remembered?.first ?: current.rememberMe,
+                rememberedEmail = remembered?.second ?: current.rememberedEmail
+            )
+        }
+        when (s.role) {
+            UserRole.WORKER -> {
+                refreshWorkerDashboard()
+                refreshWorkerPassbook()
+            }
+            UserRole.AGENCY -> refreshAgencyDashboard()
+            UserRole.SUPPLIER -> refreshSupplierDashboard()
+            UserRole.CUSTOMER -> refreshHomeItems(s)
+        }
+        refreshProfile()
+        supabaseRepository.startRealtimeSync(viewModelScope, s)
+        _transient.update { it.copy(activeRolePreference = s.role, statusMessage = "Signed in as ${s.name} (${s.role.toPreferenceLabel()})") }
+    }
+
+    fun signInWithGoogle(idToken: String, rawNonce: String) {
         viewModelScope.launch {
-            store.update {
-                it.copy(
-                    authSession = session,
-                    activeRole = UserRole.CUSTOMER,
-                    userName = session.name
-                )
+            _transient.update { it.copy(authLoading = true, authError = null) }
+            val res = SupabaseAuthClient.signInWithGoogleIdToken(idToken, rawNonce)
+            val session = res.session
+            if (res.ok && session != null) {
+                applySignedIn(session, null)
+            } else {
+                _transient.update { it.copy(authLoading = false, authError = res.message.ifBlank { "Google sign-in failed." }) }
             }
-            _transient.update {
-                it.copy(
-                    authLoading = false,
-                    authError = null,
-                    activeRolePreference = UserRole.CUSTOMER,
-                    statusMessage = "Signed in as ${session.name}"
-                )
-            }
-            onSuccess(UserRole.CUSTOMER)
         }
+    }
+
+    fun showAuthError(message: String) {
+        _transient.update { it.copy(authError = message) }
     }
 
     fun signUpCustomer(
@@ -475,10 +455,17 @@ class AppViewModel(
         }
     }
 
+    /** null = Auto (follow the phone), false = Light, true = Dark. */
+    fun setThemeMode(dark: Boolean?) {
+        viewModelScope.launch {
+            store.update { it.copy(darkMode = dark) }
+        }
+    }
+
     fun toggleDarkMode(isDarkSystem: Boolean) {
         viewModelScope.launch {
             store.update { current ->
-                val next = !(current.darkMode ?: true)
+                val next = !(current.darkMode ?: isDarkSystem)
                 current.copy(darkMode = next)
             }
         }
@@ -571,6 +558,21 @@ class AppViewModel(
                     listOf(SavedWorkerEntry(workerId)) + current.savedWorkers
                 }
                 current.copy(savedWorkers = updated)
+            }
+        }
+    }
+
+    /** Undo for [toggleSavedWorker]: puts the entry back, note included, where it was. */
+    fun restoreSavedWorker(entry: SavedWorkerEntry, index: Int) {
+        viewModelScope.launch {
+            store.update { current ->
+                if (current.savedWorkers.any { it.workerId == entry.workerId }) {
+                    current
+                } else {
+                    val restored = current.savedWorkers.toMutableList()
+                    restored.add(index.coerceIn(0, restored.size), entry)
+                    current.copy(savedWorkers = restored)
+                }
             }
         }
     }

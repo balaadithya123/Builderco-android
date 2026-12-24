@@ -206,79 +206,42 @@ private fun RowScope.DynamicIslandCapsuleTab(
     }
 }
 
+/** App-wide toast: dark pill, one message, optional action such as Undo. */
 @Composable
 fun BuildercoSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
+    val colors = com.balaadithya123.app1.ui.theme.BuilderTheme.colors
+    val type = com.balaadithya123.app1.ui.theme.BuilderTheme.type
     SnackbarHost(
         hostState = hostState,
         modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp)
     ) { data ->
-        val msg = data.visuals.message
-        val lower = msg.lowercase()
-        val isError = lower.contains("fail") || lower.contains("error") || lower.contains("could not") || lower.contains("expired")
-        val isSuccess = !isError && (
-            lower.contains("completed") ||
-                lower.contains("saved") ||
-                lower.contains("synced") ||
-                lower.contains("marked") ||
-                lower.contains("uploaded") ||
-                lower.contains("joined") ||
-                lower.contains("created") ||
-                lower.contains("signed in") ||
-                lower.contains("welcome")
-            )
-
-        val accentColor = when {
-            isError -> DangerRose
-            isSuccess -> VerifiedEmerald
-            else -> BrandOrange
-        }
-        val leadingIcon = when {
-            isError -> Icons.Rounded.ErrorOutline
-            isSuccess -> Icons.Rounded.CheckCircle
-            else -> Icons.Rounded.NotificationsActive
-        }
-
+        val action = data.visuals.actionLabel
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 520.dp),
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 0.dp,
-            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
+            color = colors.ink,
+            shadowElevation = 6.dp
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = accentColor.copy(alpha = 0.16f),
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = leadingIcon,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(18.dp)
-                        )
+                Text(
+                    text = data.visuals.message,
+                    style = type.body,
+                    color = colors.onInk,
+                    modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                )
+                if (action != null) {
+                    androidx.compose.material3.TextButton(onClick = { data.performAction() }) {
+                        Text(text = action, style = type.button, color = colors.okOnDark)
                     }
                 }
-                Text(
-                    text = msg,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    lineHeight = 20.sp,
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
     }

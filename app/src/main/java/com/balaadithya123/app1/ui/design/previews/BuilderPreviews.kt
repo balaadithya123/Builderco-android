@@ -81,21 +81,20 @@ fun HomeBooking360Font13Preview() = HomeFixture(bookingCallbacks)
 private fun SignInFixture() {
     BuilderTheme {
         com.balaadithya123.app1.ui.design.auth.SignInScreen(
-            onCodeSent = {},
+            business = false,
+            reason = "",
+            initialEmail = "",
+            initialRemember = false,
+            loading = false,
+            error = null,
+            onClearError = {},
+            onSignIn = { _, _, _ -> },
+            onSignUp = {},
+            onForgotPassword = { _, _ -> },
+            onRegisterBusiness = {},
             onGoogle = {},
-            googleEnabled = false
-        )
-    }
-}
-
-@Composable
-private fun VerifyFixture() {
-    BuilderTheme {
-        com.balaadithya123.app1.ui.design.auth.VerifyCodeScreen(
-            email = "priya@example.com",
-            onBack = {},
-            onChangeEmail = {},
-            onVerified = {}
+            googleEnabled = false,
+            onBack = {}
         )
     }
 }
@@ -115,19 +114,3 @@ fun SignIn411Preview() = SignInFixture()
 @Preview(name = "Sign in 360 fontScale 1.3", widthDp = 360, heightDp = 760, fontScale = 1.3f, showBackground = true)
 @Composable
 fun SignIn360Font13Preview() = SignInFixture()
-
-@Preview(name = "Verify code 320", widthDp = 320, heightDp = 640, showBackground = true)
-@Composable
-fun Verify320Preview() = VerifyFixture()
-
-@Preview(name = "Verify code 360", widthDp = 360, heightDp = 760, showBackground = true)
-@Composable
-fun Verify360Preview() = VerifyFixture()
-
-@Preview(name = "Verify code 411", widthDp = 411, heightDp = 860, showBackground = true)
-@Composable
-fun Verify411Preview() = VerifyFixture()
-
-@Preview(name = "Verify code 360 fontScale 1.3", widthDp = 360, heightDp = 760, fontScale = 1.3f, showBackground = true)
-@Composable
-fun Verify360Font13Preview() = VerifyFixture()

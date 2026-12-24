@@ -9,3 +9,7 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Google sign-in through Credential Manager (release builds are minified)
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }

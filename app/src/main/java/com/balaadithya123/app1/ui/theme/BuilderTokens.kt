@@ -56,7 +56,8 @@ data class BuilderColors(
     val onInkMuted: Color,
     val warn: Color,
     val white: Color,
-    val transparent: Color
+    val transparent: Color,
+    val isDark: Boolean = false
 )
 
 val BuilderColorTokens = BuilderColors(
@@ -79,8 +80,8 @@ val BuilderColorTokens = BuilderColors(
     inkGradientEnd = Color(0xFF1A1411),
     tileGradientStart = Color(0xFFFFFFFF),
     tileGradientEnd = Color(0xFFF2E9DE),
-    glassTop = Color(0xFFFFFFFF).copy(alpha = 0.90f),
-    glassBottom = Color(0xFFFFFFFF).copy(alpha = 0.55f),
+    glassTop = Color(0xFFFFFEFD),
+    glassBottom = Color(0xFFFBF7F3),
     navGlassTop = Color(0xFFFFFFFF).copy(alpha = 0.50f),
     navGlassBottom = Color(0xFFFFFFFF).copy(alpha = 0.22f),
     navActivePill = Color(0xFFFFFFFF).copy(alpha = 0.55f),
@@ -94,6 +95,46 @@ val BuilderColorTokens = BuilderColors(
     warn = Color(0xFF9A3412),
     white = Color(0xFFFFFFFF),
     transparent = Color(0x00000000)
+)
+
+/** Warm charcoal version of the same identity. `white` is the card surface. */
+val BuilderDarkColorTokens = BuilderColors(
+    bgTop = Color(0xFF191411),
+    bgBottom = Color(0xFF100D0B),
+    bgGlow = Color(0x26CF4510),
+    ink = Color(0xFFF6F0E9),
+    ink2 = Color(0xFFC4B6A9),
+    accent = Color(0xFFD24812),
+    accentText = Color(0xFFFF9A6B),
+    accentLight = Color(0xFFFF9A6B),
+    ok = Color(0xFF6BD39A),
+    okOnDark = Color(0xFF0F7A3E),
+    fieldBorder = Color(0xFF8F8074),
+    divider = Color(0xFF3A3029),
+    line = Color(0xFF55463A).copy(alpha = 0.70f),
+    avatarBg = Color(0xFF372D26),
+    iconButtonBg = Color(0xFF2A231E).copy(alpha = 0.92f),
+    // Emphasis panels invert in dark, so they pair with a dark `onInk`.
+    inkGradientStart = Color(0xFFF8F2EB),
+    inkGradientEnd = Color(0xFFE8DED3),
+    tileGradientStart = Color(0xFF2E2621),
+    tileGradientEnd = Color(0xFF231D19),
+    glassTop = Color(0xFF26201B),
+    glassBottom = Color(0xFF201A16),
+    navGlassTop = Color(0xFF342B25).copy(alpha = 0.72f),
+    navGlassBottom = Color(0xFF26201B).copy(alpha = 0.60f),
+    navActivePill = Color(0xFFFFFFFF).copy(alpha = 0.10f),
+    navActiveStroke = Color(0xFFCF4510).copy(alpha = 0.50f),
+    navText = Color(0xFFEDE4DA),
+    orbInner = Color(0xFFFF9A6B),
+    orbOuter = Color(0xFFCF4510),
+    onAccent = Color(0xFFFFFFFF),
+    onInk = Color(0xFF1A1411),
+    onInkMuted = Color(0xFF1A1411).copy(alpha = 0.72f),
+    warn = Color(0xFFFFA684),
+    white = Color(0xFF231D19),
+    transparent = Color(0x00000000),
+    isDark = true
 )
 
 @Immutable
@@ -185,44 +226,44 @@ data class BuilderDimens(
 
 val BuilderDimensTokens = BuilderDimens(
     gutter = 20.dp,
-    sectionGap = 32.dp,
-    blockGap = 24.dp,
+    sectionGap = 24.dp,
+    blockGap = 20.dp,
     carouselGap = 12.dp,
-    tile = 64.dp,
-    tileSmall = 52.dp,
-    tileRadius = 22.dp,
-    tileSmallRadius = 18.dp,
-    tileGlyph = 30.dp,
-    tileSmallGlyph = 24.dp,
-    categoryItemWidth = 76.dp,
+    tile = 58.dp,
+    tileSmall = 44.dp,
+    tileRadius = 19.dp,
+    tileSmallRadius = 15.dp,
+    tileGlyph = 26.dp,
+    tileSmallGlyph = 22.dp,
+    categoryItemWidth = 72.dp,
     categoryGap = 4.dp,
     touch = 48.dp,
-    iconButton = 44.dp,
-    avatar = 52.dp,
+    iconButton = 42.dp,
+    avatar = 44.dp,
     logoMark = 36.dp,
-    navBarHeight = 68.dp,
-    navItemHeight = 56.dp,
-    orb = 68.dp,
-    buttonMinHeight = 52.dp,
-    fieldHeight = 60.dp,
+    navBarHeight = 62.dp,
+    navItemHeight = 50.dp,
+    orb = 58.dp,
+    buttonMinHeight = 50.dp,
+    fieldHeight = 54.dp,
     fieldHaloAlpha = 0.08f,
     otpMaxWidth = 52.dp,
     otpHeight = 60.dp,
     contentMaxWidth = 480.dp,
-    cardLarge = 28.dp,
-    cardMaterial = 24.dp,
-    fieldRadius = 20.dp,
-    buttonRadius = 18.dp,
+    cardLarge = 24.dp,
+    cardMaterial = 20.dp,
+    fieldRadius = 16.dp,
+    buttonRadius = 16.dp,
     buttonPillRadius = 24.dp,
     otpRadius = 18.dp,
-    navBarRadius = 34.dp,
-    orbRadius = 34.dp,
+    navBarRadius = 31.dp,
+    orbRadius = 29.dp,
     authSheetTop = 32.dp,
-    materialCardMin = 132.dp,
-    materialCardMax = 152.dp,
-    proCardMax = 312.dp,
-    proCardFraction = 0.82f,
-    materialFraction = 0.40f,
+    materialCardMin = 136.dp,
+    materialCardMax = 164.dp,
+    proCardMax = 340.dp,
+    proCardFraction = 0.90f,
+    materialFraction = 0.42f,
     iconButtonBorder = 1.dp,
     fieldBorder = 1.5.dp,
     focusRing = 2.5.dp,
@@ -234,22 +275,22 @@ val BuilderDimensTokens = BuilderDimens(
     availabilityDot = 8.dp,
     otpGap = 8.dp,
     sheetBottomMin = 24.dp,
-    navBottomInset = 12.dp,
-    navExtraPadding = 20.dp,
+    navBottomInset = 10.dp,
+    navExtraPadding = 12.dp,
     hairline = 1.dp,
-    shadowTileElevation = 10.dp,
-    shadowGlassElevation = 18.dp,
-    tileBottomShade = 6.dp,
-    promoOrbSize = 112.dp,
+    shadowTileElevation = 5.dp,
+    shadowGlassElevation = 6.dp,
+    tileBottomShade = 4.dp,
+    promoOrbSize = 92.dp,
     promoTitleInset = 96.dp,
     promoBodyInset = 100.dp,
-    navFallbackAlpha = 0.88f,
+    navFallbackAlpha = 0.96f,
     tileHighlightRadiusFactor = 0.60f,
     narrowHeaderBreakpoint = 340.dp,
     narrowHeaderFontScale = 1.2f,
     materialTitleTwoLines = 44.dp,
-    carouselTopPad = 8.dp,
-    carouselBottomPad = 32.dp,
+    carouselTopPad = 4.dp,
+    carouselBottomPad = 14.dp,
     compactBreakpoint = 600.dp,
     compactHeightBreakpoint = 480.dp,
     expandedBreakpoint = 840.dp,
@@ -262,11 +303,11 @@ val BuilderDimensTokens = BuilderDimens(
     signInCardPadding = 32.dp,
     signInCardBottomMargin = 40.dp,
     rowMinHeight = 64.dp,
-    rowTile = 48.dp,
+    rowTile = 44.dp,
     rowGlyph = 22.dp,
     rowCaret = 20.dp,
-    rowDividerInset = 76.dp,
-    sectionCardRadius = 28.dp
+    rowDividerInset = 72.dp,
+    sectionCardRadius = 24.dp
 )
 
 @Immutable
@@ -295,17 +336,17 @@ data class BuilderMotion(
 )
 
 val BuilderMotionTokens = BuilderMotion(
-    easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f),
+    easing = CubicBezierEasing(0.24f, 1f, 0.4f, 1f),
     pressScale = 0.95f,
     buttonPressScale = 0.97f,
     pressDurationMs = 180,
-    entranceTranslateY = 16.dp,
-    entranceDurationMs = 550,
-    entranceStaggerMs = 70,
+    entranceTranslateY = 24.dp,
+    entranceDurationMs = 420,
+    entranceStaggerMs = 60,
     homeEntranceBlocks = 4,
-    homeEntranceStaggerMs = 40,
+    homeEntranceStaggerMs = 70,
     floatAmplitude = 9.dp,
-    floatDurationMs = 6000,
+    floatDurationMs = 2800,
     floatStaggerMs = listOf(0, 800, 1600, 400, 1200, 2000),
     floatBaseRotationDeg = listOf(-8f, 7f, -4f, 9f, 6f, -7f),
     ctaShineWidthFraction = 0.4f,
@@ -336,16 +377,16 @@ data class BuilderShapes(
 )
 
 val BuilderShapeTokens = BuilderShapes(
-    tile = RoundedCornerShape(22.dp),
-    tileSmall = RoundedCornerShape(18.dp),
-    cardLarge = RoundedCornerShape(28.dp),
-    cardMaterial = RoundedCornerShape(24.dp),
-    field = RoundedCornerShape(20.dp),
-    button = RoundedCornerShape(18.dp),
+    tile = RoundedCornerShape(19.dp),
+    tileSmall = RoundedCornerShape(15.dp),
+    cardLarge = RoundedCornerShape(24.dp),
+    cardMaterial = RoundedCornerShape(20.dp),
+    field = RoundedCornerShape(16.dp),
+    button = RoundedCornerShape(16.dp),
     buttonPill = RoundedCornerShape(24.dp),
     otpBox = RoundedCornerShape(18.dp),
-    navBar = RoundedCornerShape(34.dp),
-    orb = RoundedCornerShape(34.dp),
+    navBar = RoundedCornerShape(31.dp),
+    orb = RoundedCornerShape(29.dp),
     authSheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
     authCard = RoundedCornerShape(32.dp),
     pill = RoundedCornerShape(percent = 50)
@@ -382,68 +423,68 @@ data class BuilderTypographyTokens(
 val BuilderTypeTokens = BuilderTypographyTokens(
     display = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 30.sp, lineHeight = 32.4.sp, letterSpacing = (-1.2).sp
+        fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-0.5).sp
     ),
     authTitle = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 34.sp, lineHeight = 35.7.sp, letterSpacing = (-1.36).sp
+        fontSize = 29.sp, lineHeight = 34.sp, letterSpacing = (-0.6).sp
     ),
     price = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 38.sp, lineHeight = 38.sp, letterSpacing = (-1.52).sp,
+        fontSize = 27.sp, lineHeight = 31.sp, letterSpacing = (-0.7).sp,
         fontFeatureSettings = "tnum"
     ),
     eta = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 34.sp, lineHeight = 34.sp, letterSpacing = (-1.36).sp,
+        fontSize = 30.sp, lineHeight = 32.sp, letterSpacing = (-0.8).sp,
         fontFeatureSettings = "tnum"
     ),
     wordmark = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 21.sp, lineHeight = 24.sp, letterSpacing = (-0.84).sp
+        fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = (-0.5).sp
     ),
     title = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 17.sp, lineHeight = 22.sp
+        fontSize = 16.sp, lineHeight = 21.sp
     ),
     rowTitle = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 16.sp, lineHeight = 20.sp
+        fontSize = 15.sp, lineHeight = 20.sp
     ),
     body = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.Medium,
-        fontSize = 15.sp, lineHeight = 21.75.sp
+        fontSize = 14.sp, lineHeight = 21.sp
     ),
     button = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 15.sp, lineHeight = 20.sp
+        fontSize = 14.sp, lineHeight = 19.sp
     ),
     link = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.Bold,
-        fontSize = 14.sp, lineHeight = 20.sp
+        fontSize = 13.sp, lineHeight = 18.sp
     ),
     label = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.Medium,
-        fontSize = 13.sp, lineHeight = 18.sp
+        fontSize = 12.5.sp, lineHeight = 17.sp
     ),
     caps = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.44.sp
+        fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 1.2.sp
     ),
     caption = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.Medium,
-        fontSize = 12.sp, lineHeight = 16.sp
+        fontSize = 11.5.sp, lineHeight = 15.sp
     ),
     navLabel = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp, lineHeight = 16.sp
+        fontSize = 11.sp, lineHeight = 14.sp
     ),
     navLabelActive = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.ExtraBold,
-        fontSize = 12.sp, lineHeight = 16.sp
+        fontSize = 11.sp, lineHeight = 14.sp
     ),
     inputText = TextStyle(
         fontFamily = PlusJakarta, fontWeight = FontWeight.Bold,
-        fontSize = 17.sp, lineHeight = 24.sp
+        fontSize = 15.sp, lineHeight = 21.sp
     )
 )

@@ -48,10 +48,7 @@ sealed interface AppRoute {
     data object RegisterRole : AppRoute
 
     @Serializable
-    data object Login : AppRoute
-
-    @Serializable
-    data class VerifyCode(val email: String) : AppRoute
+    data class Login(val business: Boolean = false, val reason: String = "") : AppRoute
 
     // Dedicated Worker App Tabs & Screens
     @Serializable

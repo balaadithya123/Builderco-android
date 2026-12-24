@@ -1,5 +1,6 @@
 package com.balaadithya123.app1.ui.components
 
+import com.balaadithya123.app1.ui.design.GlassSurface
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -124,12 +125,7 @@ fun ProfileCompletenessCard(
         else -> WarningAmber
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    GlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -137,7 +133,7 @@ fun ProfileCompletenessCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(title, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(title, style = BuilderTheme.type.title, color = BuilderTheme.colors.ink)
                     Text("$doneCount of ${items.size} steps completed", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Surface(
@@ -247,15 +243,10 @@ fun PortalStatTile(
 
 @Composable
 fun PortalEmptyCard(title: String, subtitle: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-    ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = BuilderTheme.type.title, color = BuilderTheme.colors.ink)
+            Text(subtitle, style = BuilderTheme.type.label, color = BuilderTheme.colors.ink2)
         }
     }
 }

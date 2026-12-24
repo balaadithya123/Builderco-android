@@ -1,5 +1,7 @@
 package com.balaadithya123.app1.ui.screens.supplier
 
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.ThemeSetting
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -77,7 +79,7 @@ fun SupplierDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -267,7 +269,7 @@ fun SupplierCatalogueScreen(
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
                 modifier = Modifier
-                    .padding(bottom = 96.dp)
+                    .padding(bottom = LocalBarClearance.current)
                     .testTag("supplier_add_product_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
@@ -280,7 +282,7 @@ fun SupplierCatalogueScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -670,6 +672,8 @@ fun SupplierBusinessProfileScreen(
             }
         }
 
+        item { BcCard { ThemeSetting(Modifier.padding(16.dp)) } }
+
         item {
             BcSolidButton(
                 label = LocalAppStrings.current.signOutButton,
@@ -709,7 +713,7 @@ private fun SupplierScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )

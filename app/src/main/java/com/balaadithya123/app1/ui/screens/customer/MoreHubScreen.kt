@@ -1,5 +1,8 @@
 package com.balaadithya123.app1.ui.screens.customer
 
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.ThemeSetting
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,12 +33,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,26 +52,25 @@ import com.balaadithya123.app1.data.model.AppLanguage
 import com.balaadithya123.app1.data.model.UserRole
 import com.balaadithya123.app1.ui.components.VerifyPhoneRow
 import com.balaadithya123.app1.ui.design.AdaptiveScaffold
+import com.balaadithya123.app1.ui.design.AvatarInitials
+import com.balaadithya123.app1.ui.design.BuilderButton
 import com.balaadithya123.app1.ui.design.BuilderTextField
 import com.balaadithya123.app1.ui.design.BuilderTile
+import com.balaadithya123.app1.ui.design.ButtonVariant
+import com.balaadithya123.app1.ui.design.Collapsible
 import com.balaadithya123.app1.ui.design.GlassSurface
-import com.balaadithya123.app1.ui.design.OutlineButton
-import com.balaadithya123.app1.ui.design.PrimaryButton
 import com.balaadithya123.app1.ui.design.WindowWidthClass
+import com.balaadithya123.app1.ui.design.entrance
 import com.balaadithya123.app1.ui.design.pressScale
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.navigation.AppRoute
 import com.balaadithya123.app1.ui.theme.BuilderTheme
 
-private data class MoreRow(
-    val iconRes: Int,
-    val title: String,
-    val subtitle: String,
-    val testTag: String,
-    val onClick: () -> Unit
-)
-
+/**
+ * Account tab. One sign-in button for customers, one clearly separate card for
+ * professionals (sign in or register), and no repeated headings.
+ */
 @Composable
 fun MoreHubScreen(
     data: PersistedAppData,
@@ -80,7 +85,10 @@ fun MoreHubScreen(
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
     val activeLang = AppLanguage.fromCode(data.appLanguageCode)
+    val colors = BuilderTheme.colors
     val dimens = BuilderTheme.dimens
+    val type = BuilderTheme.type
+    val isCustomerOrGuest = session == null || session.role == UserRole.CUSTOMER
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -88,95 +96,122 @@ fun MoreHubScreen(
     AdaptiveScaffold(modifier = modifier) { metrics ->
         val wide = metrics.widthClass != WindowWidthClass.Compact
         val gutter = metrics.gutter
-
         val contentPad = PaddingValues(
+            start = gutter,
+            end = gutter,
             top = statusTop + gutter,
-            bottom = dimens.navBarHeight + dimens.navBottomInset + navInset + dimens.navExtraPadding + dimens.sectionGap
+            bottom = LocalBarClearance.current + dimens.sectionGap
         )
 
+        val title: @Composable () -> Unit = {
+            Text(text = s.accountPortalsTitle, style = type.display, color = colors.ink)
+        }
+
         val accountSection: @Composable () -> Unit = {
-            MoreSection(title = s.accountPortalsTitle) {
+            MoreCard(Modifier.entrance(1)) {
                 if (session == null) {
-                    MoreRowItem(
-                        iconRes = R.drawable.ph_user_duotone,
-                        title = "Guest mode",
-                        subtitle = "Sign in so your data stays private to your account.",
-                        testTag = "hub_guest_row",
-                        onClick = { onNavigate(AppRoute.Login) }
-                    )
-                    MoreDivider()
-                    MoreRowItem(
-                        iconRes = R.drawable.ph_squares_four_duotone,
-                        title = s.signInButton,
-                        subtitle = "Continue with Google or email",
-                        testTag = "hub_sign_in_button",
-                        onClick = { onNavigate(AppRoute.Login) }
-                    )
-                } else {
-                    Column(Modifier.padding(horizontal = dimens.gutter, vertical = dimens.carouselGap)) {
-                        Text(
-                            text = session.name,
-                            style = BuilderTheme.type.rowTitle,
-                            color = BuilderTheme.colors.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = session.email,
-                            style = BuilderTheme.type.label,
-                            color = BuilderTheme.colors.ink2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    Column(Modifier.padding(16.dp).testTag("hub_guest_row")) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BuilderTile(iconRes = R.drawable.ph_user_duotone, size = dimens.rowTile)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Browsing as guest", style = type.title, color = colors.ink)
+                                Text(
+                                    "Sign in to call, book and keep your saved pros.",
+                                    style = type.label,
+                                    color = colors.ink2
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        BuilderButton(
+                            text = s.signInButton,
+                            onClick = { onNavigate(AppRoute.Login()) },
+                            modifier = Modifier.testTag("hub_sign_in_button"),
+                            trailingArrow = true,
+                            shine = true
                         )
                     }
+                } else {
+                    var editing by rememberSaveable { mutableStateOf(false) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AvatarInitials(session.name.ifBlank { session.email })
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = session.name,
+                                style = type.title,
+                                color = colors.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = session.email,
+                                style = type.label,
+                                color = colors.ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     if (session.role == UserRole.CUSTOMER) {
-                        var editName by remember(session.name) { mutableStateOf(session.name) }
-                        var editPhone by remember(session.phone) { mutableStateOf(session.phone) }
-                        var editCity by remember(session.location, data.selectedLocation) {
-                            mutableStateOf(session.location.ifBlank { data.selectedLocation })
+                        MoreDivider()
+                        MoreRowItem(
+                            iconRes = R.drawable.ph_user_duotone,
+                            title = "Edit profile",
+                            subtitle = "Name, phone and area",
+                            testTag = "hub_edit_profile",
+                            expanded = editing,
+                            onClick = { editing = !editing }
+                        )
+                        Collapsible(expanded = editing) {
+                            var editName by rememberSaveable(session.name) { mutableStateOf(session.name) }
+                            var editPhone by rememberSaveable(session.phone) { mutableStateOf(session.phone) }
+                            var editCity by rememberSaveable(session.location, data.selectedLocation) {
+                                mutableStateOf(session.location.ifBlank { data.selectedLocation })
+                            }
+                            Column(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                BuilderTextField(
+                                    value = editName,
+                                    onValueChange = { editName = it },
+                                    label = "Full name",
+                                    placeholder = "Your name"
+                                )
+                                BuilderTextField(
+                                    value = editPhone,
+                                    onValueChange = { editPhone = it },
+                                    label = "Phone",
+                                    placeholder = "10-digit mobile",
+                                    keyboardType = KeyboardType.Phone
+                                )
+                                BuilderTextField(
+                                    value = editCity,
+                                    onValueChange = { editCity = it },
+                                    label = "City or area",
+                                    placeholder = "Velachery",
+                                    imeAction = ImeAction.Done
+                                )
+                                VerifyPhoneRow(
+                                    phone = data.userProfile?.phone ?: editPhone,
+                                    verified = data.userProfile?.phoneVerified ?: false,
+                                    onVerify = onVerifyPhone
+                                )
+                                BuilderButton(
+                                    text = "Save changes",
+                                    onClick = {
+                                        onSaveCustomerProfile(editName, editPhone, editCity)
+                                        editing = false
+                                    },
+                                    enabled = editName.isNotBlank()
+                                )
+                            }
                         }
-                        Column(
-                            modifier = Modifier.padding(horizontal = dimens.gutter),
-                            verticalArrangement = Arrangement.spacedBy(dimens.carouselGap)
-                        ) {
-                            BuilderTextField(
-                                value = editName,
-                                onValueChange = { editName = it },
-                                label = "Full name",
-                                placeholder = "Your name",
-                                keyboardType = KeyboardType.Text,
-                                imeAction = ImeAction.Next
-                            )
-                            BuilderTextField(
-                                value = editPhone,
-                                onValueChange = { editPhone = it },
-                                label = "Phone",
-                                placeholder = "10-digit mobile",
-                                keyboardType = KeyboardType.Phone,
-                                imeAction = ImeAction.Next
-                            )
-                            BuilderTextField(
-                                value = editCity,
-                                onValueChange = { editCity = it },
-                                label = "City / area",
-                                placeholder = "Area",
-                                keyboardType = KeyboardType.Text,
-                                imeAction = ImeAction.Done
-                            )
-                            VerifyPhoneRow(
-                                phone = data.userProfile?.phone ?: editPhone,
-                                verified = data.userProfile?.phoneVerified ?: false,
-                                onVerify = onVerifyPhone
-                            )
-                            PrimaryButton(
-                                text = "Save changes",
-                                onClick = { onSaveCustomerProfile(editName, editPhone, editCity) },
-                                enabled = editName.isNotBlank(),
-                                showArrow = false,
-                                shine = false
-                            )
-                        }
-                        Spacer(Modifier.height(dimens.carouselGap))
                     }
                     MoreDivider()
                     MoreRowItem(
@@ -186,22 +221,13 @@ fun MoreHubScreen(
                         testTag = "hub_sign_out_button",
                         onClick = onSignOut
                     )
-                    MoreDivider()
                 }
-                MoreRowItem(
-                    iconRes = R.drawable.ph_translate_duotone,
-                    title = s.appLanguageLabel,
-                    subtitle = "${activeLang.nativeLabel} (${activeLang.englishLabel})",
-                    testTag = "hub_language_picker_row",
-                    onClick = { globalActions.onOpenLanguagePicker() }
-                )
-                // Dark row intentionally hidden until real dark colours exist (defect 9).
             }
         }
 
         val activitySection: @Composable () -> Unit = {
             when (session?.role) {
-                UserRole.WORKER -> MoreSection(title = "Worker workspace") {
+                UserRole.WORKER -> MoreSection("Worker workspace", Modifier.entrance(2)) {
                     MoreRowItem(
                         iconRes = R.drawable.ph_buildings_duotone,
                         title = "Worker dashboard",
@@ -226,7 +252,7 @@ fun MoreHubScreen(
                         onClick = { onNavigate(AppRoute.VoiceOnboarding) }
                     )
                 }
-                UserRole.AGENCY -> MoreSection(title = "Agency workspace") {
+                UserRole.AGENCY -> MoreSection("Agency workspace", Modifier.entrance(2)) {
                     MoreRowItem(
                         iconRes = R.drawable.ph_buildings_duotone,
                         title = "Agency & team",
@@ -243,7 +269,7 @@ fun MoreHubScreen(
                         onClick = { onNavigate(AppRoute.PortfolioScreener) }
                     )
                 }
-                UserRole.SUPPLIER -> MoreSection(title = "Supplier workspace") {
+                UserRole.SUPPLIER -> MoreSection("Supplier workspace", Modifier.entrance(2)) {
                     MoreRowItem(
                         iconRes = R.drawable.ph_package_duotone,
                         title = "Supplier dashboard",
@@ -271,33 +297,42 @@ fun MoreHubScreen(
                     MoreRowItem(
                         iconRes = R.drawable.ph_storefront_duotone,
                         title = "Business profile",
-                        subtitle = "Update depot details and verification status",
+                        subtitle = "Depot details and verification status",
                         testTag = "hub_supplier_profile",
                         onClick = { onNavigate(AppRoute.SupplierBusinessProfile) }
                     )
                 }
-                else -> MoreSection(title = "Your activity") {
+                else -> MoreSection("Your activity", Modifier.entrance(2)) {
                     MoreRowItem(
                         iconRes = R.drawable.ph_bookmark_simple_duotone,
-                        title = "My saved circle",
-                        subtitle = "${data.savedWorkers.size} pinned professionals",
+                        title = "Saved pros",
+                        subtitle = pluralStringResource(
+                            R.plurals.saved_pros,
+                            data.savedWorkers.size,
+                            data.savedWorkers.size
+                        ),
                         testTag = "hub_saved_circle",
                         onClick = { onNavigate(AppRoute.SavedWorkers) }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_bell_ringing_duotone,
+                        title = "Reminders",
+                        subtitle = "Service dates and follow-ups",
+                        testTag = "hub_reminders",
+                        onClick = { onNavigate(AppRoute.Bookings) }
                     )
                 }
             }
         }
 
-        val homeUpkeepSection: @Composable () -> Unit = {
-            MoreSection(title = "Home upkeep") {
-                MoreRowItem(
-                    iconRes = R.drawable.ph_bell_ringing_duotone,
-                    title = "Reminders",
-                    subtitle = "Service dates and follow-ups",
-                    testTag = "hub_reminders",
-                    onClick = { onNavigate(AppRoute.Bookings) }
-                )
-                MoreDivider()
+        val homeSection: @Composable () -> Unit = {
+            MoreSection("Display", Modifier.entrance(3)) {
+                ThemeSetting(Modifier.padding(16.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+
+            MoreSection("Home & materials", Modifier.entrance(3)) {
                 MoreRowItem(
                     iconRes = R.drawable.ph_currency_inr_duotone,
                     title = "Fair rate guide",
@@ -316,25 +351,51 @@ fun MoreHubScreen(
             }
         }
 
-        val workersSection: @Composable () -> Unit = {
-            if (session == null || session.role == UserRole.CUSTOMER) {
-                MoreSection(title = "For workers, agencies & suppliers") {
-                    MoreRowItem(
-                        iconRes = R.drawable.ph_squares_four_duotone,
-                        title = "Worker / agency / supplier sign in",
-                        subtitle = "Open your separate workspace",
-                        testTag = "hub_pro_login",
-                        onClick = { onNavigate(AppRoute.Login) }
-                    )
-                    MoreDivider()
-                    MoreRowItem(
-                        iconRes = R.drawable.ph_user_plus_duotone,
-                        title = "Register",
-                        subtitle = "Create a worker, agency or supplier login",
-                        testTag = "hub_register_role",
-                        onClick = { onNavigate(AppRoute.RegisterRole) }
-                    )
+        val professionalsSection: @Composable () -> Unit = {
+            MoreSection("For professionals", Modifier.entrance(4)) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BuilderTile(iconRes = R.drawable.ph_buildings_duotone, size = dimens.rowTile)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Work with Builderco", style = type.title, color = colors.ink)
+                            Text(
+                                "For workers, agencies and suppliers.",
+                                style = type.label,
+                                color = colors.ink2
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BuilderButton(
+                            text = s.signInButton,
+                            onClick = { onNavigate(AppRoute.Login(business = true)) },
+                            modifier = Modifier.weight(1f).testTag("hub_pro_login"),
+                            variant = ButtonVariant.Secondary,
+                            height = 46.dp
+                        )
+                        BuilderButton(
+                            text = "Register",
+                            onClick = { onNavigate(AppRoute.RegisterRole) },
+                            modifier = Modifier.weight(1f).testTag("hub_register_role"),
+                            variant = ButtonVariant.Dark,
+                            height = 46.dp
+                        )
+                    }
                 }
+            }
+        }
+
+        val settingsSection: @Composable () -> Unit = {
+            MoreSection("Settings", Modifier.entrance(5)) {
+                MoreRowItem(
+                    iconRes = R.drawable.ph_translate_duotone,
+                    title = s.appLanguageLabel,
+                    subtitle = "${activeLang.nativeLabel} (${activeLang.englishLabel})",
+                    testTag = "hub_language_picker_row",
+                    onClick = { globalActions.onOpenLanguagePicker() }
+                )
             }
         }
 
@@ -343,11 +404,10 @@ fun MoreHubScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(contentPad)
-                    .padding(horizontal = gutter),
+                    .padding(contentPad),
                 verticalArrangement = Arrangement.spacedBy(dimens.blockGap)
             ) {
-                SectionTitle(s.accountPortalsTitle)
+                title()
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(dimens.blockGap),
@@ -356,10 +416,11 @@ fun MoreHubScreen(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.blockGap)) {
                         accountSection()
                         activitySection()
+                        settingsSection()
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.blockGap)) {
-                        homeUpkeepSection()
-                        workersSection()
+                        homeSection()
+                        if (isCustomerOrGuest) professionalsSection()
                     }
                 }
             }
@@ -369,59 +430,55 @@ fun MoreHubScreen(
                 contentPadding = contentPad,
                 verticalArrangement = Arrangement.spacedBy(dimens.blockGap)
             ) {
-                item {
-                    Box(Modifier.padding(horizontal = gutter)) {
-                        SectionTitle(s.accountPortalsTitle)
-                    }
+                item(key = "title") { title() }
+                item(key = "account") { accountSection() }
+                item(key = "activity") { activitySection() }
+                item(key = "home") { homeSection() }
+                if (isCustomerOrGuest) {
+                    item(key = "professionals") { professionalsSection() }
                 }
-                item { Box(Modifier.padding(horizontal = gutter)) { accountSection() } }
-                item { Box(Modifier.padding(horizontal = gutter)) { activitySection() } }
-                item { Box(Modifier.padding(horizontal = gutter)) { homeUpkeepSection() } }
-                item { Box(Modifier.padding(horizontal = gutter)) { workersSection() } }
+                item(key = "settings") { settingsSection() }
             }
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    val colors = BuilderTheme.colors
-    val dimens = BuilderTheme.dimens
-    Text(
-        text = text.uppercase(),
-        style = BuilderTheme.type.caps,
-        color = colors.ink2,
-        modifier = Modifier.padding(bottom = dimens.carouselGap)
-    )
+private fun MoreCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    GlassSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BuilderTheme.dimens.sectionCardRadius)
+    ) {
+        Column(Modifier.fillMaxWidth()) { content() }
+    }
 }
 
 @Composable
 private fun MoreSection(
     title: String,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        SectionTitle(title)
-        GlassSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(BuilderTheme.dimens.sectionCardRadius),
-            contentPadding = PaddingValues(vertical = BuilderTheme.dimens.hairline * 2)
-        ) {
-            Column(Modifier.fillMaxWidth()) { content() }
-        }
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            text = title.uppercase(),
+            style = BuilderTheme.type.caps,
+            color = BuilderTheme.colors.ink2,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+        )
+        MoreCard(content = content)
     }
 }
 
 @Composable
 private fun MoreDivider() {
     val dimens = BuilderTheme.dimens
-    val colors = BuilderTheme.colors
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = dimens.rowDividerInset, end = dimens.gutter)
+            .padding(start = dimens.rowDividerInset, end = 16.dp)
             .height(dimens.hairline)
-            .background(colors.divider)
+            .background(BuilderTheme.colors.divider)
     )
 }
 
@@ -431,48 +488,48 @@ private fun MoreRowItem(
     title: String,
     subtitle: String,
     testTag: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    /** Non-null for rows that open in place; the caret then turns. */
+    expanded: Boolean? = null
 ) {
     val dimens = BuilderTheme.dimens
     val colors = BuilderTheme.colors
     val type = BuilderTheme.type
     val interaction = remember { MutableInteractionSource() }
+    val caretTurn by animateFloatAsState(if (expanded == true) 90f else 0f, label = "caret")
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = dimens.rowMinHeight)
+            .testTag(testTag)
             .pressScale(interaction)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick
-            )
-            .padding(horizontal = dimens.gutter, vertical = dimens.carouselGap),
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BuilderTile(iconRes = iconRes, size = dimens.rowTile)
-        Spacer(Modifier.width(dimens.categoryGap * 2))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = type.rowTitle,
                 color = colors.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 style = type.label,
                 color = colors.ink2,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.width(dimens.carouselGap))
+        Spacer(Modifier.width(8.dp))
         Image(
             painter = painterResource(R.drawable.ph_caret_right_regular),
             contentDescription = null,
-            modifier = Modifier.size(dimens.rowCaret),
+            modifier = Modifier.size(dimens.rowCaret).graphicsLayer { rotationZ = caretTurn },
             colorFilter = ColorFilter.tint(colors.ink2)
         )
     }

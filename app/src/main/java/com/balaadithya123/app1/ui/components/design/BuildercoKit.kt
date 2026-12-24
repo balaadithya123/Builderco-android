@@ -399,27 +399,24 @@ fun BcSolidButton(
 ) {
     Row(
         modifier = modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(BuilderTheme.dimens.buttonRadius))
             .background(container)
             .clickable(onClick = onClick)
-            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(18.dp)
-        )
+        Icon(imageVector = icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = label,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = BuilderTheme.type.button,
             color = content,
-            maxLines = 1
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

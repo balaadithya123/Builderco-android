@@ -1,5 +1,6 @@
 package com.balaadithya123.app1.ui.screens.worker
 
+import com.balaadithya123.app1.ui.design.LocalBarClearance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -71,7 +72,7 @@ fun WorkerPassbookScreen(
                 },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
-                modifier = Modifier.testTag("worker_passbook_fab")
+                modifier = Modifier.padding(bottom = LocalBarClearance.current).testTag("worker_passbook_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -81,7 +82,7 @@ fun WorkerPassbookScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state.passbookLoading) {

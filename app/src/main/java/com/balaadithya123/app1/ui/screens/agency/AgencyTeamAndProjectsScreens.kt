@@ -1,5 +1,6 @@
 package com.balaadithya123.app1.ui.screens.agency
 
+import com.balaadithya123.app1.ui.design.LocalBarClearance
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -66,7 +67,7 @@ fun AgencyTeamScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -268,7 +269,7 @@ fun AgencyProjectsScreen(
                 onClick = { showCreateDialog = true },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
-                modifier = Modifier.testTag("agency_projects_assign_fab")
+                modifier = Modifier.padding(bottom = LocalBarClearance.current).testTag("agency_projects_assign_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -278,7 +279,7 @@ fun AgencyProjectsScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (projects.isEmpty()) {

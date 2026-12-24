@@ -1,5 +1,7 @@
 package com.balaadithya123.app1.ui.screens.worker
 
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.ThemeSetting
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -72,7 +74,7 @@ fun WorkerLeadsScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -269,7 +271,7 @@ fun WorkerAccountScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -421,21 +423,7 @@ fun WorkerAccountScreen(
                             }
                         }
                         HorizontalDivider()
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(s.darkThemeTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(s.darkThemeSubtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(
-                                checked = effectiveDark,
-                                onCheckedChange = { onToggleTheme(effectiveDark) },
-                                modifier = Modifier.testTag("worker_theme_switch")
-                            )
-                        }
+                        ThemeSetting()
                         HorizontalDivider()
                         OutlinedButton(
                             onClick = onSignOut,

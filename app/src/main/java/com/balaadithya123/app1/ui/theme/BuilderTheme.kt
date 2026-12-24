@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,30 +48,34 @@ object BuilderTheme {
         @Composable get() = LocalReducedMotion.current
 }
 
-private val BuilderLightScheme = lightColorScheme(
-    primary = BuilderColorTokens.accent,
-    onPrimary = BuilderColorTokens.onAccent,
-    primaryContainer = BuilderColorTokens.avatarBg,
-    onPrimaryContainer = BuilderColorTokens.ink,
-    secondary = BuilderColorTokens.ink,
-    onSecondary = BuilderColorTokens.onInk,
-    secondaryContainer = BuilderColorTokens.avatarBg,
-    onSecondaryContainer = BuilderColorTokens.ink,
-    tertiary = BuilderColorTokens.ok,
-    onTertiary = BuilderColorTokens.white,
-    background = BuilderColorTokens.bgTop,
-    onBackground = BuilderColorTokens.ink,
-    surface = BuilderColorTokens.white,
-    onSurface = BuilderColorTokens.ink,
-    surfaceVariant = BuilderColorTokens.tileGradientEnd,
-    onSurfaceVariant = BuilderColorTokens.ink2,
-    outline = BuilderColorTokens.line,
-    outlineVariant = BuilderColorTokens.divider,
-    error = BuilderColorTokens.warn,
-    onError = BuilderColorTokens.white
+private fun schemeFor(c: BuilderColors) =
+    (if (c.isDark) darkColorScheme() else lightColorScheme()).copy(
+    primary = c.accent,
+    onPrimary = c.onAccent,
+    primaryContainer = c.avatarBg,
+    onPrimaryContainer = c.ink,
+    secondary = c.ink,
+    onSecondary = c.onInk,
+    secondaryContainer = c.avatarBg,
+    onSecondaryContainer = c.ink,
+    tertiary = c.ok,
+    onTertiary = c.white,
+    background = c.bgTop,
+    onBackground = c.ink,
+    surface = c.white,
+    onSurface = c.ink,
+    surfaceVariant = c.tileGradientEnd,
+    onSurfaceVariant = c.ink2,
+    outline = c.line,
+    outlineVariant = c.divider,
+    surfaceContainerLowest = c.white,
+    surfaceContainerLow = c.white,
+    surfaceContainer = c.white,
+    surfaceContainerHigh = c.tileGradientEnd,
+    surfaceContainerHighest = c.avatarBg,
+    error = c.warn,
+    onError = c.white
 )
-
-private fun TextStyle.slot(): TextStyle = this
 
 private val BuilderMaterialTypography = Typography(
     displayLarge = BuilderTypeTokens.display,
@@ -98,12 +103,10 @@ private val BuilderMaterialShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
-/**
- * Wraps the app in the Builderco tokens. The spec keeps dark mode out of scope
- * for this pass, so the light identity is always used.
- */
+/** Wraps the app in the Builderco tokens, light or dark. */
 @Composable
 fun BuilderTheme(
+    darkTheme: Boolean = false,
     reducedMotionOverride: Boolean? = null,
     content: @Composable () -> Unit
 ) {
@@ -116,16 +119,19 @@ fun BuilderTheme(
         ) == 0f
     }
     val reduced = reducedMotionOverride ?: systemReduced
+    val colors = if (darkTheme) BuilderDarkColorTokens else BuilderColorTokens
+    val scheme = remember(darkTheme) { schemeFor(colors) }
     CompositionLocalProvider(
-        LocalBuilderColors provides BuilderColorTokens,
+        LocalBuilderColors provides colors,
         LocalBuilderDimens provides BuilderDimensTokens,
         LocalBuilderMotion provides BuilderMotionTokens,
         LocalBuilderShapes provides BuilderShapeTokens,
         LocalBuilderType provides BuilderTypeTokens,
-        LocalReducedMotion provides reduced
+        LocalReducedMotion provides reduced,
+        androidx.compose.material3.LocalContentColor provides colors.ink
     ) {
         MaterialTheme(
-            colorScheme = BuilderLightScheme,
+            colorScheme = scheme,
             typography = BuilderMaterialTypography,
             shapes = BuilderMaterialShapes,
             content = content

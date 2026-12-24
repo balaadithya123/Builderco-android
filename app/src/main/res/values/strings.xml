@@ -72,8 +72,8 @@
     <!-- Sign in -->
     <string name="sign_in_title_line1">Sign in to find</string>
     <string name="sign_in_title_line2">trusted pros</string>
-    <string name="sign_in_body">Enter your email. We will send a 6-digit code.</string>
-    <string name="email_hint">priya@example.com</string>
+    <string name="sign_in_body">Use your email and password.</string>
+    <string name="email_hint">you@example.com</string>
     <string name="email_label">Email</string>
     <string name="send_code">Send code</string>
     <string name="sending">Sending…</string>
@@ -87,7 +87,7 @@
     <string name="legal_suffix">.</string>
     <string name="email_invalid">That email does not look right. Check it and try again.</string>
     <string name="send_failed">We could not send the code. Check your connection and try again.</string>
-    <string name="google_not_setup">Google sign-in is not set up yet.</string>
+    <string name="google_not_setup">Add GOOGLE_WEB_CLIENT_ID to local.properties, then rebuild.</string>
 
     <!-- Verify code -->
     <string name="verify_step">Step 2 of 2</string>
@@ -101,4 +101,9 @@
     <string name="wrong_code">That code did not work. Try again.</string>
     <string name="cd_otp">Verification code, 6 digits</string>
     <string name="demo_code_hint">Demo code: 123456</string>
+    <string name="busy_today">Busy today</string>
+    <plurals name="saved_pros">
+        <item quantity="one">%d saved pro</item>
+        <item quantity="other">%d saved pros</item>
+    </plurals>
 </resources>

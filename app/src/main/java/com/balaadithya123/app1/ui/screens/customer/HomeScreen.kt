@@ -1,5 +1,17 @@
 package com.balaadithya123.app1.ui.screens.customer
 
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.BuilderTextField
+import com.balaadithya123.app1.data.domain.LocationFilter
+import com.balaadithya123.app1.data.domain.LocationDirectory
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -37,9 +49,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +61,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,8 +73,10 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.balaadithya123.app1.R
 import com.balaadithya123.app1.data.local.PersistedAppData
 import com.balaadithya123.app1.data.model.JobStatus
-import com.balaadithya123.app1.data.seed.SeedDirectory
 import com.balaadithya123.app1.ui.components.IntentActions
+import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.design.BuilderBottomSheet
+import com.balaadithya123.app1.ui.design.StatusDot
 import com.balaadithya123.app1.ui.design.AdaptiveScaffold
 import com.balaadithya123.app1.ui.design.AdaptiveMetrics
 import com.balaadithya123.app1.ui.design.BookingCard
@@ -116,6 +127,7 @@ fun HomeScreen(
     val context = LocalContext.current
     var selectedCategory by remember { mutableStateOf(0) }
     var showLocationDialog by remember { mutableStateOf(false) }
+    val gate = LocalContactGate.current
     val listState = rememberLazyListState()
 
     val activeBooking = remember(data.jobSlips) {
@@ -151,7 +163,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     top = gutter + statusTop,
-                    bottom = dimens.navBarHeight + dimens.navBottomInset + navInset + dimens.navExtraPadding + dimens.sectionGap
+                    bottom = LocalBarClearance.current + dimens.sectionGap
                 )
             ) {
                 item(key = "header", contentType = "header") {
@@ -321,16 +333,23 @@ fun HomeScreen(
                                 area = worker.locality.substringBefore(","),
                                 rating = worker.rating,
                                 reviews = worker.reviewsCount,
-                                distanceKm = worker.distanceKm,
+                                distanceKm = LocationFilter.distanceFor(worker, data.selectedLocation),
                                 dailyRate = worker.dailyRate,
                                 available = worker.availableToday,
                                 verified = worker.verified,
                                 saved = worker.id in savedIds,
                                 onToggleSave = { onToggleSaveWorker(worker.id) },
-                                onCall = { IntentActions.dialWorker(context, worker.phone) },
-                                onWhatsApp = {
-                                    IntentActions.openWhatsApp(context, worker.phone, greeting)
+                                onCall = {
+                                    gate.guard("call professionals") {
+                                        IntentActions.dialWorker(context, worker.phone)
+                                    }
                                 },
+                                onWhatsApp = {
+                                    gate.guard("message professionals") {
+                                        IntentActions.openWhatsApp(context, worker.phone, greeting)
+                                    }
+                                },
+                                onOpen = { onOpenWorkerProfile(worker.id) },
                                 modifier = cardModifier
                             )
                         }
@@ -369,38 +388,92 @@ fun HomeScreen(
     }
 
     if (showLocationDialog) {
-        AlertDialog(
-            onDismissRequest = { showLocationDialog = false },
-            title = { Text(stringResource(R.string.choose_location), style = type.title, color = colors.ink) },
-            text = {
-                Column {
-                    SeedDirectory.popularLocalities.forEach { locality ->
-                        Text(
-                            text = locality,
-                            style = type.body,
-                            color = colors.ink,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = dimens.touch)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    showLocationDialog = false
-                                    onLocationSelected(locality)
-                                }
-                                .padding(vertical = dimens.carouselGap)
-                        )
+        LocationSheet(
+            selected = data.selectedLocation,
+            onDismiss = { showLocationDialog = false },
+            onSelect = {
+                showLocationDialog = false
+                onLocationSelected(it)
+            }
+        )
+    }
+}
+
+/** Chennai areas first; typing searches every place the app knows. */
+@Composable
+private fun LocationSheet(
+    selected: String,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit
+) {
+    val colors = BuilderTheme.colors
+    val type = BuilderTheme.type
+    var query by rememberSaveable { mutableStateOf("") }
+    val chennai = listOf(
+        "Chennai", "Adyar, Chennai", "Anna Nagar, Chennai", "Mylapore, Chennai",
+        "T. Nagar, Chennai", "Vadapalani, Chennai", "Velachery, Chennai"
+    )
+    val results = if (query.isBlank()) {
+        chennai + "Coimbatore"
+    } else {
+        LocationDirectory.search(query).map { place ->
+            if (place.region == "Chennai" || place.region == "Bangalore") {
+                "${place.name}, ${place.region}"
+            } else {
+                place.name
+            }
+        }
+    }
+    BuilderBottomSheet(title = stringResource(R.string.choose_location), onDismiss = onDismiss) {
+        BuilderTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = "",
+            placeholder = "Search area or city",
+            imeAction = ImeAction.Search,
+            leadingIconRes = R.drawable.ph_magnifying_glass_bold
+        )
+        Spacer(Modifier.height(8.dp))
+        if (results.isEmpty()) {
+            Text(
+                "No match. Try an area such as Adyar.",
+                style = type.body,
+                color = colors.ink2,
+                modifier = Modifier.padding(12.dp)
+            )
+        }
+        results.forEach { place ->
+            val current = place == selected
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (current) colors.accent.copy(alpha = 0.12f) else colors.transparent)
+                    .clickable { onSelect(place) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ph_map_pin_fill),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    colorFilter = ColorFilter.tint(if (current) colors.accent else colors.ink2)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (place == "Chennai") "All of Chennai" else place.substringBefore(","),
+                        style = type.rowTitle,
+                        color = if (current) colors.accentText else colors.ink
+                    )
+                    if (place.contains(",")) {
+                        Text(place.substringAfter(", "), style = type.caption, color = colors.ink2)
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showLocationDialog = false }) {
-                    Text(stringResource(android.R.string.cancel), style = type.link, color = colors.accentText)
-                }
-            },
-            containerColor = colors.bgTop
-        )
+                if (current) StatusDot(color = colors.accent, live = false)
+            }
+        }
     }
 }
 
@@ -449,63 +522,72 @@ private fun HomeHeader(
     val dimens = BuilderTheme.dimens
     val type = BuilderTheme.type
     val shapes = BuilderTheme.shapes
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val screenWidth = maxWidth + dimens.gutter * 2
-        val narrow = screenWidth < dimens.narrowHeaderBreakpoint ||
-            LocalDensity.current.fontScale >= dimens.narrowHeaderFontScale
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = dimens.touch),
-            verticalAlignment = Alignment.CenterVertically
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = dimens.touch),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BuilderLogo()
+        // The location chip takes whatever room is left and shortens long names,
+        // so it can never run into the wordmark.
+        Box(
+            modifier = Modifier.weight(1f).padding(start = 12.dp, end = 4.dp),
+            contentAlignment = Alignment.CenterEnd
         ) {
-            BuilderLogo()
-            Spacer(Modifier.weight(1f))
             val locationInteraction = remember { MutableInteractionSource() }
+            val locationLabel = stringResource(R.string.cd_location)
             Row(
                 modifier = Modifier
-                    .heightIn(min = dimens.touch)
-                    .pressScale(locationInteraction, BuilderTheme.motion.pressScale)
+                    .heightIn(min = 40.dp)
+                    .pressScale(locationInteraction)
                     .clip(shapes.pill)
                     .background(colors.iconButtonBg)
                     .border(dimens.hairline, colors.line, shapes.pill)
                     .clickable(
                         interactionSource = locationInteraction,
                         indication = null,
+                        onClickLabel = locationLabel,
                         onClick = onOpenLocation
                     )
-                    .padding(horizontal = dimens.carouselGap),
+                    .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Image(
                     painter = painterResource(R.drawable.ph_map_pin_fill),
-                    contentDescription = null,
-                    modifier = Modifier.size(dimens.tileSmallGlyph * 0.65f),
-                    colorFilter = ColorFilter.tint(colors.ink)
+                    contentDescription = locationLabel,
+                    modifier = Modifier.size(14.dp),
+                    colorFilter = ColorFilter.tint(colors.accent)
                 )
-                if (!narrow) {
-                    Spacer(Modifier.width(dimens.categoryGap))
+                Spacer(Modifier.width(5.dp))
+                AnimatedContent(
+                    targetState = city,
+                    modifier = Modifier.weight(1f, fill = false),
+                    transitionSpec = {
+                        (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut())
+                    },
+                    label = "city"
+                ) { name ->
                     Text(
-                        text = city,
+                        text = name,
                         style = type.label.copy(fontWeight = FontWeight.Bold),
                         color = colors.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.width(dimens.categoryGap))
+                Spacer(Modifier.width(5.dp))
                 Image(
                     painter = painterResource(R.drawable.ph_caret_down_bold),
-                    contentDescription = stringResource(R.string.cd_location),
-                    modifier = Modifier.size(dimens.tileSmallGlyph * 0.55f),
+                    contentDescription = null,
+                    modifier = Modifier.size(12.dp),
                     colorFilter = ColorFilter.tint(colors.ink)
                 )
             }
-            Spacer(Modifier.width(dimens.carouselGap))
-            BuilderIconButton(
-                iconRes = R.drawable.ph_magnifying_glass_bold,
-                contentDescription = stringResource(R.string.cd_search),
-                onClick = onSearch
-            )
         }
+        BuilderIconButton(
+            iconRes = R.drawable.ph_magnifying_glass_bold,
+            contentDescription = stringResource(R.string.cd_search),
+            onClick = onSearch
+        )
     }
 }
 
