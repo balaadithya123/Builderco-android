@@ -22,7 +22,7 @@ object SeedDirectory {
 
     val workers = listOf(
         Worker(
-            id = "w1",
+            id = "worker-6f8a2c1e",
             name = "Ramesh Kumar",
             category = "Electrician",
             locality = "Adyar, Chennai",
@@ -44,7 +44,7 @@ object SeedDirectory {
             confirmedJobs = 34
         ),
         Worker(
-            id = "w2",
+            id = "worker-b3d9e4a7",
             name = "Suresh Murthy",
             category = "Plumber",
             locality = "T. Nagar, Chennai",
@@ -65,7 +65,7 @@ object SeedDirectory {
             confirmedJobs = 28
         ),
         Worker(
-            id = "w3",
+            id = "worker-c5e1d2f8",
             name = "Anand Sharma",
             category = "Carpenter",
             locality = "Velachery, Chennai",
@@ -87,7 +87,7 @@ object SeedDirectory {
             confirmedJobs = 22
         ),
         Worker(
-            id = "w4",
+            id = "worker-d7a2c9b3",
             name = "Manoj Reddy",
             category = "Painting",
             locality = "Indiranagar, Bangalore",
@@ -108,7 +108,7 @@ object SeedDirectory {
             confirmedJobs = 19
         ),
         Worker(
-            id = "w5",
+            id = "worker-e8f3a4d6",
             name = "Lakshmi Home Care",
             category = "Cleaning",
             locality = "Anna Nagar, Chennai",
@@ -132,7 +132,7 @@ object SeedDirectory {
 
     val agencies = listOf(
         Agency(
-            id = "ag1",
+            id = "agency-9b8c7d3e",
             name = "Metro Electricals Chennai",
             contactPersonName = "Prakash Raj",
             phone = DUMMY_PHONE,
@@ -148,7 +148,7 @@ object SeedDirectory {
             linkedWorkerIds = listOf("w1", "w6")
         ),
         Agency(
-            id = "ag2",
+            id = "agency-a2f3c5e1",
             name = "Southern Woodcraft Co",
             contactPersonName = "Deepak Nair",
             phone = DUMMY_PHONE,

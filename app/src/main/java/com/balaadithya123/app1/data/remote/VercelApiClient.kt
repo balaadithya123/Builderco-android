@@ -64,8 +64,8 @@ data class ProfileResult(
  */
 object VercelApiClient {
     private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
+        ignoreUnknownKeys = false
+        isLenient = false
     }
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()

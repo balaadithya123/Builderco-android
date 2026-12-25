@@ -77,8 +77,8 @@ class SupabaseRepository(
     private val vercelBaseUrl: String = VercelApiClient.normalizeBaseUrl(BuildConfig.VERCEL_BASE_URL)
 ) {
     private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
+        ignoreUnknownKeys = false
+        isLenient = false
     }
 
     private val httpClient = HttpClientProvider.client
@@ -241,7 +241,8 @@ class SupabaseRepository(
 
         var vercelOk = false
         var vercelMsg = ""
-        if (!rowOk && vercelBaseUrl.isNotBlank()) {
+        // CWE-264: Only workers may register on Vercel; prevent other roles from calling
+        if (!rowOk && vercelBaseUrl.isNotBlank() && session.role == UserRole.WORKER) {
             val res = VercelApiClient.registerWorkerOnVercel(
                 baseUrlRaw = vercelBaseUrl,
                 accessToken = session.accessToken,
@@ -263,8 +264,7 @@ class SupabaseRepository(
 
         val authoritative = recordClient.fetchWorkerRow(
             accessToken = session.accessToken,
-            workerId = workerId.ifBlank { cleanPhone },
-            phone = cleanPhone.ifBlank { matchPhone }
+            userId = session.userId
         )
 
         val finalName = authoritative?.name?.ifBlank { cleanName } ?: cleanName
@@ -380,7 +380,7 @@ class SupabaseRepository(
             location = cleanLocations.firstOrNull().orEmpty()
         )
 
-        val authoritative = recordClient.fetchAgencyRow(session.accessToken, session.userId, agencyId)
+        val authoritative = recordClient.fetchAgencyRow(session.accessToken, session.userId)
         val mergedAgency = authoritative ?: Agency(
             id = agencyId.ifBlank { session.userId },
             name = cleanName,
@@ -458,7 +458,7 @@ class SupabaseRepository(
             _syncStatus.update { it.copy(connectionState = RealtimeConnectionState.SYNCING, lastError = null) }
             when (session.role) {
                 UserRole.WORKER -> {
-                    val row = recordClient.fetchWorkerRow(session.accessToken, workerId.ifBlank { activeWorkerId }, session.phone)
+                    val row = recordClient.fetchWorkerRow(session.accessToken, session.userId)
                     if (row != null) {
                         val updated = session.copy(
                             name = row.name,
@@ -483,7 +483,7 @@ class SupabaseRepository(
                     }
                 }
                 UserRole.AGENCY -> {
-                    val agency = recordClient.fetchAgencyRow(session.accessToken, session.userId, agencyId.ifBlank { activeAgencyId })
+                    val agency = recordClient.fetchAgencyRow(session.accessToken, session.userId)
                     if (agency != null) {
                         val updated = session.copy(
                             name = agency.name,

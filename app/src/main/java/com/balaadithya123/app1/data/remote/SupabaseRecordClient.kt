@@ -18,6 +18,8 @@ import java.net.URLEncoder
 
 /**
  * PostgREST row fetchers & JSON record mappers used by [SupabaseRepository].
+ * Worker/agency rows are always fetched by the authenticated user's ID —
+ * never by client-supplied IDs, to prevent IDOR (CWE-807).
  */
 internal class SupabaseRecordClient(
     private val httpClient: OkHttpClient,
@@ -25,12 +27,9 @@ internal class SupabaseRecordClient(
     private val publishableKey: String,
     private val json: Json
 ) {
-    fun fetchWorkerRow(accessToken: String, workerId: String, phone: String): Worker? {
-        val filter = when {
-            workerId.isNotBlank() -> "id=eq.${URLEncoder.encode(workerId, "UTF-8")}"
-            phone.isNotBlank() -> "phone=eq.${URLEncoder.encode(phone.filter { it.isDigit() }.takeLast(10), "UTF-8")}"
-            else -> return null
-        }
+    /** Fetch the worker row for the currently signed-in user only. */
+    fun fetchWorkerRow(accessToken: String, userId: String): Worker? {
+        val filter = "user_id=eq.${URLEncoder.encode(userId, "UTF-8")}"
         val (code, raw) = get("$supabaseUrl/rest/v1/workers?$filter&limit=1", accessToken)
         if (code !in 200..299 || raw.isBlank()) return null
         val arr = runCatching { json.parseToJsonElement(raw) as? JsonArray }.getOrNull() ?: return null
@@ -38,12 +37,8 @@ internal class SupabaseRecordClient(
         return parseWorkerRecord(obj)
     }
 
-    fun fetchAgencyRow(accessToken: String, userId: String, agencyId: String): Agency? {
-        val filter = when {
-            userId.isNotBlank() -> "user_id=eq.${URLEncoder.encode(userId, "UTF-8")}"
-            agencyId.isNotBlank() -> "id=eq.${URLEncoder.encode(agencyId, "UTF-8")}"
-            else -> return null
-        }
+    fun fetchAgencyRow(accessToken: String, userId: String): Agency? {
+        val filter = "user_id=eq.${URLEncoder.encode(userId, "UTF-8")}"
         val (code, raw) = get("$supabaseUrl/rest/v1/agencies?$filter&limit=1", accessToken)
         if (code !in 200..299 || raw.isBlank()) return null
         val arr = runCatching { json.parseToJsonElement(raw) as? JsonArray }.getOrNull() ?: return null

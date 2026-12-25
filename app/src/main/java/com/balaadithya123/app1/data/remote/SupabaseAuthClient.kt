@@ -41,8 +41,8 @@ data class AuthResult(
  */
 object SupabaseAuthClient {
     private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
+        ignoreUnknownKeys = false
+        isLenient = false
     }
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -74,9 +74,8 @@ object SupabaseAuthClient {
             }
         }
         val err = parseErrorMessage(raw, code)
-        val friendly = if (err.contains("Invalid login credentials", ignoreCase = true)) {
-            "Incorrect email or password."
-        } else err
+        // Use generic message to prevent email enumeration (CWE-287)
+        val friendly = "Invalid credentials"
         AuthResult(ok = false, message = friendly)
     }
 
@@ -102,11 +101,7 @@ object SupabaseAuthClient {
             }
         }
         val err = parseErrorMessage(raw, code)
-        val friendly = when {
-            err.contains("not enabled", ignoreCase = true) -> "Google is not switched on in Supabase yet."
-            err.contains("audience", ignoreCase = true) -> "Add this Google client ID in Supabase, under the Google provider."
-            else -> err
-        }
+        val friendly = "Invalid credentials"
         AuthResult(ok = false, message = friendly)
     }
 
