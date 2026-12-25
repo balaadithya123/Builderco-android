@@ -1,0 +1,107 @@
+{
+  "$schema": "builderco-design-tokens/2",
+  "note": "Single source of truth. Colour hex values are exact. Sizes are in dp (CSS px in the reference HTML = dp 1:1). Do not invent values.",
+  "color": {
+    "bgTop": "#FCF9F4", "bgBottom": "#F3EBE1",
+    "bgGlow": "rgba(207,69,16,0.10)", "bgGlowPlacement": "radial, top-right corner, 120% wide x 40% tall, fades to transparent at 70%",
+    "ink": "#1A1411", "ink2": "#5C4F45",
+    "accent": "#CF4510", "accentText": "#B23A0B", "accentLight": "#FF9A6B",
+    "ok": "#0F7A3E", "okOnDark": "#6BD39A",
+    "fieldBorder": "#8A7B6E", "divider": "#E6DACD", "line": "rgba(217,202,187,0.65)",
+    "avatarBg": "#EADFD3", "iconButtonBg": "rgba(245,238,230,0.90)",
+    "inkGradient": ["#3A2A21", "#1A1411"], "inkGradientAngle": 160,
+    "tileGradient": ["#FFFFFF", "#F2E9DE"], "tileGradientAngle": 160,
+    "glassGradient": ["rgba(255,255,255,0.90)", "rgba(255,255,255,0.55)"], "glassGradientAngle": 155,
+    "navGlass": ["rgba(255,255,255,0.50)", "rgba(255,255,255,0.22)"], "navGlassAngle": 180,
+    "navActivePill": "rgba(255,255,255,0.55)", "navActiveStroke": "rgba(207,69,16,0.22)", "navText": "#2A211B",
+    "orbGradient": "radial: centre 32%/24%, #FF9A6B to #CF4510 at 68%",
+    "onAccent": "#FFFFFF", "onInk": "#FFFFFF", "onInkMuted": "rgba(255,255,255,0.78)"
+  },
+  "contrastChecked": {
+    "ink on bg": 15.43, "ink2 on bg": 6.69, "ink2 on white": 7.9,
+    "accentText on bg": 5.08, "accent on white": 4.65, "white on accent": 4.65,
+    "ok on white": 5.42, "white on ink": 18.23, "accentText on active-nav tint": 4.8, "fieldBorder on white": 4.09,
+    "rule": "Never use accent #CF4510 for small text on the cream background (3.94:1). Use accentText #B23A0B. Accent is for fills, large headline text and icons only."
+  },
+  "typography": {
+    "family": "Plus Jakarta Sans (ONE family only). Files: res/font/plus_jakarta_sans_{medium,semibold,bold,extrabold}.ttf = weights 500, 600, 700, 800",
+    "numbers": "tabular figures on prices, ETA, timers. Rupee sign must render in this font (verified).",
+    "styles": {
+      "display":  {"size": "30 (26 on narrow: clamp 26..30 = 7.6% of width)", "weight": 800, "lineHeight": 1.08, "letterSpacingEm": -0.04},
+      "authTitle":{"size": "34 (clamp 28..34 = 8.4% of width)", "weight": 800, "lineHeight": 1.05, "letterSpacingEm": -0.04},
+      "price":    {"size": 38, "weight": 800, "lineHeight": 1.0, "letterSpacingEm": -0.04},
+      "eta":      {"size": 34, "weight": 800, "lineHeight": 1.0, "letterSpacingEm": -0.04},
+      "wordmark": {"size": 21, "weight": 800, "letterSpacingEm": -0.04},
+      "title":    {"size": 17, "weight": 800, "letterSpacingEm": -0.01},
+      "body":     {"size": 15, "weight": 500, "lineHeight": 1.45},
+      "button":   {"size": 15, "weight": 800},
+      "link":     {"size": 14, "weight": 700},
+      "label":    {"size": 13, "weight": 500},
+      "caps":     {"size": 12, "weight": 800, "letterSpacingEm": 0.12, "uppercase": true},
+      "caption":  {"size": 12, "weight": 500},
+      "navLabel": {"size": 12, "weight": 600, "activeWeight": 800},
+      "inputText":{"size": 17, "weight": 700}
+    },
+    "fontScale": "Must stay usable up to fontScale 1.3: use min heights, never fixed heights on text containers."
+  },
+  "spacing": {"unit": 4, "scale": [4, 8, 12, 16, 20, 24, 32], "screenGutter": 20, "sectionGap": 32, "blockGap": 24, "carouselItemGap": 12},
+  "radius": {
+    "tileFactor": 0.34, "tile64": 22, "tile52": 18,
+    "cardLarge": 28, "cardMaterial": 24, "field": 20, "button": 18, "buttonPill": 24, "otpBox": 18,
+    "navBar": 34, "orb": 34, "authSheetTop": 32, "iconButton": "full", "avatar": "full", "pill": "full"
+  },
+  "size": {
+    "tile": 64, "tileSmall": 52, "tileGlyphFactor": 0.47,
+    "categoryItemWidth": 76, "categoryGap": 4,
+    "touchTargetMin": 48, "iconButton": 44, "iconButtonNote": "Reference uses 44. On Android make the touch target 48dp (visual may stay 44).",
+    "avatar": 52, "logoMark": 36, "navBarHeight": 68, "navItemHeight": 56, "orb": 68, "primaryButtonMinHeight": 52, "fieldHeight": 60, "otpBox": {"w": "flex, max 52", "h": 60},
+    "materialCardWidth": "clamp(132, 40% of width, 152)", "proCardWidth": "min(312, 82% of width)",
+    "contentMaxWidth": 480
+  },
+  "elevation": {
+    "glass": "inset 1dp top highlight white; 1dp white .6 inner stroke; 1dp outer stroke 'line'; soft shadow y=18 blur=34 spread=-22 rgba(90,55,30,.35)",
+    "tile": "inset top highlight white; inset bottom shade rgba(120,80,50,.18); 1dp outer stroke 'line'; shadow y=10 blur=18 spread=-12 rgba(90,55,30,.45)",
+    "ink": "inset top highlight white .28; inset 1dp stroke white .08; shadow y=20 blur=34 spread=-18 rgba(26,20,17,.6)",
+    "cta": "inset top highlight white .35; shadow y=14 blur=24 spread=-12 rgba(207,69,16,.7)"
+  },
+  "motion": {
+    "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    "press": {"scale": 0.95, "buttonScale": 0.97, "durationMs": 180},
+    "spring": {"stiffness": 420, "dampingRatio": 0.78},
+    "entrance": {"translateYdp": 16, "durationMs": 550, "stagger": "0.07s steps, max total 0.65s delay", "properties": ["alpha", "translationY"]},
+    "float": {"amplitudeDp": 9, "durationMs": 6000, "easing": "ease-in-out", "mode": "reverse", "staggerMs": [0, 800, 1600, 400, 1200, 2000], "baseRotationDeg": [-8, 7, -4, 9, 6, -7]},
+    "ctaShine": {"widthFraction": 0.4, "periodMs": 5000, "startDelayMs": 1200, "sweepsInLastFraction": 0.3},
+    "caretBlinkMs": 1000, "otpDigitPopMs": 300, "otpDigitPopScaleFrom": 0.6,
+    "allowed": "alpha, translation, scale, rotation only (graphicsLayer). Never animate size, padding, blur radius or shadows.",
+    "reducedMotion": "If system animator scale is 0 or user enabled remove-animations: disable float, shine, caret blink, entrance (show final state)."
+  },
+  "icons": {
+    "set": "Phosphor Icons (MIT). ONE set for the whole app.",
+    "files": "assets/icons/android/ph_<name>_<weight>.xml (vector drawables, 24dp box, 256 viewport, black fill, duotone uses fillAlpha 0.2). Tint them in Compose.",
+    "weights": {"tilesAndMaterials": "duotone", "tileSelected": "fill", "navInactive": "regular", "navActive": "fill", "smallUiGlyphs": "bold for search, caret, arrows, waveform; regular for envelope, timer; fill for pin, phone, whatsapp, seal-check, heart when saved, google-logo is bold"},
+    "sizes": {"tileGlyph": "47% of tile (30 in 64 tile, 26 in 52 tile)", "nav": 24, "button": "18 to 20", "inline": "14 to 18"}
+  },
+  "categories": [
+    {"id": "all", "label": "All", "icon": "squares-four"},
+    {"id": "electrician", "label": "Electrician", "icon": "lightning"},
+    {"id": "plumber", "label": "Plumber", "icon": "wrench"},
+    {"id": "cleaning", "label": "Cleaning", "icon": "broom"},
+    {"id": "painting", "label": "Painting", "icon": "paint-roller"},
+    {"id": "carpenter", "label": "Carpenter", "icon": "hammer"},
+    {"id": "mason", "label": "Mason", "icon": "wall"},
+    {"id": "ac-repair", "label": "AC repair", "icon": "fan"}
+  ],
+  "materials": [
+    {"id": "cement", "label": "Cement", "icon": "cube"},
+    {"id": "paint", "label": "Paint", "icon": "paint-bucket"},
+    {"id": "electrical", "label": "Electrical", "icon": "plug"},
+    {"id": "plumbing", "label": "Plumbing", "icon": "pipe"}
+  ],
+  "nav": [
+    {"id": "home", "label": "Home", "icon": "house"},
+    {"id": "bookings", "label": "Bookings", "icon": "calendar-blank", "badgeDot": "when unseen updates"},
+    {"id": "chat", "label": "Chat", "icon": "chat-circle", "badgeDot": "when unread"},
+    {"id": "more", "label": "More", "icon": "dots-three"}
+  ],
+  "removed": ["hamburger menu", "Post a job pill", "EN language pill in header", "per-trade colour tiles and gradients", "Bricolage Grotesque and Inter fonts", "floating ad popups", "green WhatsApp outline (outline is ink; only the glyph is green)"]
+}

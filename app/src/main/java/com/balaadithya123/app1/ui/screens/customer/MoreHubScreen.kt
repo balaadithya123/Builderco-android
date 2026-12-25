@@ -1,36 +1,76 @@
 package com.balaadithya123.app1.ui.screens.customer
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.ThemeSetting
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.balaadithya123.app1.data.model.AppLanguage
+import com.balaadithya123.app1.R
 import com.balaadithya123.app1.data.local.PersistedAppData
+import com.balaadithya123.app1.data.model.AppLanguage
 import com.balaadithya123.app1.data.model.UserRole
-import com.balaadithya123.app1.ui.components.design.BcCard
-import com.balaadithya123.app1.ui.components.design.BcDivider
-import com.balaadithya123.app1.ui.components.design.BcListRow
-import com.balaadithya123.app1.ui.components.design.BcSectionHeader
+import com.balaadithya123.app1.ui.components.VerifyPhoneRow
+import com.balaadithya123.app1.ui.design.AdaptiveScaffold
+import com.balaadithya123.app1.ui.design.AvatarInitials
+import com.balaadithya123.app1.ui.design.BuilderButton
+import com.balaadithya123.app1.ui.design.BuilderTextField
+import com.balaadithya123.app1.ui.design.BuilderTile
+import com.balaadithya123.app1.ui.design.ButtonVariant
+import com.balaadithya123.app1.ui.design.Collapsible
+import com.balaadithya123.app1.ui.design.GlassSurface
+import com.balaadithya123.app1.ui.design.WindowWidthClass
+import com.balaadithya123.app1.ui.design.entrance
+import com.balaadithya123.app1.ui.design.pressScale
 import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.navigation.AppRoute
-import com.balaadithya123.app1.ui.components.VerifyPhoneRow
-import com.balaadithya123.app1.ui.theme.*
+import com.balaadithya123.app1.ui.theme.BuilderTheme
 
+/**
+ * Account tab. One sign-in button for customers, one clearly separate card for
+ * professionals (sign in or register), and no repeated headings.
+ */
 @Composable
 fun MoreHubScreen(
     data: PersistedAppData,
@@ -41,397 +81,456 @@ fun MoreHubScreen(
     onVerifyPhone: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val effectiveDark = data.darkMode ?: true
     val session = data.authSession
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
     val activeLang = AppLanguage.fromCode(data.appLanguageCode)
+    val colors = BuilderTheme.colors
+    val dimens = BuilderTheme.dimens
+    val type = BuilderTheme.type
+    val isCustomerOrGuest = session == null || session.role == UserRole.CUSTOMER
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = 880.dp)
-                .fillMaxWidth()
-                .fillMaxHeight(),
-            contentPadding = PaddingValues(start = BcSpaceGutter, end = BcSpaceGutter, top = 16.dp, bottom = 120.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            item {
-                Column {
-                    Text(
-                        text = s.accountPortalsTitle,
-                        fontFamily = DisplayFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
-                        letterSpacing = (-0.5).sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = when (session?.role) {
-                            UserRole.WORKER -> "Worker workspace account"
-                            UserRole.AGENCY -> "Agency workspace account"
-                            UserRole.SUPPLIER -> "Supplier workspace account"
-                            UserRole.CUSTOMER -> "Customer account"
-                            null -> "Sign in to access your worker, agency, supplier or customer account"
-                        },
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-            // Account
-            item {
-                BcCard {
-                    if (session == null) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Person,
-                                    contentDescription = null,
-                                    tint = BrandOrange,
-                                    modifier = Modifier.size(22.dp)
+    AdaptiveScaffold(modifier = modifier) { metrics ->
+        val wide = metrics.widthClass != WindowWidthClass.Compact
+        val gutter = metrics.gutter
+        val contentPad = PaddingValues(
+            start = gutter,
+            end = gutter,
+            top = statusTop + gutter,
+            bottom = LocalBarClearance.current + dimens.sectionGap
+        )
+
+        val title: @Composable () -> Unit = {
+            Text(text = s.accountPortalsTitle, style = type.display, color = colors.ink)
+        }
+
+        val accountSection: @Composable () -> Unit = {
+            MoreCard(Modifier.entrance(1)) {
+                if (session == null) {
+                    Column(Modifier.padding(16.dp).testTag("hub_guest_row")) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BuilderTile(iconRes = R.drawable.ph_user_duotone, size = dimens.rowTile)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Browsing as guest", style = type.title, color = colors.ink)
+                                Text(
+                                    "Sign in to call, book and keep your saved pros.",
+                                    style = type.label,
+                                    color = colors.ink2
                                 )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Guest mode", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                                    Text(
-                                        "Log in so your data stays private to your account.",
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Button(
-                                onClick = { onNavigate(AppRoute.Login) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = BrandOrange,
-                                    contentColor = OnAccentInk
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(46.dp)
-                                    .testTag("hub_sign_in_button")
-                            ) {
-                                Text(s.signInButton, color = OnAccentInk, fontWeight = FontWeight.Bold)
                             }
                         }
-                    } else {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    session.name,
-                                    fontFamily = DisplayFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 17.sp
-                                )
-                                Text(
-                                    session.email,
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        Spacer(Modifier.height(14.dp))
+                        BuilderButton(
+                            text = s.signInButton,
+                            onClick = { onNavigate(AppRoute.Login()) },
+                            modifier = Modifier.testTag("hub_sign_in_button"),
+                            trailingArrow = true,
+                            shine = true
+                        )
+                    }
+                } else {
+                    var editing by rememberSaveable { mutableStateOf(false) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AvatarInitials(session.name.ifBlank { session.email })
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = session.name,
+                                style = type.title,
+                                color = colors.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = session.email,
+                                style = type.label,
+                                color = colors.ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (session.role == UserRole.CUSTOMER) {
+                        MoreDivider()
+                        MoreRowItem(
+                            iconRes = R.drawable.ph_user_duotone,
+                            title = "Edit profile",
+                            subtitle = "Name, phone and area",
+                            testTag = "hub_edit_profile",
+                            expanded = editing,
+                            onClick = { editing = !editing }
+                        )
+                        Collapsible(expanded = editing) {
+                            var editName by rememberSaveable(session.name) { mutableStateOf(session.name) }
+                            var editPhone by rememberSaveable(session.phone) { mutableStateOf(session.phone) }
+                            var editCity by rememberSaveable(session.location, data.selectedLocation) {
+                                mutableStateOf(session.location.ifBlank { data.selectedLocation })
                             }
-
-                            if (session.role == UserRole.CUSTOMER) {
-                                var editName by remember(session.name) { mutableStateOf(session.name) }
-                                var editPhone by remember(session.phone) { mutableStateOf(session.phone) }
-                                var editCity by remember(session.location, data.selectedLocation) {
-                                    mutableStateOf(session.location.ifBlank { data.selectedLocation })
-                                }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                                Text("Account details", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                OutlinedTextField(
+                            Column(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                BuilderTextField(
                                     value = editName,
                                     onValueChange = { editName = it },
-                                    label = { Text("Full name") },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth().testTag("customer_edit_name")
+                                    label = "Full name",
+                                    placeholder = "Your name"
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(
-                                        value = editPhone,
-                                        onValueChange = { editPhone = it },
-                                        label = { Text("Phone") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.weight(1f).testTag("customer_edit_phone")
-                                    )
-                                    OutlinedTextField(
-                                        value = editCity,
-                                        onValueChange = { editCity = it },
-                                        label = { Text("City / area") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.weight(1f).testTag("customer_edit_city")
-                                    )
-                                }
+                                BuilderTextField(
+                                    value = editPhone,
+                                    onValueChange = { editPhone = it },
+                                    label = "Phone",
+                                    placeholder = "10-digit mobile",
+                                    keyboardType = KeyboardType.Phone
+                                )
+                                BuilderTextField(
+                                    value = editCity,
+                                    onValueChange = { editCity = it },
+                                    label = "City or area",
+                                    placeholder = "Velachery",
+                                    imeAction = ImeAction.Done
+                                )
                                 VerifyPhoneRow(
                                     phone = data.userProfile?.phone ?: editPhone,
                                     verified = data.userProfile?.phoneVerified ?: false,
                                     onVerify = onVerifyPhone
                                 )
-                                Button(
-                                    onClick = { onSaveCustomerProfile(editName, editPhone, editCity) },
-                                    enabled = editName.isNotBlank(),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = BrandOrange,
-                                        contentColor = OnAccentInk
-                                    ),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(46.dp)
-                                        .testTag("customer_save_profile_button")
-                                ) {
-                                    Text("Save changes", color = OnAccentInk, fontWeight = FontWeight.Bold)
-                                }
+                                BuilderButton(
+                                    text = "Save changes",
+                                    onClick = {
+                                        onSaveCustomerProfile(editName, editPhone, editCity)
+                                        editing = false
+                                    },
+                                    enabled = editName.isNotBlank()
+                                )
                             }
-
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-                            BcListRow(
-                                icon = Icons.Rounded.Logout,
-                                title = s.signOutButton,
-                                testTag = "hub_sign_out_button",
-                                onClick = onSignOut
-                            )
                         }
                     }
-
-                    BcDivider()
-                    BcListRow(
-                        icon = Icons.Rounded.Translate,
-                        title = s.appLanguageLabel,
-                        subtitle = "${activeLang.nativeLabel} (${activeLang.englishLabel})",
-                        testTag = "hub_language_picker_row",
-                        onClick = { globalActions.onOpenLanguagePicker() }
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_sign_in_regular,
+                        title = s.signOutButton,
+                        subtitle = "Sign out of this account",
+                        testTag = "hub_sign_out_button",
+                        onClick = onSignOut
                     )
-                    BcDivider()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier.size(34.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Rounded.DarkMode,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(s.darkThemeTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text(
-                                s.darkThemeSubtitle,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = effectiveDark,
-                            onCheckedChange = { onToggleTheme(effectiveDark) },
-                            modifier = Modifier.testTag("theme_switch")
-                        )
-                    }
                 }
             }
+        }
 
-            // Workspace
+        val activitySection: @Composable () -> Unit = {
             when (session?.role) {
-                UserRole.WORKER -> {
-                    item {
-                        BcSectionHeader("Worker workspace")
-                    }
-                    item {
-                        BcCard {
-                            BcListRow(
-                                icon = Icons.Rounded.Engineering,
-                                title = "Worker dashboard",
-                                subtitle = "Availability, leads, projects and agency link",
-                                testTag = "hub_worker_dashboard",
-                                onClick = { onNavigate(AppRoute.WorkerDashboard) }
-                            )
-                            BcDivider()
-                            BcListRow(
-                                icon = Icons.Rounded.PhotoLibrary,
-                                title = "Portfolio photos",
-                                subtitle = "Upload work photos and track moderation",
-                                testTag = "hub_portfolio_screener",
-                                onClick = { onNavigate(AppRoute.PortfolioScreener) }
-                            )
-                            BcDivider()
-                            BcListRow(
-                                icon = Icons.Rounded.Mic,
-                                title = "Voice profile setup",
-                                subtitle = "Speak your profile in your language",
-                                testTag = "hub_voice_onboarding",
-                                onClick = { onNavigate(AppRoute.VoiceOnboarding) }
-                            )
-                        }
-                    }
+                UserRole.WORKER -> MoreSection("Worker workspace", Modifier.entrance(2)) {
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_buildings_duotone,
+                        title = "Worker dashboard",
+                        subtitle = "Availability, leads, projects and agency link",
+                        testTag = "hub_worker_dashboard",
+                        onClick = { onNavigate(AppRoute.WorkerDashboard) }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_hammer_duotone,
+                        title = "Portfolio photos",
+                        subtitle = "Upload work photos and track moderation",
+                        testTag = "hub_portfolio_screener",
+                        onClick = { onNavigate(AppRoute.PortfolioScreener) }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_microphone_duotone,
+                        title = "Voice profile setup",
+                        subtitle = "Speak your profile in your language",
+                        testTag = "hub_voice_onboarding",
+                        onClick = { onNavigate(AppRoute.VoiceOnboarding) }
+                    )
                 }
-
-                UserRole.AGENCY -> {
-                    item {
-                        BcSectionHeader("Agency workspace")
-                    }
-                    item {
-                        BcCard {
-                            BcListRow(
-                                icon = Icons.Rounded.Apartment,
-                                title = "Agency & team",
-                                subtitle = "Invite code, roster, callbacks and projects",
-                                testTag = "hub_agency_dashboard",
-                                onClick = { onNavigate(AppRoute.AgencyDashboard) }
-                            )
-                            BcDivider()
-                            BcListRow(
-                                icon = Icons.Rounded.PhotoLibrary,
-                                title = "Portfolio photos",
-                                subtitle = "Review crew job photos",
-                                testTag = "hub_portfolio_screener",
-                                onClick = { onNavigate(AppRoute.PortfolioScreener) }
-                            )
-                        }
-                    }
+                UserRole.AGENCY -> MoreSection("Agency workspace", Modifier.entrance(2)) {
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_buildings_duotone,
+                        title = "Agency & team",
+                        subtitle = "Invite code, roster, callbacks and projects",
+                        testTag = "hub_agency_dashboard",
+                        onClick = { onNavigate(AppRoute.AgencyDashboard) }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_hammer_duotone,
+                        title = "Portfolio photos",
+                        subtitle = "Review crew job photos",
+                        testTag = "hub_portfolio_screener",
+                        onClick = { onNavigate(AppRoute.PortfolioScreener) }
+                    )
                 }
-
-                UserRole.SUPPLIER -> {
-                    item {
-                        BcSectionHeader("Supplier workspace")
-                    }
-                    item {
-                        BcCard {
-                            BcListRow(
-                                icon = Icons.Rounded.Inventory2,
-                                title = "Supplier dashboard",
-                                subtitle = "Catalogue, quotes, price board and profile",
-                                testTag = "hub_supplier_dashboard",
-                                onClick = { onNavigate(AppRoute.SupplierDashboard) }
-                            )
-                            BcDivider()
-                            BcListRow(
-                                icon = Icons.Rounded.Inventory,
-                                title = "Catalogue",
-                                subtitle = "Manage products, prices and stock",
-                                testTag = "hub_supplier_catalogue",
-                                onClick = { onNavigate(AppRoute.SupplierCatalogue) }
-                            )
-                            BcDivider()
-                            BcListRow(
-                                icon = Icons.Rounded.ReceiptLong,
-                                title = "Quotes",
-                                subtitle = "View and respond to quote requests",
-                                testTag = "hub_supplier_quotes",
-                                onClick = { onNavigate(AppRoute.SupplierQuotes) }
-                            )
-                            BcDivider()
-                            BcListRow(
-                                icon = Icons.Rounded.Business,
-                                title = "Business profile",
-                                subtitle = "Update depot details and verification status",
-                                testTag = "hub_supplier_profile",
-                                onClick = { onNavigate(AppRoute.SupplierBusinessProfile) }
-                            )
-                        }
-                    }
+                UserRole.SUPPLIER -> MoreSection("Supplier workspace", Modifier.entrance(2)) {
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_package_duotone,
+                        title = "Supplier dashboard",
+                        subtitle = "Catalogue, quotes, price board and profile",
+                        testTag = "hub_supplier_dashboard",
+                        onClick = { onNavigate(AppRoute.SupplierDashboard) }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_stack_duotone,
+                        title = "Catalogue",
+                        subtitle = "Manage products, prices and stock",
+                        testTag = "hub_supplier_catalogue",
+                        onClick = { onNavigate(AppRoute.SupplierCatalogue) }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_currency_inr_duotone,
+                        title = "Quotes",
+                        subtitle = "View and respond to quote requests",
+                        testTag = "hub_supplier_quotes",
+                        onClick = { onNavigate(AppRoute.SupplierQuotes) }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_storefront_duotone,
+                        title = "Business profile",
+                        subtitle = "Depot details and verification status",
+                        testTag = "hub_supplier_profile",
+                        onClick = { onNavigate(AppRoute.SupplierBusinessProfile) }
+                    )
                 }
-
-                else -> {
-                    item {
-                        BcSectionHeader("Your activity")
-                    }
-                    item {
-                        BcCard {
-                            BcListRow(
-                                icon = Icons.Rounded.BookmarkAdded,
-                                title = "My saved circle",
-                                subtitle = "${data.savedWorkers.size} pinned professionals",
-                                testTag = "hub_saved_circle",
-                                onClick = { onNavigate(AppRoute.SavedWorkers) }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Home upkeep
-            item {
-                BcSectionHeader("Home upkeep")
-            }
-            item {
-                BcCard {
-                    BcListRow(
-                        icon = Icons.Rounded.NotificationsActive,
+                else -> MoreSection("Your activity", Modifier.entrance(2)) {
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_bookmark_simple_duotone,
+                        title = "Saved pros",
+                        subtitle = pluralStringResource(
+                            R.plurals.saved_pros,
+                            data.savedWorkers.size,
+                            data.savedWorkers.size
+                        ),
+                        testTag = "hub_saved_circle",
+                        onClick = { onNavigate(AppRoute.SavedWorkers) }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_bell_ringing_duotone,
                         title = "Reminders",
                         subtitle = "Service dates and follow-ups",
                         testTag = "hub_reminders",
                         onClick = { onNavigate(AppRoute.Bookings) }
                     )
-                    BcDivider()
-                    BcListRow(
-                        icon = Icons.Rounded.CurrencyRupee,
-                        title = "Fair rate guide",
-                        subtitle = "Local rate ranges by trade",
-                        testTag = "hub_rate_guide",
-                        onClick = { onNavigate(AppRoute.RateGuide) }
-                    )
-                    BcDivider()
-                    BcListRow(
-                        icon = Icons.Rounded.LocalShipping,
-                        title = "Materials & suppliers",
-                        subtitle = "Sand, cement, bricks and steel depots",
-                        testTag = "hub_materials",
-                        onClick = { onNavigate(AppRoute.Materials()) }
-                    )
                 }
             }
+        }
 
-            if (session == null || session.role == UserRole.CUSTOMER) {
-                item {
-                    BcSectionHeader("For workers, agencies & suppliers")
-                }
-                item {
-                    BcCard {
-                        BcListRow(
-                            icon = Icons.Rounded.Dashboard,
-                            title = "Worker / agency / supplier sign in",
-                            subtitle = "Open your separate workspace",
-                            testTag = "hub_pro_login",
-                            onClick = { onNavigate(AppRoute.Login) }
+        val homeSection: @Composable () -> Unit = {
+            MoreSection("Display", Modifier.entrance(3)) {
+                ThemeSetting(Modifier.padding(16.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+
+            MoreSection("Home & materials", Modifier.entrance(3)) {
+                MoreRowItem(
+                    iconRes = R.drawable.ph_currency_inr_duotone,
+                    title = "Fair rate guide",
+                    subtitle = "Local rate ranges by trade",
+                    testTag = "hub_rate_guide",
+                    onClick = { onNavigate(AppRoute.RateGuide) }
+                )
+                MoreDivider()
+                MoreRowItem(
+                    iconRes = R.drawable.ph_truck_duotone,
+                    title = "Materials & suppliers",
+                    subtitle = "Sand, cement, bricks and steel depots",
+                    testTag = "hub_materials",
+                    onClick = { onNavigate(AppRoute.Materials()) }
+                )
+            }
+        }
+
+        val professionalsSection: @Composable () -> Unit = {
+            MoreSection("For professionals", Modifier.entrance(4)) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BuilderTile(iconRes = R.drawable.ph_buildings_duotone, size = dimens.rowTile)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Work with Builderco", style = type.title, color = colors.ink)
+                            Text(
+                                "For workers, agencies and suppliers.",
+                                style = type.label,
+                                color = colors.ink2
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BuilderButton(
+                            text = s.signInButton,
+                            onClick = { onNavigate(AppRoute.Login(business = true)) },
+                            modifier = Modifier.weight(1f).testTag("hub_pro_login"),
+                            variant = ButtonVariant.Secondary,
+                            height = 46.dp
                         )
-                        BcDivider()
-                        BcListRow(
-                            icon = Icons.Rounded.PersonAdd,
-                            title = "Register",
-                            subtitle = "Create a worker, agency or supplier login",
-                            testTag = "hub_register_role",
-                            onClick = { onNavigate(AppRoute.RegisterRole) }
+                        BuilderButton(
+                            text = "Register",
+                            onClick = { onNavigate(AppRoute.RegisterRole) },
+                            modifier = Modifier.weight(1f).testTag("hub_register_role"),
+                            variant = ButtonVariant.Dark,
+                            height = 46.dp
                         )
                     }
                 }
             }
         }
+
+        val settingsSection: @Composable () -> Unit = {
+            MoreSection("Settings", Modifier.entrance(5)) {
+                MoreRowItem(
+                    iconRes = R.drawable.ph_translate_duotone,
+                    title = s.appLanguageLabel,
+                    subtitle = "${activeLang.nativeLabel} (${activeLang.englishLabel})",
+                    testTag = "hub_language_picker_row",
+                    onClick = { globalActions.onOpenLanguagePicker() }
+                )
+            }
+        }
+
+        if (wide) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(contentPad),
+                verticalArrangement = Arrangement.spacedBy(dimens.blockGap)
+            ) {
+                title()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(dimens.blockGap),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.blockGap)) {
+                        accountSection()
+                        activitySection()
+                        settingsSection()
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.blockGap)) {
+                        homeSection()
+                        if (isCustomerOrGuest) professionalsSection()
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = contentPad,
+                verticalArrangement = Arrangement.spacedBy(dimens.blockGap)
+            ) {
+                item(key = "title") { title() }
+                item(key = "account") { accountSection() }
+                item(key = "activity") { activitySection() }
+                item(key = "home") { homeSection() }
+                if (isCustomerOrGuest) {
+                    item(key = "professionals") { professionalsSection() }
+                }
+                item(key = "settings") { settingsSection() }
+            }
+        }
     }
 }
 
-private val BcSpaceGutter = 16.dp
+@Composable
+private fun MoreCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    GlassSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BuilderTheme.dimens.sectionCardRadius)
+    ) {
+        Column(Modifier.fillMaxWidth()) { content() }
+    }
+}
+
+@Composable
+private fun MoreSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            text = title.uppercase(),
+            style = BuilderTheme.type.caps,
+            color = BuilderTheme.colors.ink2,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+        )
+        MoreCard(content = content)
+    }
+}
+
+@Composable
+private fun MoreDivider() {
+    val dimens = BuilderTheme.dimens
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = dimens.rowDividerInset, end = 16.dp)
+            .height(dimens.hairline)
+            .background(BuilderTheme.colors.divider)
+    )
+}
+
+@Composable
+private fun MoreRowItem(
+    iconRes: Int,
+    title: String,
+    subtitle: String,
+    testTag: String,
+    onClick: () -> Unit,
+    /** Non-null for rows that open in place; the caret then turns. */
+    expanded: Boolean? = null
+) {
+    val dimens = BuilderTheme.dimens
+    val colors = BuilderTheme.colors
+    val type = BuilderTheme.type
+    val interaction = remember { MutableInteractionSource() }
+    val caretTurn by animateFloatAsState(if (expanded == true) 90f else 0f, label = "caret")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = dimens.rowMinHeight)
+            .testTag(testTag)
+            .pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BuilderTile(iconRes = iconRes, size = dimens.rowTile)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = type.rowTitle,
+                color = colors.ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = type.label,
+                color = colors.ink2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Image(
+            painter = painterResource(R.drawable.ph_caret_right_regular),
+            contentDescription = null,
+            modifier = Modifier.size(dimens.rowCaret).graphicsLayer { rotationZ = caretTurn },
+            colorFilter = ColorFilter.tint(colors.ink2)
+        )
+    }
+}

@@ -1,5 +1,17 @@
 package com.balaadithya123.app1.ui.screens.worker
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import com.balaadithya123.app1.ui.design.riseItems
+import com.balaadithya123.app1.ui.design.riseItem
+import com.balaadithya123.app1.ui.design.BcPillFab
+import com.balaadithya123.app1.ui.design.BcGlassButton
+import com.balaadithya123.app1.ui.design.BcChip
+import com.balaadithya123.app1.ui.design.BcButton
+import com.balaadithya123.app1.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.balaadithya123.app1.ui.design.LocalBarClearance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,7 +65,8 @@ fun WorkerPassbookScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Work passbook",
@@ -65,13 +78,13 @@ fun WorkerPassbookScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            BcPillFab(
                 onClick = {
                     if (tab == 0) showNewSlipDialog = true else showAddRateDialog = true
                 },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
-                modifier = Modifier.testTag("worker_passbook_fab")
+                modifier = Modifier.padding(bottom = LocalBarClearance.current).testTag("worker_passbook_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -81,18 +94,18 @@ fun WorkerPassbookScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state.passbookLoading) {
-                item {
+                riseItem(0) {
                     BcDashboardSkeleton(contentPadding = PaddingValues(0.dp), rows = 3)
                 }
                 return@LazyColumn
             }
 
             if (!state.passbookError.isNullOrBlank()) {
-                item {
+                riseItem(1) {
                     Surface(
                         color = DangerRose.copy(alpha = 0.1f),
                         shape = RoundedCornerShape(14.dp),
@@ -108,7 +121,7 @@ fun WorkerPassbookScreen(
                 }
             }
 
-            item {
+            riseItem(2) {
                 BcSortTabs(
                     labels = listOf("Job Slips (${jobs.size})", "Typical Rates (${editableRates.size})"),
                     selectedIndex = tab,
@@ -118,14 +131,14 @@ fun WorkerPassbookScreen(
 
             if (tab == 0) {
                 if (jobs.isEmpty()) {
-                    item {
+                    riseItem(3) {
                         PortalEmptyCard(
                             "No Work Passbook slips yet",
                             "Create a digital job slip with agreed ₹ rate and advance, then share the confirmation link with your customer on WhatsApp."
                         )
                     }
                 } else {
-                    items(jobs, key = { it.id }) { slip ->
+                    riseItems(jobs, key = { it.id }) { slip ->
                         val statusColor = when (slip.status) {
                             JobStatus.CONFIRMED -> VerifiedEmerald
                             JobStatus.DECLINED, JobStatus.CANCELLED -> DangerRose
@@ -167,7 +180,7 @@ fun WorkerPassbookScreen(
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (slip.claimToken.isNotBlank()) {
-                                        OutlinedButton(
+                                        BcGlassButton(
                                             onClick = {
                                                 val link = "https://builderco.vercel.app/job/${slip.claimToken}"
                                                 val msg = "${PassbookLogic.buildSlipShareMessage(slip)}\nConfirm here: $link"
@@ -175,13 +188,13 @@ fun WorkerPassbookScreen(
                                             },
                                             modifier = Modifier.weight(1f).height(46.dp)
                                         ) {
-                                            Icon(Icons.Rounded.Share, contentDescription = null, tint = WhatsAppGreen, modifier = Modifier.size(16.dp))
+                                            Icon(ImageVector.vectorResource(R.drawable.ph_share_network_regular), contentDescription = null, tint = WhatsAppGreen, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("Share Link", color = WhatsAppGreen, fontSize = 12.sp)
                                         }
                                     }
                                     if (slip.status == JobStatus.PENDING) {
-                                        OutlinedButton(
+                                        BcGlassButton(
                                             onClick = { onCancelJobSlip(slip.id) },
                                             modifier = Modifier.height(46.dp)
                                         ) { Text("Cancel", color = DangerRose, fontSize = 12.sp) }
@@ -193,14 +206,14 @@ fun WorkerPassbookScreen(
                 }
             } else {
                 if (editableRates.isEmpty()) {
-                    item {
+                    riseItem(4) {
                         PortalEmptyCard(
                             "No typical rates listed",
                             "Tap Add Rate to publish transparent service ranges on your public Builderco profile."
                         )
                     }
                 } else {
-                    items(editableRates, key = { it.id }) { r ->
+                    riseItems(editableRates, key = { it.id }) { r ->
                         BcCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -223,7 +236,7 @@ fun WorkerPassbookScreen(
                                         onSaveRates(next)
                                     }
                                 ) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove rate", tint = DangerRose)
+                                    Icon(ImageVector.vectorResource(R.drawable.ph_trash_regular), contentDescription = "Remove rate", tint = DangerRose)
                                 }
                             }
                         }
@@ -250,36 +263,36 @@ fun WorkerPassbookScreen(
                     if (error != null) {
                         Text(error!!, color = DangerRose, fontSize = 12.sp)
                     }
-                    OutlinedTextField(value = serviceLabel, onValueChange = { serviceLabel = it }, label = { Text("Service / Job Title") }, singleLine = true)
-                    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Details (Optional)") })
-                    OutlinedTextField(value = jobDate, onValueChange = { jobDate = it }, label = { Text("Job Date (YYYY-MM-DD)") }, singleLine = true)
+                    BcFormField(value = serviceLabel, onValueChange = { serviceLabel = it }, label = "Service / Job Title", singleLine = true)
+                    BcFormField(value = description, onValueChange = { description = it }, label = "Details (Optional)")
+                    BcFormField(value = jobDate, onValueChange = { jobDate = it }, label = "Job Date (YYYY-MM-DD)", singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        BcFormField(
                             value = rateStr,
                             onValueChange = { rateStr = it },
-                            label = { Text("Agreed Rate ₹") },
+                            label = "Agreed Rate ₹",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
+                        BcFormField(
                             value = advanceStr,
                             onValueChange = { advanceStr = it },
-                            label = { Text("Advance ₹") },
+                            label = "Advance ₹",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RateUnit.entries.forEach { u ->
-                            FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(u.label, fontSize = 11.sp) })
+                            BcChip(selected = unit == u, onClick = { unit = u }, label = { Text(u.label, fontSize = 11.sp) })
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(
+                BcButton(
                     onClick = {
                         val err = onCreateJobSlip(
                             serviceLabel,
@@ -311,34 +324,34 @@ fun WorkerPassbookScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (error != null) Text(error!!, color = DangerRose, fontSize = 12.sp)
-                    OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Service Name") }, singleLine = true)
+                    BcFormField(value = label, onValueChange = { label = it }, label = "Service Name", singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        BcFormField(
                             value = minStr,
                             onValueChange = { minStr = it },
-                            label = { Text("Min ₹") },
+                            label = "Min ₹",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
+                        BcFormField(
                             value = maxStr,
                             onValueChange = { maxStr = it },
-                            label = { Text("Max ₹") },
+                            label = "Max ₹",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RateUnit.entries.forEach { u ->
-                            FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(u.label, fontSize = 11.sp) })
+                            BcChip(selected = unit == u, onClick = { unit = u }, label = { Text(u.label, fontSize = 11.sp) })
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(
+                BcButton(
                     onClick = {
                         val minV = minStr.toIntOrNull() ?: 0
                         val maxV = maxStr.toIntOrNull() ?: 0

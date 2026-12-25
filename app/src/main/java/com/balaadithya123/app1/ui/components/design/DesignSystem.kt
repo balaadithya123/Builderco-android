@@ -1,5 +1,7 @@
 package com.balaadithya123.app1.ui.components.design
 
+import com.balaadithya123.app1.ui.design.GlassSurface
+import com.balaadithya123.app1.ui.design.ScreenHeader
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -420,14 +422,8 @@ fun BcCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = BcCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Column(content = content)
+    GlassSurface(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
     }
 }
 
@@ -780,17 +776,7 @@ fun AssistChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        shape = BcPillShape,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    ) {
-        label()
-    }
+    com.balaadithya123.app1.ui.design.BcChip(selected = false, onClick = onClick, label = label, modifier = modifier)
 }
 
 /** Standard top bar: back arrow, tight title block, one optional text or icon action. */
@@ -808,69 +794,38 @@ fun BcTopBar(
     actionTestTag: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    TopAppBar(
-        modifier = modifier,
-        title = {
-            Column {
-                Text(
-                    text = title,
-                    fontFamily = DisplayFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        },
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            }
-        },
-        actions = {
-            if (onAction != null) {
-                if (actionIcon != null) {
-                    IconButton(
-                        onClick = onAction,
-                        modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier
-                    ) {
-                        Icon(
-                            imageVector = actionIcon,
-                            contentDescription = actionContentDescription,
-                            tint = actionTint
-                        )
-                    }
-                } else if (actionLabel != null) {
-                    TextButton(
-                        onClick = onAction,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .then(if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier)
-                    ) {
-                        Text(actionLabel, color = BrandOrange, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+    ) {
+        ScreenHeader(
+            title = title,
+            subtitle = subtitle?.takeIf { it.isNotBlank() },
+            onBack = onBack,
+            modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
+            actions = {
+                if (onAction != null) {
+                    val tag = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier
+                    if (actionIcon != null) {
+                        IconButton(
+                            onClick = onAction,
+                            modifier = tag
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(BuilderTheme.colors.iconButtonBg)
+                        ) {
+                            Icon(actionIcon, actionContentDescription, tint = actionTint)
+                        }
+                    } else if (actionLabel != null) {
+                        TextButton(onClick = onAction, modifier = tag.heightIn(min = 48.dp)) {
+                            Text(actionLabel, color = BuilderTheme.colors.accentText, style = BuilderTheme.type.button)
+                        }
                     }
                 }
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            titleContentColor = MaterialTheme.colorScheme.onBackground,
-            navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-            actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
-    )
+    }
 }
 
 @Composable

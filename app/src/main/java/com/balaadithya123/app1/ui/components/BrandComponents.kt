@@ -1,5 +1,9 @@
 package com.balaadithya123.app1.ui.components
 
+import com.balaadithya123.app1.ui.design.BuilderNavItem
+import com.balaadithya123.app1.ui.design.GlassNavBar
+import com.balaadithya123.app1.R
+import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -268,6 +272,29 @@ fun MobileBottomNavBar(
     )
 }
 
+private fun roleTab(
+    label: String,
+    regular: Int,
+    filled: Int,
+    selected: Boolean,
+    tag: String,
+    badge: Boolean,
+    onClick: () -> Unit
+) = BuilderNavItem(label, if (selected) filled else regular, selected, badge, tag, onClick)
+
+/** The same floating glass bar the customer side uses, voice orb included. */
+@Composable
+private fun RoleNavBar(items: List<BuilderNavItem>) {
+    val assistant = LocalGlobalAssistantActions.current
+    GlassNavBar(
+        items = items,
+        onOrbClick = { assistant.onOpenVoiceAssistant() },
+        modifier = Modifier
+            .navigationBarsPadding()
+            .padding(bottom = BuilderTheme.dimens.navBottomInset)
+    )
+}
+
 @Composable
 fun WorkerBottomNavBar(
     currentRoute: AppRoute,
@@ -275,37 +302,24 @@ fun WorkerBottomNavBar(
     onNavigate: (AppRoute) -> Unit
 ) {
     val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
-    FloatingNavIsland(
-        tabs = listOf(
-            FloatingIslandTab(
-                label = s.navDashboard,
-                selected = currentRoute == AppRoute.WorkerDashboard,
-                icon = Icons.Rounded.Dashboard,
-                testTag = "worker_nav_dashboard",
-                onClick = { onNavigate(AppRoute.WorkerDashboard) }
-            ),
-            FloatingIslandTab(
-                label = s.navLeads,
-                selected = currentRoute == AppRoute.WorkerLeads,
-                icon = Icons.Rounded.NotificationsActive,
-                badgeCount = leadsCount,
-                testTag = "worker_nav_leads",
-                onClick = { onNavigate(AppRoute.WorkerLeads) }
-            ),
-            FloatingIslandTab(
-                label = s.navPassbook,
-                selected = currentRoute == AppRoute.WorkerPassbook,
-                icon = Icons.Rounded.ReceiptLong,
-                testTag = "worker_nav_passbook",
-                onClick = { onNavigate(AppRoute.WorkerPassbook) }
-            ),
-            FloatingIslandTab(
-                label = s.navProfile,
-                selected = currentRoute == AppRoute.WorkerAccount,
-                icon = Icons.Rounded.Person,
-                testTag = "worker_nav_profile",
-                onClick = { onNavigate(AppRoute.WorkerAccount) }
-            )
+    RoleNavBar(
+        listOf(
+            roleTab(
+                s.navDashboard, R.drawable.ph_squares_four_regular, R.drawable.ph_squares_four_fill,
+                currentRoute == AppRoute.WorkerDashboard, "worker_nav_dashboard", false,
+            ) { onNavigate(AppRoute.WorkerDashboard) },
+            roleTab(
+                s.navLeads, R.drawable.ph_bell_ringing_regular, R.drawable.ph_bell_ringing_fill,
+                currentRoute == AppRoute.WorkerLeads, "worker_nav_leads", leadsCount > 0,
+            ) { onNavigate(AppRoute.WorkerLeads) },
+            roleTab(
+                s.navPassbook, R.drawable.ph_receipt_regular, R.drawable.ph_receipt_fill,
+                currentRoute == AppRoute.WorkerPassbook, "worker_nav_passbook", false,
+            ) { onNavigate(AppRoute.WorkerPassbook) },
+            roleTab(
+                s.navProfile, R.drawable.ph_user_regular, R.drawable.ph_user_fill,
+                currentRoute == AppRoute.WorkerAccount, "worker_nav_profile", false,
+            ) { onNavigate(AppRoute.WorkerAccount) }
         )
     )
 }
@@ -317,37 +331,28 @@ fun AgencyBottomNavBar(
     onNavigate: (AppRoute) -> Unit
 ) {
     val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
-    FloatingNavIsland(
-        tabs = listOf(
-            FloatingIslandTab(
-                label = s.navOverview,
-                selected = currentRoute == AppRoute.AgencyDashboard,
-                icon = Icons.Rounded.Apartment,
-                testTag = "agency_nav_overview",
-                onClick = { onNavigate(AppRoute.AgencyDashboard) }
-            ),
-            FloatingIslandTab(
-                label = s.navTeam,
-                selected = currentRoute == AppRoute.AgencyTeam,
-                icon = Icons.Rounded.Groups,
-                testTag = "agency_nav_team",
-                onClick = { onNavigate(AppRoute.AgencyTeam) }
-            ),
-            FloatingIslandTab(
-                label = s.navProjects,
-                selected = currentRoute == AppRoute.AgencyProjects,
-                icon = Icons.Rounded.Assignment,
-                testTag = "agency_nav_projects",
-                onClick = { onNavigate(AppRoute.AgencyProjects) }
-            ),
-            FloatingIslandTab(
-                label = s.navLeads,
-                selected = currentRoute == AppRoute.AgencyAccount,
-                icon = Icons.Rounded.Inbox,
-                badgeCount = callbacksCount,
-                testTag = "agency_nav_leads",
-                onClick = { onNavigate(AppRoute.AgencyAccount) }
-            )
+    RoleNavBar(
+        listOf(
+            roleTab(
+                s.navOverview, R.drawable.ph_buildings_regular, R.drawable.ph_buildings_fill,
+                currentRoute == AppRoute.AgencyDashboard, "agency_nav_overview", false,
+            ) { onNavigate(AppRoute.AgencyDashboard) },
+            roleTab(
+                s.navTeam, R.drawable.ph_users_three_regular, R.drawable.ph_users_three_fill,
+                currentRoute == AppRoute.AgencyTeam, "agency_nav_team", false,
+            ) { onNavigate(AppRoute.AgencyTeam) },
+            roleTab(
+                s.navProjects, R.drawable.ph_clipboard_text_regular, R.drawable.ph_clipboard_text_fill,
+                currentRoute == AppRoute.AgencyProjects, "agency_nav_projects", false,
+            ) { onNavigate(AppRoute.AgencyProjects) },
+            roleTab(
+                s.navLeads, R.drawable.ph_tray_regular, R.drawable.ph_tray_fill,
+                currentRoute == AppRoute.AgencyAccount, "agency_nav_leads", callbacksCount > 0,
+            ) { onNavigate(AppRoute.AgencyAccount) },
+            roleTab(
+                s.navProfile, R.drawable.ph_user_regular, R.drawable.ph_user_fill,
+                currentRoute == AppRoute.AgencyProfile, "agency_nav_profile", false,
+            ) { onNavigate(AppRoute.AgencyProfile) }
         )
     )
 }
@@ -358,37 +363,25 @@ fun SupplierBottomNavBar(
     newQuotesCount: Int,
     onNavigate: (AppRoute) -> Unit
 ) {
-    FloatingNavIsland(
-        tabs = listOf(
-            FloatingIslandTab(
-                label = "Dashboard",
-                selected = currentRoute == AppRoute.SupplierDashboard,
-                icon = Icons.Rounded.Dashboard,
-                testTag = "supplier_nav_dashboard",
-                onClick = { onNavigate(AppRoute.SupplierDashboard) }
-            ),
-            FloatingIslandTab(
-                label = "Catalogue",
-                selected = currentRoute == AppRoute.SupplierCatalogue,
-                icon = Icons.Rounded.Inventory2,
-                testTag = "supplier_nav_catalogue",
-                onClick = { onNavigate(AppRoute.SupplierCatalogue) }
-            ),
-            FloatingIslandTab(
-                label = "Quotes",
-                selected = currentRoute == AppRoute.SupplierQuotes,
-                icon = Icons.Rounded.ReceiptLong,
-                badgeCount = newQuotesCount,
-                testTag = "supplier_nav_quotes",
-                onClick = { onNavigate(AppRoute.SupplierQuotes) }
-            ),
-            FloatingIslandTab(
-                label = "Profile",
-                selected = currentRoute == AppRoute.SupplierBusinessProfile,
-                icon = Icons.Rounded.Business,
-                testTag = "supplier_nav_profile",
-                onClick = { onNavigate(AppRoute.SupplierBusinessProfile) }
-            )
+    val s = com.balaadithya123.app1.ui.i18n.LocalAppStrings.current
+    RoleNavBar(
+        listOf(
+            roleTab(
+                "Dashboard", R.drawable.ph_squares_four_regular, R.drawable.ph_squares_four_fill,
+                currentRoute == AppRoute.SupplierDashboard, "supplier_nav_dashboard", false,
+            ) { onNavigate(AppRoute.SupplierDashboard) },
+            roleTab(
+                "Catalogue", R.drawable.ph_package_regular, R.drawable.ph_package_fill,
+                currentRoute == AppRoute.SupplierCatalogue, "supplier_nav_catalogue", false,
+            ) { onNavigate(AppRoute.SupplierCatalogue) },
+            roleTab(
+                "Quotes", R.drawable.ph_receipt_regular, R.drawable.ph_receipt_fill,
+                currentRoute == AppRoute.SupplierQuotes, "supplier_nav_quotes", newQuotesCount > 0,
+            ) { onNavigate(AppRoute.SupplierQuotes) },
+            roleTab(
+                "Profile", R.drawable.ph_storefront_regular, R.drawable.ph_storefront_fill,
+                currentRoute == AppRoute.SupplierBusinessProfile, "supplier_nav_profile", false,
+            ) { onNavigate(AppRoute.SupplierBusinessProfile) }
         )
     )
 }

@@ -1,5 +1,15 @@
 package com.balaadithya123.app1.ui.screens.agency
 
+import com.balaadithya123.app1.ui.design.riseItems
+import com.balaadithya123.app1.ui.design.riseItem
+import com.balaadithya123.app1.ui.design.BcPillFab
+import com.balaadithya123.app1.ui.design.BcChip
+import com.balaadithya123.app1.ui.design.BcButton
+import com.balaadithya123.app1.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import com.balaadithya123.app1.ui.design.LocalBarClearance
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -52,7 +62,8 @@ fun AgencyTeamScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Team roster",
@@ -66,10 +77,10 @@ fun AgencyTeamScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
+            riseItem(0) {
                     BcFormField(
                         value = search,
                         onValueChange = { search = it },
@@ -80,7 +91,7 @@ fun AgencyTeamScreen(
                     )
             }
 
-            item {
+            riseItem(1) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -89,16 +100,17 @@ fun AgencyTeamScreen(
                     Text(
                         "${filtered.size} Worker${if (filtered.size == 1) "" else "s"} in Roster",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(
+                        BcChip(
                             selected = !tableView,
                             onClick = { tableView = false },
                             leadingIcon = { Icon(Icons.Rounded.ViewAgenda, contentDescription = null, modifier = Modifier.size(16.dp)) },
                             label = { Text("Cards", fontSize = 12.sp) }
                         )
-                        FilterChip(
+                        BcChip(
                             selected = tableView,
                             onClick = { tableView = true },
                             leadingIcon = { Icon(Icons.Rounded.TableRows, contentDescription = null, modifier = Modifier.size(16.dp)) },
@@ -109,7 +121,7 @@ fun AgencyTeamScreen(
             }
 
             if (filtered.isEmpty()) {
-                item {
+                riseItem(2) {
                     PortalEmptyCard(
                         title = if (roster.isEmpty()) "No workers in roster yet" else "No matching workers",
                         subtitle = if (roster.isEmpty()) "Share your invite code ($inviteCode) with workers so they link to your team."
@@ -117,7 +129,7 @@ fun AgencyTeamScreen(
                     )
                 }
             } else if (tableView) {
-                item {
+                riseItem(3) {
                     BcCard {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -159,7 +171,7 @@ fun AgencyTeamScreen(
                     }
                 }
             } else {
-                items(filtered, key = { it.id }) { w ->
+                riseItems(filtered, key = { it.id }) { w ->
                     BcCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -183,19 +195,19 @@ fun AgencyTeamScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 BcSolidButton(
                                     label = "Call",
-                                    icon = Icons.Rounded.Phone,
+                                    icon = ImageVector.vectorResource(R.drawable.ph_phone_fill),
                                     onClick = { IntentActions.dialWorker(context, w.phone) },
                                     modifier = Modifier.weight(1f)
                                 )
                                 BcSolidButton(
                                     label = "WhatsApp",
-                                    icon = Icons.Rounded.Chat,
+                                    icon = ImageVector.vectorResource(R.drawable.ph_whatsapp_logo_fill),
                                     onClick = { IntentActions.openWhatsApp(context, w.phone, "Hi ${w.name}, checking your availability via Builderco Agency") },
                                     container = WhatsAppGreen,
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(onClick = { onRemoveWorker(w.id, w.phone) }) {
-                                    Icon(Icons.Rounded.PersonRemove, contentDescription = "Remove ${w.name}", tint = DangerRose)
+                                    Icon(ImageVector.vectorResource(R.drawable.ph_trash_regular), contentDescription = "Remove ${w.name}", tint = DangerRose)
                                 }
                             }
                         }
@@ -221,7 +233,7 @@ fun AgencyTeamScreen(
                 }
             },
             confirmButton = {
-                Button(
+                BcButton(
                     onClick = {
                         IntentActions.dialWorker(context, selected.phone)
                         detailWorker = null
@@ -252,7 +264,8 @@ fun AgencyProjectsScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Project assignments",
@@ -264,11 +277,11 @@ fun AgencyProjectsScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            BcPillFab(
                 onClick = { showCreateDialog = true },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
-                modifier = Modifier.testTag("agency_projects_assign_fab")
+                modifier = Modifier.padding(bottom = LocalBarClearance.current).testTag("agency_projects_assign_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -278,18 +291,18 @@ fun AgencyProjectsScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 92.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (projects.isEmpty()) {
-                item {
+                riseItem(0) {
                     PortalEmptyCard(
                         "No active crew projects",
                         "Tap Assign Project to dispatch a customer job to one of your agency workers."
                     )
                 }
             } else {
-                items(projects, key = { it.id }) { proj ->
+                riseItems(projects, key = { it.id }) { proj ->
                     BcCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -309,20 +322,20 @@ fun AgencyProjectsScreen(
                                 if (proj.clientPhone.isNotBlank()) {
                                     BcSolidButton(
                                         label = "Call Client",
-                                        icon = Icons.Rounded.Phone,
+                                        icon = ImageVector.vectorResource(R.drawable.ph_phone_fill),
                                         onClick = { IntentActions.dialWorker(context, proj.clientPhone) },
                                         modifier = Modifier.weight(1f)
                                     )
                                     BcSolidButton(
                                         label = "WhatsApp",
-                                        icon = Icons.Rounded.Chat,
+                                        icon = ImageVector.vectorResource(R.drawable.ph_whatsapp_logo_fill),
                                         onClick = { IntentActions.openWhatsApp(context, proj.clientPhone, "Hi ${proj.clientName}, regarding ${proj.title} assigned to ${proj.workerName}") },
                                         container = WhatsAppGreen,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
                                 IconButton(onClick = { onDeleteProject(proj.id) }) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Assignment", tint = DangerRose)
+                                    Icon(ImageVector.vectorResource(R.drawable.ph_trash_regular), contentDescription = "Delete Assignment", tint = DangerRose)
                                 }
                             }
                         }
@@ -356,7 +369,7 @@ fun AgencyProjectsScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             roster.forEach { w ->
-                                FilterChip(
+                                BcChip(
                                     selected = selectedWorker?.id == w.id,
                                     onClick = {
                                         selectedWorker = w
@@ -375,10 +388,10 @@ fun AgencyProjectsScreen(
                 }
             },
             confirmButton = {
-                Button(
+                BcButton(
                     enabled = title.isNotBlank() && client.isNotBlank() && selectedWorker != null,
                     onClick = {
-                        val w = selectedWorker ?: return@Button
+                        val w = selectedWorker ?: return@BcButton
                         onCreateProject(title, client, clientPhone, w.id, w.name, service, location, deadline)
                         showCreateDialog = false
                     },

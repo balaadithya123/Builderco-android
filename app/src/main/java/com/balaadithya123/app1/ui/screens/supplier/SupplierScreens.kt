@@ -1,5 +1,14 @@
 package com.balaadithya123.app1.ui.screens.supplier
 
+import com.balaadithya123.app1.ui.design.riseItems
+import com.balaadithya123.app1.ui.design.riseItem
+import com.balaadithya123.app1.ui.design.BcPillFab
+import com.balaadithya123.app1.ui.design.BcGlassButton
+import com.balaadithya123.app1.ui.design.BcButton
+import com.balaadithya123.app1.R
+import androidx.compose.ui.res.vectorResource
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.ThemeSetting
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -63,7 +72,8 @@ fun SupplierDashboardScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             PortalTopAppBar(
                 portalBadge = "SUPPLIER DASHBOARD",
@@ -77,10 +87,10 @@ fun SupplierDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            riseItem(0) {
                 BcCard {
                     Row(
                         modifier = Modifier
@@ -113,7 +123,7 @@ fun SupplierDashboardScreen(
                 }
             }
 
-            item {
+            riseItem(1) {
                 val staleCount = products.count { it.isStale() }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -146,21 +156,21 @@ fun SupplierDashboardScreen(
                 }
             }
 
-            item {
+            riseItem(2) {
                 BcSectionHeading(
                     title = "Quote Requests",
                     actionLabel = "View all",
                     onAction = { onNavigate(AppRoute.SupplierQuotes) }
                 )
             }
-            item {
+            riseItem(3) {
                 PortalEmptyCard(
                     "No quote requests yet",
                     "Customer quote requests will appear here once your catalogue is live."
                 )
             }
 
-            item {
+            riseItem(4) {
                 BcSectionHeading(
                     title = "Price board",
                     actionLabel = "Manage",
@@ -169,14 +179,14 @@ fun SupplierDashboardScreen(
             }
 
             if (products.isEmpty()) {
-                item {
+                riseItem(5) {
                     PortalEmptyCard(
                         "No products listed",
                         "Open the Catalogue tab to add your first product with price and unit."
                     )
                 }
             } else {
-                items(products, key = { it.id }) { product ->
+                riseItems(products, key = { it.id }) { product ->
                     val stale = product.isStale()
                     BcCard(
                         modifier = Modifier.clickable { onNavigate(AppRoute.SupplierCatalogue) }
@@ -205,7 +215,7 @@ fun SupplierDashboardScreen(
                 }
             }
 
-            item {
+            riseItem(6) {
                 ProfileCompletenessCard(
                     title = "Profile Completeness",
                     items = listOf(
@@ -252,7 +262,8 @@ fun SupplierCatalogueScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             PortalTopAppBar(
                 portalBadge = "CATALOGUE",
@@ -262,12 +273,12 @@ fun SupplierCatalogueScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            BcPillFab(
                 onClick = { openEditor(null) },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
                 modifier = Modifier
-                    .padding(bottom = 96.dp)
+                    .padding(bottom = LocalBarClearance.current)
                     .testTag("supplier_add_product_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
@@ -280,10 +291,10 @@ fun SupplierCatalogueScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
+            riseItem(0) {
                 BcSectionHeading(
                     title = "Products",
                     subtitle = "Manage your listings, prices and availability"
@@ -291,14 +302,14 @@ fun SupplierCatalogueScreen(
             }
 
             if (products.isEmpty()) {
-                item {
+                riseItem(1) {
                     PortalEmptyCard(
                         "No products yet",
                         "Tap Add Product to list your first item with a name, unit and price."
                     )
                 }
             } else {
-                items(products, key = { it.id }) { product ->
+                riseItems(products, key = { it.id }) { product ->
                     val stale = product.isStale()
                     BcCard {
                         Column(
@@ -329,20 +340,19 @@ fun SupplierCatalogueScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
+                                BcGlassButton(
                                     onClick = { openEditor(product) },
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Edit Price", fontSize = 12.sp)
                                 }
-                                OutlinedButton(
+                                BcGlassButton(
                                     onClick = { onDeleteProduct(product.id) },
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRose)
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(ImageVector.vectorResource(R.drawable.ph_trash_regular), contentDescription = null, tint = DangerRose, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Delete", fontSize = 12.sp)
+                                    Text("Delete", color = DangerRose, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -394,7 +404,7 @@ fun SupplierCatalogueScreen(
                 }
             },
             confirmButton = {
-                Button(
+                BcButton(
                     onClick = {
                         onSaveProduct(editingId, productName.trim(), productUnit.trim(), productPrice.toIntOrNull())
                         showDialog = false
@@ -424,13 +434,13 @@ fun SupplierQuotesScreen(
         refreshTestTag = "supplier_quotes_refresh",
         modifier = modifier
     ) {
-        item {
+        riseItem(0) {
             BcSectionHeading(
                 title = "Quote requests",
                 subtitle = "Customer requests for your products"
             )
         }
-        item {
+        riseItem(1) {
             PortalEmptyCard(
                 "No quote requests yet",
                 "When customers request quotes for your products they will appear here, with status updates and direct contact."
@@ -485,7 +495,21 @@ fun SupplierBusinessProfileScreen(
         refreshTestTag = "supplier_profile_refresh",
         modifier = modifier
     ) {
-        item {
+        riseItem(0) { BcCard { ThemeSetting(Modifier.padding(16.dp)) } }
+        riseItem(2) {
+            BcSolidButton(
+                label = LocalAppStrings.current.signOutButton,
+                icon = Icons.Rounded.Logout,
+                onClick = onSignOut,
+                container = DangerRose.copy(alpha = 0.12f),
+                content = DangerRose,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("supplier_sign_out_button")
+            )
+        }
+
+        riseItem(0) {
             BcCard {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BcSectionHeading(title = "Business details")
@@ -605,7 +629,7 @@ fun SupplierBusinessProfileScreen(
                         onVerify = onVerifyPhone
                     )
 
-                    Button(
+                    BcButton(
                         onClick = {
                             onSaveProfile(
                                 name,
@@ -643,7 +667,7 @@ fun SupplierBusinessProfileScreen(
             }
         }
 
-        item {
+        riseItem(1) {
             BcCard {
                 Row(
                     modifier = Modifier
@@ -670,18 +694,7 @@ fun SupplierBusinessProfileScreen(
             }
         }
 
-        item {
-            BcSolidButton(
-                label = LocalAppStrings.current.signOutButton,
-                icon = Icons.Rounded.Logout,
-                onClick = onSignOut,
-                container = DangerRose.copy(alpha = 0.12f),
-                content = DangerRose,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("supplier_sign_out_button")
-            )
-        }
+
     }
 }
 
@@ -695,7 +708,8 @@ private fun SupplierScaffold(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             PortalTopAppBar(
                 portalBadge = badge,
@@ -709,7 +723,7 @@ private fun SupplierScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )

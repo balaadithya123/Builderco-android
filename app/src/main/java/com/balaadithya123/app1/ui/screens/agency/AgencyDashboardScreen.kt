@@ -1,5 +1,18 @@
 package com.balaadithya123.app1.ui.screens.agency
 
+import com.balaadithya123.app1.ui.design.riseItem
+import androidx.compose.ui.graphics.Color
+import com.balaadithya123.app1.ui.design.ActionTile
+import com.balaadithya123.app1.ui.design.AvatarInitials
+import com.balaadithya123.app1.ui.design.CodeCard
+import com.balaadithya123.app1.ui.design.GlassSurface
+import com.balaadithya123.app1.ui.design.PortalStat
+import com.balaadithya123.app1.ui.design.StatGrid
+import com.balaadithya123.app1.ui.design.Token
+import com.balaadithya123.app1.R
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
+import com.balaadithya123.app1.ui.design.LocalBarClearance
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -26,6 +39,7 @@ fun AgencyDashboardScreen(
     onOpenTeam: () -> Unit,
     onOpenProjects: () -> Unit,
     onOpenLeads: () -> Unit,
+    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -58,7 +72,8 @@ fun AgencyDashboardScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Agency dashboard",
@@ -81,18 +96,18 @@ fun AgencyDashboardScreen(
                     .widthIn(max = 880.dp)
                     .fillMaxWidth()
                     .fillMaxHeight(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
             if (state.agencyDashLoading) {
-                item {
+                riseItem(0) {
                     BcDashboardSkeleton(contentPadding = PaddingValues(0.dp), rows = 3)
                 }
                 return@LazyColumn
             }
 
             if (!state.dashboardError.isNullOrBlank()) {
-                item {
+                riseItem(1) {
                     BcCard {
                         Text(
                             text = state.dashboardError,
@@ -104,113 +119,84 @@ fun AgencyDashboardScreen(
                 }
             }
 
-            // Agency Identity Hero Card
-            item {
-                BcCard {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(agencyName, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
-                                Text("$agencyLoc • Team Size: $teamBand", fontSize = 13.sp, color = BrandOrange, fontWeight = FontWeight.SemiBold)
+            riseItem(2) {
+                GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            AvatarInitials(agencyName)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(agencyName, style = BuilderTheme.type.wordmark, color = BuilderTheme.colors.ink, maxLines = 2)
+                                Text("$agencyLoc • Team size $teamBand", style = BuilderTheme.type.label, color = BuilderTheme.colors.accentText)
                                 if (!session?.email.isNullOrBlank()) {
-                                    Text(session!!.email, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        session!!.email,
+                                        style = BuilderTheme.type.caption,
+                                        color = BuilderTheme.colors.ink2,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                             if (agency?.verified == true) {
-                                BcPill("Verified", tone = BcTone.Trust)
+                                Token("Verified", tint = BuilderTheme.colors.ok)
                             }
                         }
-
                         if (!agency?.description.isNullOrBlank()) {
-                            Text(
-                                text = agency!!.description,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text(agency!!.description, style = BuilderTheme.type.label, color = BuilderTheme.colors.ink2)
                         }
                     }
                 }
             }
 
-            // KPI Metrics Row
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BcStatTile("${roster.size}", "Workers", Icons.Rounded.Groups, Modifier.weight(1f))
-                    BcStatTile("${roster.count { it.availableToday }}", "Available", Icons.Rounded.EventAvailable, Modifier.weight(1f))
-                    BcStatTile("${projects.size}", "Projects", Icons.Rounded.Assignment, Modifier.weight(1f))
-                    BcStatTile("${callbacks.size}", "Callbacks", Icons.Rounded.PhoneCallback, Modifier.weight(1f))
+            riseItem(3) {
+                StatGrid(
+                    stats = listOf(
+                        PortalStat("${roster.size}", "Workers", R.drawable.ph_users_three_regular),
+                        PortalStat("${roster.count { it.availableToday }}", "Available today", R.drawable.ph_user_regular),
+                        PortalStat("${projects.size}", "Projects", R.drawable.ph_clipboard_text_regular),
+                        PortalStat("${callbacks.size}", "Callbacks", R.drawable.ph_tray_regular)
+                    ),
+                    wide = LocalConfiguration.current.screenWidthDp >= 600
+                )
+            }
+
+            riseItem(4) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionTile(s.assignProjectBtn, R.drawable.ph_clipboard_text_regular, onOpenProjects, Modifier.weight(1f), projects.size, "agency_quick_projects")
+                    ActionTile(s.navTeam, R.drawable.ph_users_three_regular, onOpenTeam, Modifier.weight(1f), roster.size, "agency_quick_team")
                 }
             }
 
-            // Agency Invite Code Card (Copy + Share)
-            item {
-                BcCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(s.agencyInviteCodeTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(inviteCode, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = BrandOrange)
-                            Text(s.agencyInviteCodeSub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Row {
-                            IconButton(
-                                onClick = { copyToClipboard(context, "Agency Invite Code", inviteCode) },
-                                modifier = Modifier.testTag("agency_copy_code_button")
-                            ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy Agency Code", tint = BrandOrange)
-                            }
-                            IconButton(
-                                onClick = {
-                                    IntentActions.openWhatsApp(context, "", "Join $agencyName on Builderco with invite code: $inviteCode")
-                                },
-                                modifier = Modifier.testTag("agency_share_code_button")
-                            ) {
-                                Icon(Icons.Rounded.Share, contentDescription = "Share Agency Code", tint = WhatsAppGreen)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Quick Actions
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BcSolidButton(
-                        label = s.assignProjectBtn,
-                        icon = Icons.Rounded.AddTask,
-                        onClick = onOpenProjects,
-                        modifier = Modifier.weight(1f).testTag("agency_quick_projects")
-                    )
-                    BcSolidButton(
-                        label = "${s.navTeam} (${roster.size})",
-                        icon = Icons.Rounded.Groups,
-                        onClick = onOpenTeam,
-                        container = MaterialTheme.colorScheme.surfaceVariant,
-                        content = BrandOrange,
-                        modifier = Modifier.weight(1f).testTag("agency_quick_team")
-                    )
-                }
+            riseItem(5) {
+                CodeCard(
+                    title = s.agencyInviteCodeTitle,
+                    code = inviteCode,
+                    subtitle = s.agencyInviteCodeSub,
+                    copyIconRes = R.drawable.ph_copy_regular,
+                    shareIconRes = R.drawable.ph_share_network_regular,
+                    onCopy = { copyToClipboard(context, "Agency Invite Code", inviteCode) },
+                    onShare = {
+                        IntentActions.openWhatsApp(context, "", "Join $agencyName on Builderco with invite code: $inviteCode")
+                    },
+                    copyTag = "agency_copy_code_button",
+                    shareTag = "agency_share_code_button"
+                )
             }
 
             // Agency Quality / Completeness Score
-            item {
+            riseItem(6) {
                 BcSectionHeading(
                     title = "Agency readiness",
                     subtitle = "Keep your agency profile complete and ready for new work."
                 )
+                Spacer(Modifier.height(10.dp))
                 ProfileCompletenessCard(
                     title = "Agency Quality & Completeness",
                     items = completenessItems,
                     actionLabel = s.editAgencyProfile,
                     actionTestTag = "agency_edit_profile_shortcut",
-                    onActionClick = onOpenLeads
+                    onActionClick = onOpenProfile
                 )
             }
         }

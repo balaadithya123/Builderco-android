@@ -48,7 +48,7 @@ sealed interface AppRoute {
     data object RegisterRole : AppRoute
 
     @Serializable
-    data object Login : AppRoute
+    data class Login(val business: Boolean = false, val reason: String = "") : AppRoute
 
     // Dedicated Worker App Tabs & Screens
     @Serializable
@@ -75,6 +75,9 @@ sealed interface AppRoute {
 
     @Serializable
     data object AgencyAccount : AppRoute
+
+    @Serializable
+    data object AgencyProfile : AppRoute
 
     // Dedicated Supplier App Tabs & Screens
     @Serializable

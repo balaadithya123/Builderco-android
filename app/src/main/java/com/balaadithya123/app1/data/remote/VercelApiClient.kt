@@ -1099,7 +1099,7 @@ object VercelApiClient {
                 availableToday = available,
                 urgentToday = urgent,
                 awayUntil = obj["away_until"]?.jsonPrimitive?.contentOrNull,
-                phone = obj["phone"]?.jsonPrimitive?.contentOrNull ?: "9845012345",
+                phone = obj["phone"]?.jsonPrimitive?.contentOrNull ?: com.balaadithya123.app1.data.seed.SeedDirectory.DUMMY_PHONE,
                 dailyRate = obj["dailyRate"]?.jsonPrimitive?.intOrNull
                     ?: obj["daily_rate"]?.jsonPrimitive?.intOrNull
                     ?: 800,

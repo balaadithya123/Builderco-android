@@ -1,10 +1,25 @@
 package com.balaadithya123.app1
 
+import com.balaadithya123.app1.data.remote.GoogleSignIn
+import com.balaadithya123.app1.data.remote.GoogleSignInResult
+import com.balaadithya123.app1.ui.design.recordBackdrop
+import kotlinx.coroutines.launch
+import androidx.navigation.NavDestination
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -88,7 +103,8 @@ class MainActivity : ComponentActivity() {
                 }
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
-            val darkTheme = state.data.darkMode ?: false
+            // null means Auto: follow the phone.
+            val darkTheme = state.data.darkMode ?: isSystemInDarkTheme()
             SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                     .isAppearanceLightStatusBars = !darkTheme
@@ -105,7 +121,11 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background)
                 ) {
-                CompositionLocalProvider(LocalAppStrings provides appStrings) {
+                CompositionLocalProvider(
+                    LocalAppStrings provides appStrings,
+                    com.balaadithya123.app1.ui.design.LocalThemeControl provides
+                        com.balaadithya123.app1.ui.design.ThemeControl(state.data.darkMode, vm::setThemeMode)
+                ) {
                     BuildercoAppRoot(state = state, vm = vm)
                 }
                 }
@@ -205,7 +225,6 @@ private fun BuildercoAppRoot(
 
     // Role-based navigation driven directly by the DataStore user_role_preference ('Customer', 'Worker', 'Agency')
     val activeShellRole = state.activeRolePreference
-    var dismissedAuthPopup by remember { mutableStateOf(false) }
     var authReason by remember { mutableStateOf<String?>(null) }
     var pendingAuthAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -214,17 +233,20 @@ private fun BuildercoAppRoot(
         ContactGate(isSignedIn = isSignedIn) { reason, action ->
             authReason = reason
             pendingAuthAction = action
-            dismissedAuthPopup = false
         }
     }
 
     LaunchedEffect(state.data.authSession) {
         if (state.data.authSession != null) {
-            dismissedAuthPopup = false
             authReason = null
             pendingAuthAction?.invoke()
             pendingAuthAction = null
         }
+    }
+
+    // Removes the fake email-code session an earlier build could create.
+    LaunchedEffect(state.data.authSession?.accessToken) {
+        if (state.data.authSession?.accessToken == "demo-email-code") vm.signOut()
     }
 
     CompositionLocalProvider(
@@ -262,30 +284,12 @@ private fun BuildercoAppRoot(
                     vm = vm,
                     snackbarHostState = snackbarHostState,
                     pendingVoiceNav = pendingVoiceNav,
-                    onConsumeVoiceNav = { pendingVoiceNav = null }
+                    onConsumeVoiceNav = { pendingVoiceNav = null },
+                    authRequest = authReason,
+                    onAuthRequestShown = { authReason = null },
+                    onAuthAbandoned = { pendingAuthAction = null }
                 )
             }
-        }
-
-        if (state.data.authSession == null && !dismissedAuthPopup) {
-            AuthPopupDialog(
-                state = state,
-                currentLanguage = currentLanguage,
-                reason = authReason,
-                onOpenLanguagePicker = { showLanguageDialog = true },
-                onClearError = vm::clearAuthError,
-                onSignIn = vm::signIn,
-                onSignUpCustomer = vm::signUpCustomer,
-                onForgotPassword = vm::requestPasswordReset,
-                onRegisterWorker = vm::registerWorker,
-                onRegisterAgency = vm::registerAgency,
-                onRegisterSupplier = vm::registerSupplierAccount,
-                onDismiss = {
-                    dismissedAuthPopup = true
-                    pendingAuthAction = null
-                    authReason = null
-                }
-            )
         }
 
         state.phoneVerificationPhone?.let { phoneNumber ->
@@ -326,12 +330,16 @@ private fun CustomerAppShell(
     vm: AppViewModel,
     snackbarHostState: SnackbarHostState,
     pendingVoiceNav: VoiceNavRequest?,
-    onConsumeVoiceNav: () -> Unit
+    onConsumeVoiceNav: () -> Unit,
+    authRequest: String?,
+    onAuthRequestShown: () -> Unit,
+    onAuthAbandoned: () -> Unit
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val dest = backStackEntry?.destination
     val s = LocalAppStrings.current
+    val globalActionsNav = LocalGlobalAssistantActions.current
 
     LaunchedEffect(pendingVoiceNav) {
         when (pendingVoiceNav) {
@@ -372,15 +380,77 @@ private fun CustomerAppShell(
         }
     }
 
+    // A guest tapped something that needs an account.
+    LaunchedEffect(authRequest) {
+        if (authRequest != null) {
+            navController.navigate(AppRoute.Login(reason = authRequest)) { launchSingleTop = true }
+            onAuthRequestShown()
+        }
+    }
+
+    // Removing a saved pro can be undone.
+    val scope = rememberCoroutineScope()
+    val toggleSave: (String) -> Unit = { workerId ->
+        val saved = state.data.savedWorkers
+        val index = saved.indexOfFirst { it.workerId == workerId }
+        val removed = saved.getOrNull(index)
+        vm.toggleSavedWorker(workerId)
+        if (removed != null) {
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(
+                    message = "Removed from saved pros",
+                    actionLabel = "Undo",
+                    duration = SnackbarDuration.Short
+                )
+                if (result == SnackbarResult.ActionPerformed) vm.restoreSavedWorker(removed, index)
+            }
+        }
+    }
+
+    val reducedMotion = com.balaadithya123.app1.ui.theme.BuilderTheme.reducedMotion
+    val backdrop = com.balaadithya123.app1.ui.design.rememberBackdrop()
+
+    CompositionLocalProvider(com.balaadithya123.app1.ui.design.LocalBackdrop provides backdrop) {
     Scaffold(
         snackbarHost = { BuildercoSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (currentTopRoute != null) {
-                MobileBottomNavBar(
-                    currentRoute = currentTopRoute,
-                    dueReminderCount = dueReminderCount,
-                    onNavigate = navigateTopLevel
+                val dimens = com.balaadithya123.app1.ui.theme.BuilderTheme.dimens
+                val navItems = listOf(
+                    com.balaadithya123.app1.ui.design.BuilderNavItem(
+                        label = androidx.compose.ui.res.stringResource(R.string.nav_home),
+                        iconRes = if (currentTopRoute == AppRoute.Home) R.drawable.ph_house_fill else R.drawable.ph_house_regular,
+                        selected = currentTopRoute == AppRoute.Home,
+                        onClick = { navigateTopLevel(AppRoute.Home) }
+                    ),
+                    com.balaadithya123.app1.ui.design.BuilderNavItem(
+                        label = androidx.compose.ui.res.stringResource(R.string.nav_bookings),
+                        iconRes = if (currentTopRoute == AppRoute.Bookings) R.drawable.ph_calendar_blank_fill else R.drawable.ph_calendar_blank_regular,
+                        selected = currentTopRoute == AppRoute.Bookings,
+                        showBadge = dueReminderCount > 0,
+                        onClick = { navigateTopLevel(AppRoute.Bookings) }
+                    ),
+                    com.balaadithya123.app1.ui.design.BuilderNavItem(
+                        label = androidx.compose.ui.res.stringResource(R.string.nav_chat),
+                        iconRes = if (currentTopRoute == AppRoute.Messages) R.drawable.ph_chat_circle_fill else R.drawable.ph_chat_circle_regular,
+                        selected = currentTopRoute == AppRoute.Messages,
+                        onClick = { navigateTopLevel(AppRoute.Messages) }
+                    ),
+                    com.balaadithya123.app1.ui.design.BuilderNavItem(
+                        label = androidx.compose.ui.res.stringResource(R.string.nav_more),
+                        iconRes = R.drawable.ph_dots_three_regular,
+                        selected = currentTopRoute == AppRoute.MoreHub,
+                        onClick = { navigateTopLevel(AppRoute.MoreHub) }
+                    )
+                )
+                com.balaadithya123.app1.ui.design.GlassNavBar(
+                    items = navItems,
+                    onOrbClick = { globalActionsNav.onOpenVoiceAssistant() },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = dimens.navBottomInset)
                 )
             }
         }
@@ -388,14 +458,29 @@ private fun CustomerAppShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // The glass bar blurs what is recorded here.
+                .recordBackdrop(backdrop)
+                .background(MaterialTheme.colorScheme.background)
         ) {
+                CompositionLocalProvider(
+                    com.balaadithya123.app1.ui.design.LocalBarClearance provides
+                        innerPadding.calculateBottomPadding()
+                ) {
                 NavHost(
                     navController = navController,
                     startDestination = AppRoute.Home,
-                    enterTransition = { fadeIn(animationSpec = tween(150)) },
-                    exitTransition = { fadeOut(animationSpec = tween(120)) },
-                    popEnterTransition = { fadeIn(animationSpec = tween(150)) },
-                    popExitTransition = { fadeOut(animationSpec = tween(120)) }
+                    enterTransition = {
+                        tabSlideIn(initialState.destination, targetState.destination, false, reducedMotion)
+                    },
+                    exitTransition = {
+                        tabSlideOut(initialState.destination, targetState.destination, false, reducedMotion)
+                    },
+                    popEnterTransition = {
+                        tabSlideIn(initialState.destination, targetState.destination, true, reducedMotion)
+                    },
+                    popExitTransition = {
+                        tabSlideOut(initialState.destination, targetState.destination, true, reducedMotion)
+                    }
                 ) {
                     composable<AppRoute.Home> {
                         HomeScreen(
@@ -409,7 +494,7 @@ private fun CustomerAppShell(
                             },
                             onOpenProfileHub = {
                                 if (state.data.authSession == null) {
-                                    navController.navigate(AppRoute.Login)
+                                    navController.navigate(AppRoute.Login())
                                 } else {
                                     navigateTopLevel(AppRoute.MoreHub)
                                 }
@@ -417,7 +502,7 @@ private fun CustomerAppShell(
                             onOpenMaterials = { category ->
                                 navController.navigate(AppRoute.Materials(initialCategory = category))
                             },
-                            onToggleSaveWorker = vm::toggleSavedWorker,
+                            onToggleSaveWorker = toggleSave,
                             onOpenFilters = { query ->
                                 navController.navigate(
                                     AppRoute.Search(
@@ -464,7 +549,13 @@ private fun CustomerAppShell(
                             onSaveCustomerProfile = vm::saveCustomerProfile,
                             onToggleTheme = vm::toggleDarkMode,
                             onSignOut = vm::signOut,
-                            onNavigate = { route -> navController.navigate(route) },
+                            onNavigate = { route ->
+                                if (route == AppRoute.Bookings) {
+                                    navigateTopLevel(route)
+                                } else {
+                                    navController.navigate(route)
+                                }
+                            },
                             onVerifyPhone = vm::startPhoneVerification
                         )
                     }
@@ -481,7 +572,7 @@ private fun CustomerAppShell(
                                 navController.navigate(AppRoute.WorkerProfile(workerId))
                             },
                             onOpenRateGuide = { navController.navigate(AppRoute.RateGuide) },
-                            onToggleSaveWorker = vm::toggleSavedWorker,
+                            onToggleSaveWorker = toggleSave,
                             onAddRating = vm::addRating
                         )
                     }
@@ -492,7 +583,7 @@ private fun CustomerAppShell(
                             workerId = args.workerId,
                             data = state.data,
                             onBack = { navController.popBackStack() },
-                            onToggleSave = vm::toggleSavedWorker,
+                            onToggleSave = toggleSave,
                             onUpdateNote = vm::updateSavedWorkerNote,
                             onRequestCallback = vm::createCallbackRequest,
                             onRecordView = vm::recordWorkerView,
@@ -508,7 +599,7 @@ private fun CustomerAppShell(
                                 navController.navigate(AppRoute.WorkerProfile(workerId))
                             },
                             onUpdateNote = vm::updateSavedWorkerNote,
-                            onRemoveSaved = vm::toggleSavedWorker
+                            onRemoveSaved = toggleSave
                         )
                     }
 
@@ -575,31 +666,101 @@ private fun CustomerAppShell(
                         )
                     }
 
-                    composable<AppRoute.Login> {
-                        LoginScreen(
-                            state = state,
-                            onBack = { navController.popBackStack() },
+                    composable<AppRoute.Login> { entry ->
+                        val args = entry.toRoute<AppRoute.Login>()
+                        // Close the screen once signed in; forget the pending tap if left without.
+                        LaunchedEffect(state.data.authSession) {
+                            if (state.data.authSession != null) navController.popBackStack()
+                        }
+                        val signedIn by rememberUpdatedState(state.data.authSession != null)
+                        DisposableEffect(Unit) {
+                            onDispose { if (!signedIn) onAuthAbandoned() }
+                        }
+                        val activityContext = androidx.compose.ui.platform.LocalContext.current
+                        val googleScope = rememberCoroutineScope()
+                        var googleBusy by remember { mutableStateOf(false) }
+                        com.balaadithya123.app1.ui.design.auth.SignInScreen(
+                            business = args.business,
+                            reason = args.reason,
+                            initialEmail = state.data.rememberedEmail,
+                            initialRemember = state.data.rememberMe,
+                            loading = state.authLoading || googleBusy,
+                            error = state.authError,
                             onClearError = vm::clearAuthError,
-                            onSignIn = vm::signIn,
-                            onSignUpCustomer = vm::signUpCustomer,
+                            onSignIn = { email, password, keep -> vm.signIn(email, password, keep) {} },
+                            onSignUp = { form ->
+                                vm.signUpCustomer(
+                                    form.name,
+                                    form.phone,
+                                    form.email,
+                                    form.password,
+                                    form.addressLine1,
+                                    form.addressLine2,
+                                    form.area,
+                                    form.city,
+                                    form.state,
+                                    form.pincode
+                                ) {}
+                            },
                             onForgotPassword = vm::requestPasswordReset,
-                            onSignedInRoute = { role ->
-                                // Worker and Agency roles automatically swap via DataStore activeRolePreference to WorkerDashboard / AgencyDashboard.
-                                if (role == UserRole.CUSTOMER) {
-                                    navController.navigate(AppRoute.Home) {
-                                        popUpTo(AppRoute.Home) { inclusive = true }
+                            onRegisterBusiness = { navController.navigate(AppRoute.RegisterRole) },
+                            onGoogle = {
+                                if (!googleBusy) {
+                                    googleBusy = true
+                                    googleScope.launch {
+                                        try {
+                                            when (val result = GoogleSignIn.request(activityContext)) {
+                                                is GoogleSignInResult.Success ->
+                                                    vm.signInWithGoogle(result.idToken, result.rawNonce)
+                                                is GoogleSignInResult.Failure -> vm.showAuthError(result.message)
+                                                GoogleSignInResult.Cancelled -> Unit
+                                            }
+                                        } finally {
+                                            googleBusy = false
+                                        }
                                     }
                                 }
                             },
-                            onOpenRegisterWorkerOrAgency = {
-                                navController.navigate(AppRoute.RegisterRole) {
-                                    popUpTo(AppRoute.Login) { inclusive = true }
-                                }
-                            }
+                            googleEnabled = BuildConfig.GOOGLE_SIGNIN_ENABLED,
+                            onBack = { navController.popBackStack() }
                         )
-                }
+                    }
             }
+                }
         }
+    }
     }
 }
 
+
+/** Position of a bottom-bar tab, or null for pushed screens. */
+private fun tabIndex(destination: NavDestination): Int? = when {
+    destination.hasRoute<AppRoute.Home>() -> 0
+    destination.hasRoute<AppRoute.Bookings>() -> 1
+    destination.hasRoute<AppRoute.Messages>() -> 2
+    destination.hasRoute<AppRoute.MoreHub>() -> 3
+    else -> null
+}
+
+/** +1 moves in from the right, -1 from the left, matching where the user is going. */
+private fun slideDirection(from: NavDestination, to: NavDestination, pop: Boolean): Int {
+    val a = tabIndex(from)
+    val b = tabIndex(to)
+    return when {
+        a != null && b != null -> if (b > a) 1 else -1
+        pop -> -1
+        else -> 1
+    }
+}
+
+private fun tabSlideIn(from: NavDestination, to: NavDestination, pop: Boolean, reduced: Boolean): EnterTransition {
+    if (reduced) return fadeIn(tween(120))
+    val direction = slideDirection(from, to, pop)
+    return slideInHorizontally(tween(300)) { it / 5 * direction } + fadeIn(tween(220))
+}
+
+private fun tabSlideOut(from: NavDestination, to: NavDestination, pop: Boolean, reduced: Boolean): ExitTransition {
+    if (reduced) return fadeOut(tween(90))
+    val direction = slideDirection(from, to, pop)
+    return slideOutHorizontally(tween(300)) { -it / 5 * direction } + fadeOut(tween(150))
+}

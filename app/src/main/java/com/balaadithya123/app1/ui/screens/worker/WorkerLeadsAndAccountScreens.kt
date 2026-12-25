@@ -1,5 +1,15 @@
 package com.balaadithya123.app1.ui.screens.worker
 
+import com.balaadithya123.app1.ui.design.riseItems
+import com.balaadithya123.app1.ui.design.riseItem
+import com.balaadithya123.app1.ui.design.BcGlassButton
+import com.balaadithya123.app1.ui.design.BcChip
+import com.balaadithya123.app1.ui.design.BcButton
+import com.balaadithya123.app1.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.ThemeSetting
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -59,7 +69,8 @@ fun WorkerLeadsScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Leads & jobs",
@@ -72,10 +83,10 @@ fun WorkerLeadsScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
+            riseItem(0) {
                     BcFormField(
                         value = search,
                         onValueChange = { search = it },
@@ -85,13 +96,13 @@ fun WorkerLeadsScreen(
                 )
             }
 
-            item {
+            riseItem(1) {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf("all" to "All (${state.workerCallbacks.size})", "new" to "New", "contacted" to "Contacted", "closed" to "Closed").forEach { (key, label) ->
-                        FilterChip(
+                        BcChip(
                             selected = statusFilter == key,
                             onClick = { statusFilter = key },
                             label = { Text(label) }
@@ -101,7 +112,7 @@ fun WorkerLeadsScreen(
             }
 
             if (filteredCallbacks.isEmpty()) {
-                item {
+                riseItem(2) {
                     PortalEmptyCard(
                         "No callback leads found",
                         if (state.workerCallbacks.isEmpty()) "Client callback requests from your public Builderco profile appear here."
@@ -109,7 +120,7 @@ fun WorkerLeadsScreen(
                     )
                 }
             } else {
-                items(filteredCallbacks, key = { it.id }) { cb ->
+                riseItems(filteredCallbacks, key = { it.id }) { cb ->
                     BcCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -125,9 +136,9 @@ fun WorkerLeadsScreen(
                             if (cb.notes.isNotBlank()) {
                                 Text("Notes: ${cb.notes}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("new", "contacted", "closed").forEach { st ->
-                                    FilterChip(
+                                    BcChip(
                                         selected = cb.status == st,
                                         onClick = { onUpdateCallbackStatus(cb.id, st) },
                                         label = { Text(st.replaceFirstChar { it.uppercase() }, fontSize = 11.sp) }
@@ -135,26 +146,26 @@ fun WorkerLeadsScreen(
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
+                                BcGlassButton(
                                     onClick = { IntentActions.dialWorker(context, cb.clientPhone) },
                                     modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(ImageVector.vectorResource(R.drawable.ph_phone_fill), contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text("Call", fontSize = 12.sp)
                                 }
-                                OutlinedButton(
+                                BcGlassButton(
                                     onClick = {
                                         IntentActions.openWhatsApp(context, cb.clientPhone, "Hi ${cb.clientName}, regarding your request on Builderco: ${cb.serviceNeeded}")
                                     },
                                     modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Chat, contentDescription = null, tint = WhatsAppGreen, modifier = Modifier.size(16.dp))
+                                    Icon(ImageVector.vectorResource(R.drawable.ph_whatsapp_logo_fill), contentDescription = null, tint = WhatsAppGreen, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text("WhatsApp", color = WhatsAppGreen, fontSize = 12.sp)
                                 }
                                 IconButton(onClick = { onDeleteCallback(cb.id) }) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Callback", tint = DangerRose)
+                                    Icon(ImageVector.vectorResource(R.drawable.ph_trash_regular), contentDescription = "Delete Callback", tint = DangerRose)
                                 }
                             }
                         }
@@ -169,7 +180,7 @@ fun WorkerLeadsScreen(
                 val completedProjects = state.workerProjects.filter {
                     it.status.equals("completed", ignoreCase = true) || it.status.equals("done", ignoreCase = true)
                 }
-                item {
+                riseItem(3) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         "Agency Assigned Projects (${activeProjects.size} Active)",
@@ -178,17 +189,17 @@ fun WorkerLeadsScreen(
                         fontSize = 16.sp
                     )
                 }
-                items(activeProjects, key = { "lead-proj-${it.id}" }) { proj ->
+                riseItems(activeProjects, key = { "lead-proj-${it.id}" }) { proj ->
                     AssignedProjectCard(
                         project = proj,
                         onCallClient = { phone -> IntentActions.dialWorker(context, phone) },
                         onWhatsAppClient = { phone, msg -> IntentActions.openWhatsApp(context, phone, msg) },
                         onUpdateStatus = onUpdateProjectStatus,
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier
                     )
                 }
                 if (completedProjects.isNotEmpty()) {
-                    item {
+                    riseItem(4) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "Completed Projects (${completedProjects.size})",
@@ -198,13 +209,13 @@ fun WorkerLeadsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    items(completedProjects, key = { "lead-done-${it.id}" }) { proj ->
+                    riseItems(completedProjects, key = { "lead-done-${it.id}" }) { proj ->
                         AssignedProjectCard(
                             project = proj,
                             onCallClient = { phone -> IntentActions.dialWorker(context, phone) },
                             onWhatsAppClient = { phone, msg -> IntentActions.openWhatsApp(context, phone, msg) },
                             onUpdateStatus = onUpdateProjectStatus,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier
                         )
                     }
                 }
@@ -259,7 +270,8 @@ fun WorkerAccountScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Worker profile",
@@ -269,10 +281,53 @@ fun WorkerAccountScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            riseItem(0) {
+                BcCard {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { globalActions.onOpenLanguagePicker() }
+                                .padding(vertical = 6.dp)
+                                .testTag("worker_language_picker_row"),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(s.appLanguageLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(
+                                    "${activeLang.nativeLabel} (${activeLang.englishLabel})",
+                                    fontSize = 12.sp,
+                                    color = BrandOrange,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Icon(Icons.Rounded.Translate, contentDescription = s.appLanguageLabel, tint = BrandOrange, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        HorizontalDivider()
+                        ThemeSetting()
+                        HorizontalDivider()
+                        BcGlassButton(
+                            onClick = onSignOut,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("worker_sign_out_button")
+                        ) {
+                            Icon(Icons.Rounded.Logout, contentDescription = null, tint = DangerRose, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(s.signOutButton, color = DangerRose, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+
+            riseItem(0) {
                 BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(s.editWorkerProfile, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -297,7 +352,7 @@ fun WorkerAccountScreen(
                         Text("Trade Category", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Electrician", "Plumber", "Carpenter", "Painting", "Cleaning", "AC Repair", "Mason", "Appliance Repair").forEach { trade ->
-                                FilterChip(selected = category.equals(trade, ignoreCase = true), onClick = { category = trade }, label = { Text(s.categoryLabel(trade)) })
+                                BcChip(selected = category.equals(trade, ignoreCase = true), onClick = { category = trade }, label = { Text(s.categoryLabel(trade)) })
                             }
                         }
 
@@ -329,7 +384,7 @@ fun WorkerAccountScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Button(
+                        BcButton(
                             onClick = { onSaveProfile(name, phone, category, locality, experience, services, about) },
                             enabled = name.isNotBlank() && !state.workerDashLoading,
                             colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
@@ -352,11 +407,11 @@ fun WorkerAccountScreen(
                 }
             }
 
-            item {
+            riseItem(1) {
                 Text("Worker Tools & Settings", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandOrange)
             }
 
-            item {
+            riseItem(2) {
                 WorkerToolRow(
                     title = "Set Your Rates",
                     subtitle = "Publish transparent per-service ranges on your public profile",
@@ -365,7 +420,7 @@ fun WorkerAccountScreen(
                     onClick = onOpenRates
                 )
             }
-            item {
+            riseItem(3) {
                 WorkerToolRow(
                     title = "Portfolio Photo Screener",
                     subtitle = "Check 6-point quality & moderation rules",
@@ -374,7 +429,7 @@ fun WorkerAccountScreen(
                     onClick = { onNavigate(AppRoute.PortfolioScreener) }
                 )
             }
-            item {
+            riseItem(4) {
                 WorkerToolRow(
                     title = "Local Fair Rate Guide",
                     subtitle = "Benchmark local 25th–75th percentile rates",
@@ -383,7 +438,7 @@ fun WorkerAccountScreen(
                     onClick = { onNavigate(AppRoute.RateGuide) }
                 )
             }
-            item {
+            riseItem(5) {
                 WorkerToolRow(
                     title = "Material Suppliers Directory",
                     subtitle = "Wholesale cement, sand & electrical supply quotes",
@@ -393,62 +448,6 @@ fun WorkerAccountScreen(
                 )
             }
 
-            item {
-                BcCard {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { globalActions.onOpenLanguagePicker() }
-                                .padding(vertical = 6.dp)
-                                .testTag("worker_language_picker_row"),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(s.appLanguageLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(
-                                    "${activeLang.nativeLabel} (${activeLang.englishLabel})",
-                                    fontSize = 12.sp,
-                                    color = BrandOrange,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(Icons.Rounded.Translate, contentDescription = s.appLanguageLabel, tint = BrandOrange, modifier = Modifier.size(18.dp))
-                                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        HorizontalDivider()
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(s.darkThemeTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(s.darkThemeSubtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(
-                                checked = effectiveDark,
-                                onCheckedChange = { onToggleTheme(effectiveDark) },
-                                modifier = Modifier.testTag("worker_theme_switch")
-                            )
-                        }
-                        HorizontalDivider()
-                        OutlinedButton(
-                            onClick = onSignOut,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("worker_sign_out_button")
-                        ) {
-                            Icon(Icons.Rounded.Logout, contentDescription = null, tint = DangerRose, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(s.signOutButton, color = DangerRose, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
         }
     }
 }

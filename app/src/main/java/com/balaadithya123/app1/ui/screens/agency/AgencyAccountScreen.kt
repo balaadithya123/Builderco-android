@@ -1,5 +1,16 @@
 package com.balaadithya123.app1.ui.screens.agency
 
+import com.balaadithya123.app1.ui.design.GlassSurface
+import com.balaadithya123.app1.ui.design.AvatarInitials
+import com.balaadithya123.app1.ui.design.riseItems
+import com.balaadithya123.app1.ui.design.riseItem
+import com.balaadithya123.app1.ui.design.BcChip
+import com.balaadithya123.app1.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.ThemeSetting
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +41,8 @@ import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.i18n.LocalGlobalAssistantActions
 import com.balaadithya123.app1.ui.theme.*
 
+enum class AgencyAccountSection { Leads, Profile }
+
 @Composable
 fun AgencyAccountScreen(
     state: AppUiState,
@@ -49,7 +62,8 @@ fun AgencyAccountScreen(
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onVerifyPhone: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    section: AgencyAccountSection = AgencyAccountSection.Leads
 ) {
     val context = LocalContext.current
     val session = state.data.authSession
@@ -59,8 +73,6 @@ fun AgencyAccountScreen(
     val s = LocalAppStrings.current
     val globalActions = LocalGlobalAssistantActions.current
     val activeLang = AppLanguage.fromCode(state.data.appLanguageCode)
-
-    var sectionTab by remember { mutableStateOf(0) } // 0 = Callbacks, 1 = Edit Profile & Account
 
     var agencyName by remember(agency?.name, session?.name) {
         mutableStateOf(agency?.name ?: session?.name.orEmpty())
@@ -96,11 +108,12 @@ fun AgencyAccountScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
-                title = "Leads & agency",
-                subtitle = agency?.name ?: session?.name,
+                title = if (section == AgencyAccountSection.Leads) "Leads" else "Profile",
+                subtitle = if (section == AgencyAccountSection.Leads) "${callbacks.size} callback${if (callbacks.size == 1) "" else "s"}" else "Account and settings",
                 actionIcon = Icons.Rounded.Refresh,
                 actionContentDescription = "Refresh agency account",
                 actionTestTag = "agency_account_refresh",
@@ -110,34 +123,20 @@ fun AgencyAccountScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = sectionTab == 0,
-                        onClick = { sectionTab = 0 },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Callbacks (${callbacks.size})") }
-                    SegmentedButton(
-                        selected = sectionTab == 1,
-                        onClick = { sectionTab = 1 },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Profile & Settings") }
-                }
-            }
 
-            if (sectionTab == 0) {
+            if (section == AgencyAccountSection.Leads) {
                 if (callbacks.isEmpty()) {
-                    item {
+                    riseItem(1) {
                         PortalEmptyCard(
                             "No agency callbacks yet",
                             "Customer callback requests directed to workers in your agency appear here."
                         )
                     }
                 } else {
-                    items(callbacks, key = { it.id }) { cb ->
+                    riseItems(callbacks, key = { it.id }) { cb ->
                         BcCard {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
@@ -153,13 +152,13 @@ fun AgencyAccountScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                      BcSolidButton(
                                          label = "Call Client",
-                                         icon = Icons.Rounded.Phone,
+                                         icon = ImageVector.vectorResource(R.drawable.ph_phone_fill),
                                          onClick = { IntentActions.dialWorker(context, cb.clientPhone) },
                                          modifier = Modifier.weight(1f)
                                      )
                                      BcSolidButton(
                                          label = "WhatsApp",
-                                         icon = Icons.Rounded.Chat,
+                                         icon = ImageVector.vectorResource(R.drawable.ph_whatsapp_logo_fill),
                                          onClick = {
                                              IntentActions.openWhatsApp(context, cb.clientPhone, "Hi ${cb.clientName}, calling from ${agencyName} regarding ${cb.serviceNeeded}")
                                          },
@@ -167,9 +166,9 @@ fun AgencyAccountScreen(
                                          modifier = Modifier.weight(1f)
                                      )
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("new" to "New", "contacted" to "Mark Contacted", "closed" to "Mark Resolved").forEach { (st, lbl) ->
-                                        FilterChip(
+                                        BcChip(
                                             selected = cb.status == st,
                                             onClick = { onUpdateCallbackStatus(cb.id, st) },
                                             label = { Text(lbl, fontSize = 11.sp) }
@@ -181,7 +180,45 @@ fun AgencyAccountScreen(
                     }
                 }
             } else {
-                item {
+                riseItem(0) {
+                    GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            AvatarInitials(agencyName.ifBlank { "Agency" })
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(agencyName.ifBlank { "Your agency" }, style = BuilderTheme.type.wordmark, color = BuilderTheme.colors.ink, maxLines = 2)
+                                Text(email.ifBlank { phone }, style = BuilderTheme.type.label, color = BuilderTheme.colors.ink2, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+
+                riseItem(1) {
+                    BcCard {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            BcListRow(
+                                icon = Icons.Rounded.Translate,
+                                title = s.appLanguageLabel,
+                                subtitle = "${activeLang.nativeLabel} (${activeLang.englishLabel})",
+                                testTag = "agency_language_picker_row",
+                                onClick = globalActions.onOpenLanguagePicker
+                            )
+                            HorizontalDivider()
+                            ThemeSetting()
+                            HorizontalDivider()
+                            BcSolidButton(
+                                label = s.signOutButton,
+                                icon = Icons.Rounded.Logout,
+                                onClick = onSignOut,
+                                container = DangerRose.copy(alpha = 0.12f),
+                                content = DangerRose,
+                                modifier = Modifier.fillMaxWidth().testTag("agency_sign_out_button")
+                            )
+                        }
+                    }
+                }
+
+                riseItem(2) {
                     BcCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             BcSectionHeading(title = s.editAgencyProfile)
@@ -207,7 +244,7 @@ fun AgencyAccountScreen(
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("Electrician", "Plumber", "Carpenter", "Painting", "Cleaning", "AC Repair", "Mason").forEach { trade ->
                                     val active = selectedCategories.any { it.equals(trade, ignoreCase = true) }
-                                    FilterChip(
+                                    BcChip(
                                         selected = active,
                                         onClick = {
                                             selectedCategories = if (active) {
@@ -224,7 +261,7 @@ fun AgencyAccountScreen(
                             Text("Team Size Band", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("2-5", "6-15", "15+").forEach { band ->
-                                    FilterChip(selected = teamSizeBand == band, onClick = { teamSizeBand = band }, label = { Text("$band Pros") })
+                                    BcChip(selected = teamSizeBand == band, onClick = { teamSizeBand = band }, label = { Text("$band Pros") })
                                 }
                             }
 
@@ -262,44 +299,6 @@ fun AgencyAccountScreen(
                     }
                 }
 
-                item {
-                    BcCard {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            BcListRow(
-                                icon = Icons.Rounded.Translate,
-                                title = s.appLanguageLabel,
-                                subtitle = "${activeLang.nativeLabel} (${activeLang.englishLabel})",
-                                testTag = "agency_language_picker_row",
-                                onClick = globalActions.onOpenLanguagePicker
-                            )
-                            HorizontalDivider()
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text(s.darkThemeTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                    Text(s.darkThemeSubtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Switch(
-                                    checked = effectiveDark,
-                                    onCheckedChange = { onToggleTheme(effectiveDark) },
-                                    modifier = Modifier.testTag("agency_theme_switch")
-                                )
-                            }
-                            HorizontalDivider()
-                            BcSolidButton(
-                                label = s.signOutButton,
-                                icon = Icons.Rounded.Logout,
-                                onClick = onSignOut,
-                                container = DangerRose.copy(alpha = 0.12f),
-                                content = DangerRose,
-                                modifier = Modifier.fillMaxWidth().testTag("agency_sign_out_button")
-                            )
-                        }
-                    }
-                }
             }
         }
     }

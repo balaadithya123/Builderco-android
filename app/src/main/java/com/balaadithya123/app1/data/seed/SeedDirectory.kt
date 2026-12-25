@@ -4,6 +4,12 @@ import com.balaadithya123.app1.data.model.*
 import java.time.LocalDate
 
 object SeedDirectory {
+    /** Demo / seed data placeholder — no real person is behind this. */
+    const val DUMMY_PHONE = "911-demo"
+
+    /** Returns true exactly for the dummy phone used in seed data. */
+    fun isDummyPhone(phone: String): Boolean = phone == DUMMY_PHONE
+
     val popularLocalities = listOf(
         "Chennai",
         "Indiranagar, Bangalore",
@@ -26,7 +32,7 @@ object SeedDirectory {
             verified = true,
             availableToday = true,
             urgentToday = true,
-            phone = "9845012345",
+            phone = DUMMY_PHONE,
             dailyRate = 800,
             about = "Certified residential and commercial electrician with 8+ years in wiring, MCB panels, inverter setup, smart switches, and fault diagnostics.",
             services = listOf("Wiring & Rewiring", "MCB & Fuse Box", "Inverter Backup", "Fan & Light Fitting"),
@@ -48,7 +54,7 @@ object SeedDirectory {
             verified = true,
             availableToday = true,
             urgentToday = false,
-            phone = "9845023456",
+            phone = DUMMY_PHONE,
             dailyRate = 900,
             about = "Specialized in concealed pipe leak detection, bathroom fittings, geyser installation, pressure pump servicing, and overhead tank cleaning.",
             services = listOf("Leak Detection", "Tap & Mixer Setup", "Geyser Fitting", "Water Motor Repair"),
@@ -69,7 +75,7 @@ object SeedDirectory {
             verified = true,
             availableToday = false,
             urgentToday = false,
-            phone = "9845034567",
+            phone = DUMMY_PHONE,
             dailyRate = 1050,
             about = "Master craftsman for custom teak doors, modular kitchen alignment, hydraulic beds, sliding wardrobes, and lock replacement.",
             services = listOf("Custom Wardrobe", "Modular Kitchen", "Door Alignment", "Furniture Assembly"),
@@ -91,7 +97,7 @@ object SeedDirectory {
             verified = true,
             availableToday = true,
             urgentToday = true,
-            phone = "9845045678",
+            phone = DUMMY_PHONE,
             dailyRate = 750,
             about = "Dust-free interior wall painting, exterior weather-coat, terrace waterproofing, texture accent walls, and wood polishing.",
             services = listOf("Interior Painting", "Waterproofing", "Texture Walls", "Wood Polishing"),
@@ -112,78 +118,15 @@ object SeedDirectory {
             verified = true,
             availableToday = true,
             urgentToday = true,
-            phone = "9845056789",
+            phone = DUMMY_PHONE,
             dailyRate = 650,
             about = "Complete 2BHK/3BHK deep home cleaning, chimney & kitchen degreasing, sofa foam shampooing, and move-in sanitization.",
             services = listOf("Full Home Deep Clean", "Kitchen Degreasing", "Sofa Shampooing", "Bathroom Descaling"),
             portfolioLabels = listOf("3BHK Move-in Clean", "Chimney Hood Degrease", "Marble Floor Buffing"),
             distanceKm = 1.5,
-            replyMinutes = 6,
-            whatsappClicks7d = 31,
-            confirmedJobs = 45
-        ),
-        Worker(
-            id = "w6",
-            name = "Karthik AC & Cooling",
-            category = "AC Repair",
-            locality = "Koramangala, Bangalore",
-            experienceYears = 9,
-            rating = 4.8,
-            reviewsCount = 55,
-            verified = true,
-            availableToday = true,
-            urgentToday = true,
-            phone = "9845067890",
-            dailyRate = 950,
-            about = "Split & inverter AC jet-pump servicing, R32/R410 refrigerant charging, PCB troubleshooting, and copper piping.",
-            services = listOf("Jet AC Servicing", "Gas Top-up", "Split Uninstallation", "PCB Diagnostics"),
-            portfolioLabels = listOf("Foam Jet Coil Wash", "Outdoor Condenser Mount", "Copper Line Brazing"),
-            distanceKm = 2.8,
-            replyMinutes = 9,
-            whatsappClicks7d = 21,
-            confirmedJobs = 31
-        ),
-        Worker(
-            id = "w7",
-            name = "Vikram Masonry Works",
-            category = "Mason",
-            locality = "HSR Layout, Bangalore",
-            experienceYears = 14,
-            rating = 4.7,
-            reviewsCount = 33,
-            verified = true,
-            availableToday = true,
-            urgentToday = false,
-            phone = "9845078901",
-            dailyRate = 1100,
-            about = "Tile laying, bathroom waterproofing grouting, plastering, brick partition walls, and granite countertop fixing.",
-            services = listOf("Tile Fixing", "Plaster & Patchwork", "Waterproof Grout", "Granite Platform"),
-            portfolioLabels = listOf("Vitrified Tile Floor", "Bathroom Epoxy Grouting"),
-            distanceKm = 4.2,
-            replyMinutes = 18,
-            whatsappClicks7d = 9,
-            confirmedJobs = 16
-        ),
-        Worker(
-            id = "w8",
-            name = "Arjun Appliance Tech",
-            category = "Appliance Repair",
-            locality = "Mylapore, Chennai",
-            experienceYears = 5,
-            rating = 4.4,
-            reviewsCount = 19,
-            verified = false,
-            availableToday = true,
-            urgentToday = false,
-            phone = "9845089012",
-            dailyRate = 700,
-            about = "Front-load washing machine drum bearing replacement, microwave magnetron repair, and refrigerator thermostat calibration.",
-            services = listOf("Washing Machine", "Refrigerator Cooling", "Microwave Oven", "RO Pump"),
-            portfolioLabels = listOf("LG Front Load Drum"),
-            distanceKm = 2.0,
-            replyMinutes = 20,
-            whatsappClicks7d = 6,
-            confirmedJobs = 9
+            replyMinutes = 12,
+            whatsappClicks7d = 16,
+            confirmedJobs = 19
         )
     )
 
@@ -192,7 +135,7 @@ object SeedDirectory {
             id = "ag1",
             name = "Metro Electricals Chennai",
             contactPersonName = "Prakash Raj",
-            phone = "9840112233",
+            phone = DUMMY_PHONE,
             email = "team@metroelectricals.in",
             location = "Adyar, Chennai",
             categories = listOf("Electrician", "AC Repair"),
@@ -208,7 +151,7 @@ object SeedDirectory {
             id = "ag2",
             name = "Southern Woodcraft Co",
             contactPersonName = "Deepak Nair",
-            phone = "9840998877",
+            phone = DUMMY_PHONE,
             email = "hello@southernwoodcraft.in",
             location = "Velachery, Chennai",
             categories = listOf("Carpenter", "Painting"),
@@ -233,7 +176,7 @@ object SeedDirectory {
             deliveryRadiusKm = 25,
             servicePincodes = listOf("600032", "600020", "600042"),
             contactName = "Murugan",
-            phone = "9845111111",
+            phone = DUMMY_PHONE,
             rating = 4.8,
             products = listOf(
                 SupplierProduct("p1", "Double-Washed M-Sand", "cubic ft", 58, LocalDate.now().minusDays(2).toString()),
@@ -251,7 +194,7 @@ object SeedDirectory {
             deliveryRadiusKm = 18,
             servicePincodes = listOf("600020", "600017", "600028"),
             contactName = "Senthil",
-            phone = "9845222222",
+            phone = DUMMY_PHONE,
             rating = 4.9,
             products = listOf(
                 SupplierProduct("p4", "UltraTech PPC Cement 50kg", "bag", 395, LocalDate.now().minusDays(1).toString()),
@@ -268,7 +211,7 @@ object SeedDirectory {
             deliveryRadiusKm = 30,
             servicePincodes = listOf("560102", "560034", "560076"),
             contactName = "Raju",
-            phone = "9845333333",
+            phone = DUMMY_PHONE,
             rating = 4.7,
             products = listOf(
                 SupplierProduct("p6", "Chamber Wire-Cut Red Brick", "piece", 11, LocalDate.now().minusDays(5).toString()),
@@ -285,7 +228,7 @@ object SeedDirectory {
             deliveryRadiusKm = 35,
             servicePincodes = listOf("560066", "560037", "560048"),
             contactName = "Harish",
-            phone = "9845444444",
+            phone = DUMMY_PHONE,
             rating = 4.9,
             products = listOf(
                 SupplierProduct("p8", "Tata Tiscon 12mm Fe550D", "kg", 72, LocalDate.now().toString()),
@@ -326,8 +269,8 @@ object SeedDirectory {
     )
 
     val defaultCallbacks = listOf(
-        CallbackRequest("cb1", "w1", "Ramesh Kumar", "Karthikeyan S", "9841055443", "MCB keeps tripping in kitchen", "Today 4–6 PM", "3-phase meter box near gate", "new"),
-        CallbackRequest("cb2", "w2", "Suresh Murthy", "Divya Menon", "9841077665", "Overhead tank float valve leak", "Tomorrow morning", "Ask for terrace key at security", "contacted")
+        CallbackRequest("cb1", "w1", "Ramesh Kumar", "Karthikeyan S", DUMMY_PHONE, "MCB keeps tripping in kitchen", "Today 4–6 PM", "3-phase meter box near gate", "new"),
+        CallbackRequest("cb2", "w2", "Suresh Murthy", "Divya Menon", DUMMY_PHONE, "Overhead tank float valve leak", "Tomorrow morning", "Ask for terrace key at security", "contacted")
     )
 
     val defaultProjects = listOf(

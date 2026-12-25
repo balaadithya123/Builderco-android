@@ -64,23 +64,13 @@ val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
-/**
- * The paper theme from the Home redesign is the default identity. A saved user
- * preference still wins, so the theme switch in More keeps working.
- */
+/** [darkTheme] comes from the Auto / Light / Dark choice; Auto follows the phone. */
 @Composable
 fun LocalWorkerTheme(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content
-    )
+    BuilderTheme(darkTheme = darkTheme, content = content)
 }
 
 /**

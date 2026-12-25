@@ -1,5 +1,17 @@
 package com.balaadithya123.app1.ui.components
 
+import com.balaadithya123.app1.R
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import com.balaadithya123.app1.ui.design.GlassSurface
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -99,7 +111,7 @@ fun PortalTopAppBar(
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
     )
 }
 
@@ -124,12 +136,7 @@ fun ProfileCompletenessCard(
         else -> WarningAmber
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    GlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -137,7 +144,7 @@ fun ProfileCompletenessCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(title, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(title, style = BuilderTheme.type.title, color = BuilderTheme.colors.ink)
                     Text("$doneCount of ${items.size} steps completed", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Surface(
@@ -247,15 +254,41 @@ fun PortalStatTile(
 
 @Composable
 fun PortalEmptyCard(title: String, subtitle: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-    ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val colors = BuilderTheme.colors
+    val reduced = BuilderTheme.reducedMotion
+    val float = rememberInfiniteTransition(label = "emptyFloat")
+    val lift by float.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
+        label = "emptyLift"
+    )
+    GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 24.dp)) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(58.dp)
+                    .graphicsLayer {
+                        translationY = if (reduced) 0f else -5.dp.toPx() * lift
+                        rotationZ = if (reduced) 0f else (lift - 0.5f) * 6f
+                    }
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Brush.linearGradient(listOf(colors.orbInner, colors.orbOuter))),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ph_sparkle_fill),
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp),
+                    colorFilter = ColorFilter.tint(colors.onAccent)
+                )
+            }
+            Text(title, style = BuilderTheme.type.title, color = colors.ink, textAlign = TextAlign.Center)
+            Text(subtitle, style = BuilderTheme.type.label, color = colors.ink2, textAlign = TextAlign.Center)
         }
     }
 }

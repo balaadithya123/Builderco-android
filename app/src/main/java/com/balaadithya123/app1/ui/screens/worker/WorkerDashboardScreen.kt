@@ -1,5 +1,25 @@
 package com.balaadithya123.app1.ui.screens.worker
 
+import com.balaadithya123.app1.ui.design.riseItems
+import com.balaadithya123.app1.ui.design.riseItem
+import com.balaadithya123.app1.ui.design.BcGlassButton
+import com.balaadithya123.app1.ui.design.BcButton
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.balaadithya123.app1.ui.design.LocalBarClearance
+import com.balaadithya123.app1.ui.design.ActionTile
+import com.balaadithya123.app1.ui.design.AvatarInitials
+import com.balaadithya123.app1.ui.design.BuilderButton
+import com.balaadithya123.app1.ui.design.ButtonVariant
+import com.balaadithya123.app1.ui.design.CodeCard
+import com.balaadithya123.app1.ui.design.GlassSurface
+import com.balaadithya123.app1.ui.design.PortalStat
+import com.balaadithya123.app1.ui.design.StatGrid
+import com.balaadithya123.app1.ui.design.Token
+import com.balaadithya123.app1.ui.design.ToggleRow
+import com.balaadithya123.app1.R
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -93,7 +113,8 @@ fun WorkerDashboardScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             BcTopBar(
                 title = "Worker portal",
@@ -116,18 +137,18 @@ fun WorkerDashboardScreen(
                     .widthIn(max = 880.dp)
                     .fillMaxWidth()
                     .fillMaxHeight(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarClearance.current),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
             if (state.workerDashLoading) {
-                item {
+                riseItem(0) {
                     BcDashboardSkeleton(contentPadding = PaddingValues(0.dp), rows = 3)
                 }
                 return@LazyColumn
             }
 
             if (!state.dashboardError.isNullOrBlank()) {
-                item {
+                riseItem(1) {
                     BcCard {
                         Text(
                             text = state.dashboardError,
@@ -139,129 +160,105 @@ fun WorkerDashboardScreen(
                 }
             }
 
-            // Worker Identity & Live Availability + Away Window
-            item {
-                BcCard {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(displayName, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp)
-                                Text("$categoryLabel • $localityLabel", color = BrandOrange, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                if (!session?.email.isNullOrBlank()) {
-                                    Text(session!!.email, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                            if (stats?.phoneVerified == true) {
-                                Surface(color = VerifiedEmerald.copy(alpha = 0.14f), shape = RoundedCornerShape(10.dp)) {
-                                    Text(
-                                        "Verified",
-                                        color = VerifiedEmerald,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        HorizontalDivider()
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(s.availableTodayTitle, fontWeight = FontWeight.Medium)
-                                Text(s.availableTodaySubtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(
-                                checked = availToday,
-                                onCheckedChange = { onToggleAvailability(workerId, it, urgentToday) },
-                                modifier = Modifier.testTag("worker_available_switch")
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(s.urgentTodayTitle, fontWeight = FontWeight.Medium)
-                                Text(s.urgentTodaySubtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(
-                                checked = urgentToday && availToday,
-                                enabled = availToday,
-                                onCheckedChange = { onToggleAvailability(workerId, availToday, it) },
-                                modifier = Modifier.testTag("worker_urgent_switch")
-                            )
-                        }
-
-                        HorizontalDivider()
-
-                        val hasAway = !stats?.awayFrom.isNullOrBlank() || !stats?.awayUntil.isNullOrBlank()
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(s.awayWindowTitle, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+            // Who you are
+            riseItem(2) {
+                GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        AvatarInitials(displayName)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(displayName, style = BuilderTheme.type.wordmark, color = BuilderTheme.colors.ink, maxLines = 2)
+                            Text("$categoryLabel • $localityLabel", style = BuilderTheme.type.label, color = BuilderTheme.colors.accentText)
+                            if (!session?.email.isNullOrBlank()) {
                                 Text(
-                                    text = if (hasAway) "Away: ${stats?.awayFrom ?: "Today"} → ${stats?.awayUntil ?: "TBD"}"
-                                    else "No upcoming leave dates scheduled",
-                                    fontSize = 11.sp,
-                                    color = if (hasAway) WarningAmber else MaterialTheme.colorScheme.onSurfaceVariant
+                                    session!!.email,
+                                    style = BuilderTheme.type.caption,
+                                    color = BuilderTheme.colors.ink2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (hasAway) {
-                                    TextButton(
-                                        onClick = { onSetAwayWindow(null, null) },
-                                        modifier = Modifier.testTag("worker_clear_away_button")
-                                    ) { Text("Clear", color = DangerRose, fontSize = 12.sp) }
-                                }
-                                OutlinedButton(
-                                    onClick = { showAwayDialog = true },
-                                    modifier = Modifier.height(44.dp).testTag("worker_set_away_button")
-                                ) {
-                                    Icon(Icons.Rounded.EventBusy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(if (hasAway) "Edit" else "Set Away", fontSize = 12.sp)
-                                }
-                            }
+                        }
+                        if (stats?.phoneVerified == true) {
+                            Token("Verified", tint = BuilderTheme.colors.ok)
                         }
                     }
                 }
             }
 
-            // Profile Reach & Leads Summary
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BcStatTile("${stats?.profileViewsThisWeek ?: 0}", "7d Reach", Icons.Rounded.Visibility, Modifier.weight(1f))
-                    BcStatTile("${stats?.profileViewsTotal ?: 0}", "Total Views", Icons.Rounded.Visibility, Modifier.weight(1f))
-                    BcStatTile("${state.workerCallbacks.count { it.status == "new" }}", "New Leads", Icons.Rounded.NotificationsActive, Modifier.weight(1f))
-                    BcStatTile("${state.workerProjects.size}", "Jobs", Icons.Rounded.Work, Modifier.weight(1f))
+            // Availability and leave
+            riseItem(3) {
+                GlassSurface(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ToggleRow(
+                            title = s.availableTodayTitle,
+                            subtitle = s.availableTodaySubtitle,
+                            checked = availToday,
+                            onCheckedChange = { onToggleAvailability(workerId, it, urgentToday) },
+                            testTag = "worker_available_switch"
+                        )
+                        ToggleRow(
+                            title = s.urgentTodayTitle,
+                            subtitle = s.urgentTodaySubtitle,
+                            checked = urgentToday && availToday,
+                            enabled = availToday,
+                            onCheckedChange = { onToggleAvailability(workerId, availToday, it) },
+                            testTag = "worker_urgent_switch"
+                        )
+                        HorizontalDivider(color = BuilderTheme.colors.divider)
+
+                        val hasAway = !stats?.awayFrom.isNullOrBlank() || !stats?.awayUntil.isNullOrBlank()
+                        Column {
+                            Text(s.awayWindowTitle, style = BuilderTheme.type.title, color = BuilderTheme.colors.ink)
+                            Text(
+                                text = if (hasAway) "Away: ${stats?.awayFrom ?: "Today"} → ${stats?.awayUntil ?: "TBD"}"
+                                else "No upcoming leave dates scheduled",
+                                style = BuilderTheme.type.caption,
+                                color = if (hasAway) BuilderTheme.colors.warn else BuilderTheme.colors.ink2
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (hasAway) {
+                                BuilderButton(
+                                    text = "Clear",
+                                    onClick = { onSetAwayWindow(null, null) },
+                                    variant = ButtonVariant.Destructive,
+                                    modifier = Modifier.weight(1f).testTag("worker_clear_away_button")
+                                )
+                            }
+                            BuilderButton(
+                                text = if (hasAway) "Edit dates" else "Set away dates",
+                                onClick = { showAwayDialog = true },
+                                variant = ButtonVariant.Secondary,
+                                modifier = Modifier.weight(1f).testTag("worker_set_away_button")
+                            )
+                        }
+                    }
                 }
             }
 
-            // Quick Portal Actions
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BcSolidButton("Leads (${state.workerCallbacks.size})", Icons.Rounded.NotificationsActive, onOpenLeads, Modifier.weight(1f), testTag = "worker_quick_leads")
-                    BcSolidButton("Rates (${state.passbookRates.size})", Icons.Rounded.CurrencyRupee, onOpenRates, Modifier.weight(1f), container = MaterialTheme.colorScheme.onSurface, testTag = "worker_quick_rates")
-                    BcSolidButton("Passbook (${state.passbookJobs.size})", Icons.Rounded.ReceiptLong, onOpenPassbook, Modifier.weight(1f), container = MaterialTheme.colorScheme.onSurface, testTag = "worker_quick_passbook")
+            riseItem(4) {
+                StatGrid(
+                    stats = listOf(
+                        PortalStat("${stats?.profileViewsThisWeek ?: 0}", "Views this week", R.drawable.ph_user_regular),
+                        PortalStat("${stats?.profileViewsTotal ?: 0}", "Total views", R.drawable.ph_squares_four_regular),
+                        PortalStat("${state.workerCallbacks.count { it.status == "new" }}", "New leads", R.drawable.ph_bell_ringing_regular),
+                        PortalStat("${state.workerProjects.size}", "Jobs", R.drawable.ph_clipboard_text_regular)
+                    ),
+                    wide = LocalConfiguration.current.screenWidthDp >= 600
+                )
+            }
+
+            riseItem(5) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionTile("Leads", R.drawable.ph_bell_ringing_regular, onOpenLeads, Modifier.weight(1f), state.workerCallbacks.size, "worker_quick_leads")
+                    ActionTile("Rates", R.drawable.ph_currency_inr_duotone, onOpenRates, Modifier.weight(1f), state.passbookRates.size, "worker_quick_rates")
+                    ActionTile("Passbook", R.drawable.ph_receipt_regular, onOpenPassbook, Modifier.weight(1f), state.passbookJobs.size, "worker_quick_passbook")
                 }
             }
 
             // Profile Completeness Meter
-            item {
+            riseItem(6) {
                 ProfileCompletenessCard(
                     title = "Worker Profile Completeness",
                     items = completenessItems,
@@ -271,69 +268,43 @@ fun WorkerDashboardScreen(
                 )
             }
 
-            // Worker Referral Code Card
-            item {
-                BcCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Worker Referral Code", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandCoral)
-                            Text(referralCode, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = BrandOrange)
-                            Text("Invite fellow tradespeople to Builderco", fontSize = 11.sp, color = BrandCoral)
-                        }
-                        Row {
-                            IconButton(
-                                onClick = { copyToClipboard(context, "Referral Code", referralCode) },
-                                modifier = Modifier.testTag("worker_copy_referral_button")
-                            ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy Referral Code", tint = BrandOrange)
-                            }
-                            IconButton(
-                                onClick = {
-                                    IntentActions.openWhatsApp(
-                                        context,
-                                        "",
-                                        "Join Builderco with my worker referral code $referralCode at https://builderco.vercel.app"
-                                    )
-                                },
-                                modifier = Modifier.testTag("worker_share_referral_button")
-                            ) {
-                                Icon(Icons.Rounded.Share, contentDescription = "Share Referral Code", tint = WhatsAppGreen)
-                            }
-                        }
-                    }
-                }
+            riseItem(6) {
+                CodeCard(
+                    title = "Your referral code",
+                    code = referralCode,
+                    subtitle = "Invite fellow tradespeople to Builderco",
+                    copyIconRes = R.drawable.ph_copy_regular,
+                    shareIconRes = R.drawable.ph_share_network_regular,
+                    onCopy = { copyToClipboard(context, "Referral Code", referralCode) },
+                    onShare = {
+                        IntentActions.openWhatsApp(
+                            context,
+                            "",
+                            "Join Builderco with my worker referral code $referralCode at https://builderco.vercel.app"
+                        )
+                    },
+                    copyTag = "worker_copy_referral_button",
+                    shareTag = "worker_share_referral_button"
+                )
             }
 
             // Work Portfolio Photos (Upload + Delete)
-            item {
+            riseItem(6) {
                 BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Work Portfolio (${state.workerPortfolio.size})", fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text("Real site photos boost customer trust", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Button(
-                                onClick = {
-                                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                modifier = Modifier.height(48.dp).testTag("worker_upload_photo_button")
-                            ) {
-                                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, tint = OnAccentInk, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Upload", color = OnAccentInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
+                        Column {
+                            Text("Work portfolio (${state.workerPortfolio.size})", style = BuilderTheme.type.title, color = BuilderTheme.colors.ink)
+                            Text("Real site photos build customer trust", style = BuilderTheme.type.caption, color = BuilderTheme.colors.ink2)
                         }
+                        BuilderButton(
+                            text = "Upload photo",
+                            onClick = {
+                                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                            variant = ButtonVariant.Secondary,
+                            iconRes = R.drawable.ph_image_square_regular,
+                            modifier = Modifier.testTag("worker_upload_photo_button")
+                        )
 
                         if (state.workerPortfolio.isEmpty()) {
                             Text(
@@ -367,7 +338,7 @@ fun WorkerDashboardScreen(
                                                 shape = RoundedCornerShape(10.dp)
                                             ) {
                                                 Icon(
-                                                    Icons.Rounded.DeleteOutline,
+                                                    ImageVector.vectorResource(R.drawable.ph_trash_regular),
                                                     contentDescription = "Delete Photo",
                                                     tint = OnAccentInk,
                                                     modifier = Modifier.padding(4.dp).size(18.dp)
@@ -383,7 +354,7 @@ fun WorkerDashboardScreen(
             }
 
             // Agency Affiliation Card
-            item {
+            riseItem(6) {
                 BcCard {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val aff = state.workerAffiliation
@@ -404,7 +375,7 @@ fun WorkerDashboardScreen(
                                     Icon(Icons.Rounded.Verified, contentDescription = "Verified Agency", tint = VerifiedBlue)
                                 }
                             }
-                            OutlinedButton(
+                            BcGlassButton(
                                 onClick = onLeaveAgency,
                                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("worker_unlink_agency_button")
                             ) { Text("Unlink from Agency", color = DangerRose, fontWeight = FontWeight.SemiBold) }
@@ -420,7 +391,7 @@ fun WorkerDashboardScreen(
                                 supportingText = if (joinCodeInput.isNotBlank() && joinCodeInput.trim().length < 4) "That code looks too short" else "Ask your agency for their AGN code",
                                 modifier = Modifier.fillMaxWidth().testTag("worker_join_agency_input")
                             )
-                            Button(
+                            BcButton(
                                 onClick = {
                                     onJoinAgency(joinCodeInput.trim())
                                     joinCodeInput = ""
@@ -442,7 +413,7 @@ fun WorkerDashboardScreen(
                 it.status.equals("completed", ignoreCase = true) || it.status.equals("done", ignoreCase = true)
             }
 
-            item {
+            riseItem(6) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -465,7 +436,7 @@ fun WorkerDashboardScreen(
                 }
             }
             if (state.workerProjects.isEmpty()) {
-                item {
+                riseItem(6) {
                     PortalEmptyCard(
                         s.noAgencyProjectsTitle,
                         "When your linked agency assigns a project, you can contact the client and update job status here."
@@ -473,25 +444,25 @@ fun WorkerDashboardScreen(
                 }
             } else {
                 if (activeProjects.isEmpty()) {
-                    item {
+                    riseItem(6) {
                         PortalEmptyCard(
                             s.allJobsCompletedTitle,
                             "Great work! Your completed projects are archived below."
                         )
                     }
                 } else {
-                    items(activeProjects, key = { it.id }) { proj ->
+                    riseItems(activeProjects, key = { it.id }) { proj ->
                         AssignedProjectCard(
                             project = proj,
                             onCallClient = { phone -> IntentActions.dialWorker(context, phone) },
                             onWhatsAppClient = { phone, msg -> IntentActions.openWhatsApp(context, phone, msg) },
                             onUpdateStatus = onUpdateProjectStatus,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier
                         )
                     }
                 }
                 if (completedProjects.isNotEmpty()) {
-                    item {
+                    riseItem(6) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "${s.completedJobsHeader} (${completedProjects.size})",
@@ -501,13 +472,13 @@ fun WorkerDashboardScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    items(completedProjects, key = { "done-${it.id}" }) { proj ->
+                    riseItems(completedProjects, key = { "done-${it.id}" }) { proj ->
                         AssignedProjectCard(
                             project = proj,
                             onCallClient = { phone -> IntentActions.dialWorker(context, phone) },
                             onWhatsAppClient = { phone, msg -> IntentActions.openWhatsApp(context, phone, msg) },
                             onUpdateStatus = onUpdateProjectStatus,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier
                         )
                     }
                 }
@@ -549,22 +520,22 @@ fun WorkerDashboardScreen(
                             label = { Text("Next 7 Days") }
                         )
                     }
-                    OutlinedTextField(
+                    BcFormField(
                         value = awayFrom,
                         onValueChange = { awayFrom = it },
-                        label = { Text("From Date (YYYY-MM-DD)") },
+                        label = "From Date (YYYY-MM-DD)",
                         singleLine = true
                     )
-                    OutlinedTextField(
+                    BcFormField(
                         value = awayUntil,
                         onValueChange = { awayUntil = it },
-                        label = { Text("Until Date (YYYY-MM-DD)") },
+                        label = "Until Date (YYYY-MM-DD)",
                         singleLine = true
                     )
                 }
             },
             confirmButton = {
-                Button(
+                BcButton(
                     enabled = awayFrom.isNotBlank() && awayUntil.isNotBlank(),
                     onClick = {
                         onSetAwayWindow(awayFrom.trim(), awayUntil.trim())

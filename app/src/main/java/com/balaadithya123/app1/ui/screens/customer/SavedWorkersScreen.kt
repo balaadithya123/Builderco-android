@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.balaadithya123.app1.R
+import com.balaadithya123.app1.ui.design.EmptyState
 import com.balaadithya123.app1.data.local.PersistedAppData
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.theme.*
@@ -70,28 +72,19 @@ fun SavedWorkersScreen(
         ) {
             if (savedPairs.isEmpty()) {
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Rounded.BookmarkBorder, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(34.dp))
-                            Text("No saved professionals yet", fontWeight = FontWeight.Bold)
-                            Text("Tap the bookmark icon on any worker profile to pin them with private notes.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    EmptyState(
+                        iconRes = R.drawable.ph_bookmark_simple_duotone,
+                        title = "No saved pros yet",
+                        body = "Tap the heart on a pro to keep them here with your own notes.",
+                        actionLabel = "Find a pro",
+                        onAction = onBack
+                    )
                 }
             } else {
                 items(savedPairs, key = { it.first.workerId }) { (entry, w) ->
                     var note by remember(entry.personalNote, w.id) { mutableStateOf(entry.personalNote) }
                     Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { onOpenWorkerProfile(w.id) },
+                        modifier = Modifier.animateItem().fillMaxWidth().clickable { onOpenWorkerProfile(w.id) },
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -141,7 +134,7 @@ fun SavedWorkersScreen(
                 }
                 items(recentWorkers, key = { "rec-${it.id}" }) { w ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { onOpenWorkerProfile(w.id) },
+                        modifier = Modifier.animateItem().fillMaxWidth().clickable { onOpenWorkerProfile(w.id) },
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)

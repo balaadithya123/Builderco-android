@@ -1,5 +1,6 @@
 package com.balaadithya123.app1.ui.screens.customer
 
+import com.balaadithya123.app1.ui.design.LocalBarClearance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,9 +45,6 @@ fun BookingsScreen(
     val context = LocalContext.current
     val gate = LocalContactGate.current
     val locked = !gate.isSignedIn
-    LaunchedEffect(locked) {
-        if (locked) gate.requireSignIn("see your bookings")
-    }
     var selectedTab by remember { mutableStateOf(0) } // 0 = Maintenance Reminders, 1 = Work Passbook & Slips
     var showAddReminder by remember { mutableStateOf(false) }
     var showAddSlip by remember { mutableStateOf(false) }
@@ -68,7 +66,7 @@ fun BookingsScreen(
                 },
                 containerColor = BrandOrange,
                 contentColor = OnAccentInk,
-                modifier = Modifier.testTag("bookings_fab")
+                modifier = Modifier.padding(bottom = LocalBarClearance.current).testTag("bookings_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -89,7 +87,7 @@ fun BookingsScreen(
                     .fillMaxWidth()
                     .fillMaxHeight()
                     .guestLockBlur(locked),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 88.dp + LocalBarClearance.current),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
             item {

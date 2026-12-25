@@ -12,4 +12,98 @@
     <string name="see_all">See all</string>
     <string name="trusted_verified_banner">Trusted &amp; Verified Professionals</string>
     <string name="ai_firebase_notice">Live Gemini AI requires Firebase AI Logic (declined during setup). Showing local smart responses.</string>
+
+    <!-- Home -->
+    <string name="home_city">Chennai</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_location">Location: Chennai</string>
+    <string name="cd_voice_search">Voice search</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_save_worker">Save %1$s</string>
+    <string name="cd_remove_worker">Remove %1$s from saved</string>
+    <string name="verified">Verified</string>
+    <string name="new_updates">New updates</string>
+    <string name="cat_all">All</string>
+    <string name="cat_electrician">Electrician</string>
+    <string name="cat_plumber">Plumber</string>
+    <string name="cat_cleaning">Cleaning</string>
+    <string name="cat_painting">Painting</string>
+    <string name="cat_carpenter">Carpenter</string>
+    <string name="cat_mason">Mason</string>
+    <string name="cat_ac_repair">AC repair</string>
+    <string name="promo_title_line1">The right</string>
+    <string name="promo_title_people">people.</string>
+    <string name="promo_title_the">The</string>
+    <string name="promo_title_line3">right help.</string>
+    <string name="promo_body">ID-checked electricians, plumbers and more, near you.</string>
+    <string name="find_a_pro">Find a pro</string>
+    <string name="materials_header">Materials &amp; Suppliers</string>
+    <string name="top_rated_header">Top rated near you</string>
+    <plurals name="supplier_count">
+        <item quantity="one">%1$d supplier</item>
+        <item quantity="other">%1$d suppliers</item>
+    </plurals>
+    <string name="your_booking">Your booking</string>
+    <string name="arrives_in">Arrives in</string>
+    <string name="min_short">min</string>
+    <string name="available_today">Available today</string>
+    <string name="per_day">/day</string>
+    <string name="km_away">km away</string>
+    <string name="call">Call</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_bookings">Bookings</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_more">More</string>
+    <string name="no_pros_nearby">No pros in this area yet. Try a nearby area, or post a job and we will find someone.</string>
+    <string name="offline_notice">You are offline. Showing what we saved earlier.</string>
+    <string name="price_per_day_a11y">%1$d rupees per day</string>
+    <string name="role_and_area">%1$s · %2$s</string>
+    <string name="role_and_time">%1$s · %2$s</string>
+    <plurals name="review_count">
+        <item quantity="one">%1$d review</item>
+        <item quantity="other">%1$d reviews</item>
+    </plurals>
+    <string name="brand_mark_letter">B</string>
+    <string name="price_per_day_short">₹%1$d</string>
+    <string name="choose_location">Choose location</string>
+    <string name="whatsapp_greeting">Hi %1$s, I found you on Builderco.</string>
+
+    <!-- Sign in -->
+    <string name="sign_in_title_line1">Sign in to find</string>
+    <string name="sign_in_title_line2">trusted pros</string>
+    <string name="sign_in_body">Use your email and password.</string>
+    <string name="email_hint">you@example.com</string>
+    <string name="email_label">Email</string>
+    <string name="send_code">Send code</string>
+    <string name="sending">Sending…</string>
+    <string name="or_separator">or</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="trust_line">Every pro on Builderco is ID-checked.</string>
+    <string name="legal_prefix">By continuing you agree to our </string>
+    <string name="legal_terms">Terms</string>
+    <string name="legal_and"> and </string>
+    <string name="legal_privacy">Privacy Policy</string>
+    <string name="legal_suffix">.</string>
+    <string name="email_invalid">That email does not look right. Check it and try again.</string>
+    <string name="send_failed">We could not send the code. Check your connection and try again.</string>
+    <string name="google_not_setup">Add GOOGLE_WEB_CLIENT_ID to local.properties, then rebuild.</string>
+
+    <!-- Verify code -->
+    <string name="verify_step">Step 2 of 2</string>
+    <string name="verify_title">Enter the code</string>
+    <string name="sent_to">Sent to </string>
+    <string name="change_email">Change</string>
+    <string name="resend_in">Resend code in </string>
+    <string name="resend_code">Resend code</string>
+    <string name="verify_continue">Verify and continue</string>
+    <string name="verify_footer">Did not get it? Check your messages.</string>
+    <string name="wrong_code">That code did not work. Try again.</string>
+    <string name="cd_otp">Verification code, 6 digits</string>
+    <string name="demo_code_hint">Demo code: 123456</string>
+    <string name="busy_today">Busy today</string>
+    <plurals name="saved_pros">
+        <item quantity="one">%d saved pro</item>
+        <item quantity="other">%d saved pros</item>
+    </plurals>
 </resources>

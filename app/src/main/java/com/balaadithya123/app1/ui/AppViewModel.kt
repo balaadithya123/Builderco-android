@@ -226,50 +226,72 @@ class AppViewModel(
             val res = SupabaseAuthClient.signInWithPassword(email, password)
             if (res.ok && res.session != null) {
                 val s = res.session
-                // Clear previous user's dashboard state before switching accounts
-                _transient.update {
-                    it.copy(
-                        authLoading = false,
-                        authError = null,
-                        workerStats = null,
-                        workerCallbacks = emptyList(),
-                        workerAffiliation = null,
-                        workerProjects = emptyList(),
-                        workerPortfolio = emptyList(),
-                        agencyDashboard = AgencyDashboardPayload(),
-                        dashboardError = null,
-                        passbookJobs = emptyList(),
-                        passbookRates = emptyList(),
-                        passbookError = null
-                    )
-                }
-                store.saveUserRole(s.role)
-                store.update { current ->
-                    current.copy(
-                        authSession = s,
-                        activeRole = s.role,
-                        userName = s.name,
-                        rememberMe = rememberMe,
-                        rememberedEmail = if (rememberMe) email.trim() else ""
-                    )
-                }
-                when (s.role) {
-                    UserRole.WORKER -> {
-                        refreshWorkerDashboard()
-                        refreshWorkerPassbook()
-                    }
-                    UserRole.AGENCY -> refreshAgencyDashboard()
-                    UserRole.SUPPLIER -> refreshSupplierDashboard()
-                    UserRole.CUSTOMER -> refreshHomeItems(s)
-                }
-                refreshProfile()
-                supabaseRepository.startRealtimeSync(viewModelScope, s)
-                _transient.update { it.copy(activeRolePreference = s.role, statusMessage = "Signed in as ${s.name} (${s.role.toPreferenceLabel()})") }
+                applySignedIn(s, rememberMe to (if (rememberMe) email.trim() else ""))
                 onSuccess(s.role)
             } else {
                 _transient.update { it.copy(authLoading = false, authError = res.message.ifBlank { "Sign in failed." }) }
             }
         }
+    }
+
+    /** Shared by every sign-in method. [remembered] is null to leave "Remember me" as it was. */
+    private suspend fun applySignedIn(s: AuthSession, remembered: Pair<Boolean, String>?) {
+        // Clear previous user's dashboard state before switching accounts
+        _transient.update {
+            it.copy(
+                authLoading = false,
+                authError = null,
+                workerStats = null,
+                workerCallbacks = emptyList(),
+                workerAffiliation = null,
+                workerProjects = emptyList(),
+                workerPortfolio = emptyList(),
+                agencyDashboard = AgencyDashboardPayload(),
+                dashboardError = null,
+                passbookJobs = emptyList(),
+                passbookRates = emptyList(),
+                passbookError = null
+            )
+        }
+        store.saveUserRole(s.role)
+        store.update { current ->
+            current.copy(
+                authSession = s,
+                activeRole = s.role,
+                userName = s.name,
+                rememberMe = remembered?.first ?: current.rememberMe,
+                rememberedEmail = remembered?.second ?: current.rememberedEmail
+            )
+        }
+        when (s.role) {
+            UserRole.WORKER -> {
+                refreshWorkerDashboard()
+                refreshWorkerPassbook()
+            }
+            UserRole.AGENCY -> refreshAgencyDashboard()
+            UserRole.SUPPLIER -> refreshSupplierDashboard()
+            UserRole.CUSTOMER -> refreshHomeItems(s)
+        }
+        refreshProfile()
+        supabaseRepository.startRealtimeSync(viewModelScope, s)
+        _transient.update { it.copy(activeRolePreference = s.role, statusMessage = "Signed in as ${s.name} (${s.role.toPreferenceLabel()})") }
+    }
+
+    fun signInWithGoogle(idToken: String, rawNonce: String) {
+        viewModelScope.launch {
+            _transient.update { it.copy(authLoading = true, authError = null) }
+            val res = SupabaseAuthClient.signInWithGoogleIdToken(idToken, rawNonce)
+            val session = res.session
+            if (res.ok && session != null) {
+                applySignedIn(session, null)
+            } else {
+                _transient.update { it.copy(authLoading = false, authError = res.message.ifBlank { "Google sign-in failed." }) }
+            }
+        }
+    }
+
+    fun showAuthError(message: String) {
+        _transient.update { it.copy(authError = message) }
     }
 
     fun signUpCustomer(
@@ -433,10 +455,17 @@ class AppViewModel(
         }
     }
 
+    /** null = Auto (follow the phone), false = Light, true = Dark. */
+    fun setThemeMode(dark: Boolean?) {
+        viewModelScope.launch {
+            store.update { it.copy(darkMode = dark) }
+        }
+    }
+
     fun toggleDarkMode(isDarkSystem: Boolean) {
         viewModelScope.launch {
             store.update { current ->
-                val next = !(current.darkMode ?: true)
+                val next = !(current.darkMode ?: isDarkSystem)
                 current.copy(darkMode = next)
             }
         }
@@ -529,6 +558,21 @@ class AppViewModel(
                     listOf(SavedWorkerEntry(workerId)) + current.savedWorkers
                 }
                 current.copy(savedWorkers = updated)
+            }
+        }
+    }
+
+    /** Undo for [toggleSavedWorker]: puts the entry back, note included, where it was. */
+    fun restoreSavedWorker(entry: SavedWorkerEntry, index: Int) {
+        viewModelScope.launch {
+            store.update { current ->
+                if (current.savedWorkers.any { it.workerId == entry.workerId }) {
+                    current
+                } else {
+                    val restored = current.savedWorkers.toMutableList()
+                    restored.add(index.coerceIn(0, restored.size), entry)
+                    current.copy(savedWorkers = restored)
+                }
             }
         }
     }
