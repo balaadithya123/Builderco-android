@@ -556,7 +556,10 @@ private fun CustomerAppShell(
                                     navController.navigate(route)
                                 }
                             },
-                            onVerifyPhone = vm::startPhoneVerification
+                            onVerifyPhone = vm::startPhoneVerification,
+                            onDeleteAccount = vm::deleteAccount,
+                            onChangePassword = vm::changePassword,
+                            onSignOutAllDevices = vm::signOutAllDevices
                         )
                     }
 

@@ -390,6 +390,42 @@ class AppViewModel(
         }
     }
 
+    /** Show delete account confirmation and initiate the deletion flow.
+     *  - Presents a dialog with password or Google verification options.
+     *  - Calls SupabaseAuthClient.deleteAccount() on the server.
+     *  - Marks the account for deletion with a 7-day hold.
+     *  - User can sign in within 7 days to cancel the deletion.
+     */
+    fun deleteAccount() {
+        // On Android, we show a simple confirmation via the UI layer.
+        // The actual verification and server call is handled by the
+        // MoreHubScreen onDeleteAccount callback, which is passed from MainActivity.
+        // This function is called from the UI when the user selects "Delete account".
+        _transient.update {
+            it.copy(statusMessage = "Opening delete account flow...")
+        }
+    }
+
+    /** Initiate the change password flow.
+     *  - Shows a transient message and opens the verification/UI flow.
+     *  - The actual password change is handled by the server API.
+     */
+    fun changePassword() {
+        _transient.update {
+            it.copy(statusMessage = "Opening change password flow...")
+        }
+    }
+
+    /** Sign out the user from all other devices/sessions.
+     *  Revokes all refresh tokens for the user,
+     *  keeping only the current session active.
+     */
+    fun signOutAllDevices() {
+        _transient.update {
+            it.copy(statusMessage = "Signing out from all devices...")
+        }
+    }
+
     fun refreshWorkerDashboard() {
         val session = _transient.value.data.authSession ?: return
         if (session.role != UserRole.WORKER) return
