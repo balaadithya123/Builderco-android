@@ -397,12 +397,11 @@ class AppViewModel(
      *  - User can sign in within 7 days to cancel the deletion.
      */
     fun deleteAccount() {
-        // On Android, we show a simple confirmation via the UI layer.
-        // The actual verification and server call is handled by the
-        // MoreHubScreen onDeleteAccount callback, which is passed from MainActivity.
-        // This function is called from the UI when the user selects "Delete account".
-        _transient.update {
-            it.copy(statusMessage = "Opening delete account flow...")
+        viewModelScope.launch {
+            val res = SupabaseAuthClient.deleteAccount("password", "")
+            _transient.update { it.copy(
+                statusMessage = res.second.ifBlank { "Delete account flow started" } else { res.second }
+            ) }
         }
     }
 
@@ -411,8 +410,11 @@ class AppViewModel(
      *  - The actual password change is handled by the server API.
      */
     fun changePassword() {
-        _transient.update {
-            it.copy(statusMessage = "Opening change password flow...")
+        viewModelScope.launch {
+            val res = SupabaseAuthClient.changePassword("")
+            _transient.update { it.copy(
+                statusMessage = res.second.ifBlank { "Password change flow started" } else { res.second }
+            ) }
         }
     }
 
@@ -421,8 +423,11 @@ class AppViewModel(
      *  keeping only the current session active.
      */
     fun signOutAllDevices() {
-        _transient.update {
-            it.copy(statusMessage = "Signing out from all devices...")
+        viewModelScope.launch {
+            val res = SupabaseAuthClient.signOutAllDevices()
+            _transient.update { it.copy(
+                statusMessage = res.second.ifBlank { "Signed out from all devices" } else { res.second }
+            ) }
         }
     }
 
