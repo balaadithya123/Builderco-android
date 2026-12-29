@@ -73,8 +73,11 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.balaadithya123.app1.R
 import com.balaadithya123.app1.data.local.PersistedAppData
 import com.balaadithya123.app1.data.model.JobStatus
+import com.balaadithya123.app1.data.model.Worker
+import com.balaadithya123.app1.ui.components.ComingSoonCard
 import com.balaadithya123.app1.ui.components.IntentActions
 import com.balaadithya123.app1.ui.components.LocalContactGate
+import com.balaadithya123.app1.ui.i18n.LocalAppStrings
 import com.balaadithya123.app1.ui.design.BuilderBottomSheet
 import com.balaadithya123.app1.ui.design.StatusDot
 import com.balaadithya123.app1.ui.design.AdaptiveScaffold
@@ -93,6 +96,18 @@ import com.balaadithya123.app1.ui.design.entrance
 import com.balaadithya123.app1.ui.design.pressScale
 import com.balaadithya123.app1.ui.theme.BuilderTheme
 import java.time.LocalDate
+
+/**
+ * Workers shown in Home's "Top rated near you" section: only those inside the
+ * 60 km service radius of [selectedLocation], sorted by rating (highest first).
+ */
+internal fun topRatedNearby(
+    workers: List<Worker>,
+    selectedLocation: String
+): List<Worker> =
+    LocationFilter.filterWorkers(workers, selectedLocation)
+        .map { it.item }
+        .sortedByDescending { it.rating }
 
 private data class CategoryDef(val labelRes: Int, val iconRes: Int, val query: String)
 
@@ -125,6 +140,7 @@ fun HomeScreen(
     val shapes = BuilderTheme.shapes
     val motion = BuilderTheme.motion
     val context = LocalContext.current
+    val s = LocalAppStrings.current
     var selectedCategory by remember { mutableStateOf(0) }
     var showLocationDialog by remember { mutableStateOf(false) }
     val gate = LocalContactGate.current
@@ -135,7 +151,9 @@ fun HomeScreen(
         data.jobSlips.firstOrNull { it.status == JobStatus.CONFIRMED && it.jobDate == today }
     }
     val savedIds = remember(data.savedWorkers) { data.savedWorkers.map { it.workerId }.toSet() }
-    val topRated = remember(data.workers) { data.workers.sortedByDescending { it.rating } }
+    val topRated = remember(data.workers, data.selectedLocation) {
+        topRatedNearby(data.workers, data.selectedLocation)
+    }
     val materialGroups = remember(data.suppliers) {
         data.suppliers.groupBy { it.category }.map { (category, list) -> category to list.size }
     }
@@ -324,61 +342,74 @@ fun HomeScreen(
                     }
                 }
                 item(key = "top-rated", contentType = "pros") {
-                    val prosContent: @Composable (Modifier, com.balaadithya123.app1.data.model.Worker) -> Unit =
-                        { cardModifier, worker ->
-                            val greeting = stringResource(R.string.whatsapp_greeting, worker.name)
-                            ProCard(
-                                name = worker.name,
-                                role = worker.category,
-                                area = worker.locality.substringBefore(","),
-                                rating = worker.rating,
-                                reviews = worker.reviewsCount,
-                                distanceKm = LocationFilter.distanceFor(worker, data.selectedLocation),
-                                dailyRate = worker.dailyRate,
-                                available = worker.availableToday,
-                                verified = worker.verified,
-                                saved = worker.id in savedIds,
-                                onToggleSave = { onToggleSaveWorker(worker.id) },
-                                onCall = {
-                                    gate.guard("call professionals") {
-                                        IntentActions.dialWorker(context, worker.phone)
-                                    }
-                                },
-                                onWhatsApp = {
-                                    gate.guard("message professionals") {
-                                        IntentActions.openWhatsApp(context, worker.phone, greeting)
-                                    }
-                                },
-                                onOpen = { onOpenWorkerProfile(worker.id) },
-                                modifier = cardModifier
+                    if (topRated.isEmpty()) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = gutter)) {
+                            ComingSoonCard(
+                                title = s.comingSoonHeadline.replace(
+                                    "{place}",
+                                    data.selectedLocation.split(",").first().trim().replaceFirstChar { it.uppercase() }
+                                ),
+                                body = s.comingSoonBody.replace("{place}", data.selectedLocation),
+                                onChangeLocation = { showLocationDialog = true }
                             )
                         }
-                    if (compact) {
-                        LazyRow(
-                            state = rememberLazyListState(),
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(
-                                start = gutter,
-                                end = gutter,
-                                top = dimens.carouselTopPad,
-                                bottom = dimens.carouselBottomPad
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
-                        ) {
-                            items(topRated, key = { it.id }, contentType = { "pro" }) { worker ->
-                                prosContent(Modifier.width(proCardWidth), worker)
-                            }
-                        }
                     } else {
-                        val columns = if (metrics.widthClass == WindowWidthClass.Expanded) 3 else 2
-                        Box(Modifier.fillMaxWidth().padding(horizontal = gutter)) {
-                            AdaptiveGrid(
-                                items = topRated,
-                                columns = columns,
-                                gap = dimens.carouselGap,
-                                modifier = Modifier.fillMaxWidth()
-                            ) { worker ->
-                                prosContent(Modifier.fillMaxWidth().fillMaxHeight(), worker)
+                        val prosContent: @Composable (Modifier, Worker) -> Unit =
+                            { cardModifier, worker ->
+                                val greeting = stringResource(R.string.whatsapp_greeting, worker.name)
+                                ProCard(
+                                    name = worker.name,
+                                    role = worker.category,
+                                    area = worker.locality.substringBefore(","),
+                                    rating = worker.rating,
+                                    reviews = worker.reviewsCount,
+                                    distanceKm = LocationFilter.distanceFor(worker, data.selectedLocation),
+                                    dailyRate = worker.dailyRate,
+                                    available = worker.availableToday,
+                                    verified = worker.verified,
+                                    saved = worker.id in savedIds,
+                                    onToggleSave = { onToggleSaveWorker(worker.id) },
+                                    onCall = {
+                                        gate.guard("call professionals") {
+                                            IntentActions.dialWorker(context, worker.phone)
+                                        }
+                                    },
+                                    onWhatsApp = {
+                                        gate.guard("message professionals") {
+                                            IntentActions.openWhatsApp(context, worker.phone, greeting)
+                                        }
+                                    },
+                                    onOpen = { onOpenWorkerProfile(worker.id) },
+                                    modifier = cardModifier
+                                )
+                            }
+                        if (compact) {
+                            LazyRow(
+                                state = rememberLazyListState(),
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(
+                                    start = gutter,
+                                    end = gutter,
+                                    top = dimens.carouselTopPad,
+                                    bottom = dimens.carouselBottomPad
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(dimens.carouselGap)
+                            ) {
+                                items(topRated, key = { it.id }, contentType = { "pro" }) { worker ->
+                                    prosContent(Modifier.width(proCardWidth), worker)
+                                }
+                            }
+                        } else {
+                            val columns = if (metrics.widthClass == WindowWidthClass.Expanded) 3 else 2
+                            Box(Modifier.fillMaxWidth().padding(horizontal = gutter)) {
+                                AdaptiveGrid(
+                                    items = topRated,
+                                    columns = columns,
+                                    gap = dimens.carouselGap,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { worker ->
+                                    prosContent(Modifier.fillMaxWidth().fillMaxHeight(), worker)
+                                }
                             }
                         }
                     }
