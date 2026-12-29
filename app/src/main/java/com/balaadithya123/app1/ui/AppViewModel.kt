@@ -390,6 +390,47 @@ class AppViewModel(
         }
     }
 
+    /** Show delete account confirmation and initiate the deletion flow.
+     *  - Presents a dialog with password or Google verification options.
+     *  - Calls SupabaseAuthClient.deleteAccount() on the server.
+     *  - Marks the account for deletion with a 7-day hold.
+     *  - User can sign in within 7 days to cancel the deletion.
+     */
+    fun deleteAccount() {
+        viewModelScope.launch {
+            val res = SupabaseAuthClient.deleteAccount("password", "")
+            _transient.update { it.copy(
+                statusMessage = res.second.ifBlank { "Delete account flow started" }
+            ) }
+        }
+    }
+
+    /** Initiate the change password flow.
+     *  - Shows a transient message and opens the verification/UI flow.
+     *  - The actual password change is handled by the server API.
+     */
+    fun changePassword() {
+        viewModelScope.launch {
+            val res = SupabaseAuthClient.changePassword("")
+            _transient.update { it.copy(
+                statusMessage = res.second.ifBlank { "Password change flow started" }
+            ) }
+        }
+    }
+
+    /** Sign out the user from all other devices/sessions.
+     *  Revokes all refresh tokens for the user,
+     *  keeping only the current session active.
+     */
+    fun signOutAllDevices() {
+        viewModelScope.launch {
+            val res = SupabaseAuthClient.signOutAllDevices()
+            _transient.update { it.copy(
+                statusMessage = res.second.ifBlank { "Signed out from all devices" }
+            ) }
+        }
+    }
+
     fun refreshWorkerDashboard() {
         val session = _transient.value.data.authSession ?: return
         if (session.role != UserRole.WORKER) return

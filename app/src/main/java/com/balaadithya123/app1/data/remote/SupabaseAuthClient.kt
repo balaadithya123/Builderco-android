@@ -289,6 +289,138 @@ object SupabaseAuthClient {
         else false to parseErrorMessage(raw, code)
     }
 
+    /** Deletes the user account after verification.
+     *  - Verifies identity (password or Google sign-in) on the server.
+     *  - Marks the account as deleted with a 7-day hold.
+     *  - User can sign in within 7 days to cancel.
+     *  - After 7 days, a scheduled job permanently removes data.
+     *  - Calls the custom Express server API on Vercel for verification.
+     */
+    suspend fun deleteAccount(
+        verificationType: String,
+        password: String? = null,
+        googleIdToken: String? = null
+    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        if (verificationType != "password" && verificationType != "google") {
+            return@withContext false to "Invalid verification type"
+        }
+
+        if (verificationType == "password") {
+            if (password?.isBlank() == true) {
+                return@withContext false to "Password is required for password verification"
+            }
+            // Call the server API to verify password and mark account for deletion
+            val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd('/') ?: ""
+            if (vercelBaseUrl.isBlank()) {
+                return@withContext false to "Server URL not configured"
+            }
+            val body = buildJsonObject {
+                put("password", password)
+                put("type", "password")
+            }.toString()
+            val (code, raw) = postAuthToVercel("$vercelBaseUrl/api/delete-account/verify", apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY, body = body)
+            if (code in 200..299) {
+                // Parse the server response using the existing Json parser
+                val element = json.parseToJsonElement(raw)
+                val ok = element.jsonObject["ok"]?.toString().toBoolean() ?: false
+                val message = element.jsonObject["message"]?.toString() ?: "Account marked for deletion"
+                ok to message
+            }
+            return@withContext false to parseErrorMessage(raw, code)
+        } else if (verificationType == "google") {
+            if (googleIdToken?.isBlank() == true) {
+                return@withContext false to "Google ID token is required for Google verification"
+            }
+            // Google verification flow - call server API
+            val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd('/') ?: ""
+            if (vercelBaseUrl.isBlank()) {
+                return@withContext false to "Server URL not configured"
+            }
+            val body = buildJsonObject {
+                put("id_token", googleIdToken)
+                put("type", "google")
+            }.toString()
+            val (code, raw) = postAuthToVercel("$vercelBaseUrl/api/delete-account/verify", apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY, body = body)
+            if (code in 200..299) {
+                // Parse the server response using the existing Json parser
+                val element = json.parseToJsonElement(raw)
+                val ok = element.jsonObject["ok"]?.toString().toBoolean() ?: false
+                val message = element.jsonObject["message"]?.toString() ?: "Account marked for deletion"
+                ok to message
+            }
+            return@withContext false to parseErrorMessage(raw, code)
+        } else {
+            return@withContext false to "Unknown verification type"
+        }
+    }
+
+    /** Change the user's password by calling the server API.
+     *  - Calls the Vercel Express API password-change endpoint.
+     *  - Returns success/failure with a message.
+     */
+    suspend fun changePassword(newPassword: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        if (newPassword.isBlank()) {
+            return@withContext false to "New password is required"
+        }
+        val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd('/') ?: ""
+        if (vercelBaseUrl.isBlank()) {
+            return@withContext false to "Server URL not configured"
+        }
+        val body = buildJsonObject {
+            put("password", newPassword)
+        }.toString()
+        val (code, raw) = postAuthToVercel("$vercelBaseUrl/api/password-change", apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY, body = body)
+        if (code in 200..299) {
+            // Parse the server response using the existing Json parser
+            val element = json.parseToJsonElement(raw)
+            val ok = element.jsonObject["ok"]?.toString().toBoolean() ?: false
+            val message = element.jsonObject["message"]?.toString() ?: "Password changed successfully"
+            ok to message
+        }
+        return@withContext false to parseErrorMessage(raw, code)
+    }
+
+    /** Sign out the user from all other devices/sessions.
+     *  Revokes all refresh tokens for the user,
+     *  keeping only the current session active.
+     *  Calls the Vercel Express API sign-out-all endpoint.
+     */
+    suspend fun signOutAllDevices(): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd('/') ?: ""
+        if (vercelBaseUrl.isBlank()) {
+            return@withContext false to "Server URL not configured"
+        }
+        val body = buildJsonObject {}
+        .toString()
+        val (code, raw) = postAuthToVercel("$vercelBaseUrl/api/sign-out-all", apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY, body = body)
+        if (code in 200..299) {
+            // Parse the server response using the existing Json parser
+            val element = json.parseToJsonElement(raw)
+            val ok = element.jsonObject["ok"]?.toString().toBoolean() ?: false
+            val message = element.jsonObject["message"]?.toString() ?: "Signed out from all devices"
+            ok to message
+        }
+        return@withContext false to parseErrorMessage(raw, code)
+    }
+
+    /** POST to the Vercel-deployed Express server API. */
+    private suspend fun postAuthToVercel(
+        urlStr: String,
+        apiKey: String,
+        body: String
+    ): Pair<Int, String> = withContext(Dispatchers.IO) {
+        val reqBody = body.toRequestBody(jsonMediaType)
+        val request = Request.Builder()
+            .url(urlStr)
+            .post(reqBody)
+            .addHeader("apikey", apiKey)
+            .addHeader("Content-Type", "application/json")
+            .build()
+        httpClient.newCall(request).execute().use { resp ->
+            resp.code to resp.body?.string().orEmpty()
+        }
+    }
+
     suspend fun updateWorkerProfileRow(
         accessToken: String,
         workerId: String,

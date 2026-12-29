@@ -77,8 +77,11 @@ fun MoreHubScreen(
     onSaveCustomerProfile: (name: String, phone: String, location: String) -> Unit = { _, _, _ -> },
     onToggleTheme: (Boolean) -> Unit,
     onSignOut: () -> Unit,
+    onSignOutAllDevices: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
     onVerifyPhone: () -> Unit = {},
+    onDeleteAccount: () -> Unit = {},
+    onChangePassword: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val session = data.authSession
@@ -215,11 +218,41 @@ fun MoreHubScreen(
                     }
                     MoreDivider()
                     MoreRowItem(
+                        iconRes = R.drawable.ph_eye_slash_regular,
+                        title = "Change password",
+                        subtitle = "Set a new password for your account",
+                        testTag = "hub_change_password",
+                        onClick = {
+                            onChangePassword()
+                        }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_trash_regular,
+                        title = "Delete account",
+                        subtitle = "Permanently remove your account after 7-day hold",
+                        testTag = "hub_delete_account_button",
+                        onClick = {
+                            onDeleteAccount()
+                        }
+                    )
+                    MoreDivider()
+                    MoreRowItem(
                         iconRes = R.drawable.ph_sign_in_regular,
                         title = s.signOutButton,
                         subtitle = "Sign out of this account",
                         testTag = "hub_sign_out_button",
                         onClick = onSignOut
+                    )
+                    MoreDivider()
+                    MoreRowItem(
+                        iconRes = R.drawable.ph_sign_in_regular,
+                        title = "Sign out from all devices",
+                        subtitle = "Sign out from every other device and session",
+                        testTag = "hub_sign_out_all_devices",
+                        onClick = {
+                            onSignOutAllDevices()
+                        }
                     )
                 }
             }
