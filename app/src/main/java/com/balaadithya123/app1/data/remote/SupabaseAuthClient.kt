@@ -322,9 +322,9 @@ object SupabaseAuthClient {
             if (code in 200..299) {
                 // Parse the server response using the existing Json parser
                 val element = json.parseToJsonElement(raw)
-                val ok = element.jsonObject["ok"]?.toBoolean() ?: false
+                val ok = element.jsonObject["ok"]?.content?.toBoolean() ?: false
                 val message = element.jsonObject["message"]?.toString() ?: "Account marked for deletion"
-                return@withContext true to Pair(ok, message)
+                ok to message
             }
             return@withContext false to parseErrorMessage(raw, code)
         } else if (verificationType == "google") {
@@ -344,9 +344,9 @@ object SupabaseAuthClient {
             if (code in 200..299) {
                 // Parse the server response using the existing Json parser
                 val element = json.parseToJsonElement(raw)
-                val ok = element.jsonObject["ok"]?.toBoolean() ?: false
+                val ok = element.jsonObject["ok"]?.content?.toBoolean() ?: false
                 val message = element.jsonObject["message"]?.toString() ?: "Account marked for deletion"
-                return@withContext true to Pair(ok, message)
+                ok to message
             }
             return@withContext false to parseErrorMessage(raw, code)
         } else {
@@ -362,7 +362,7 @@ object SupabaseAuthClient {
         if (newPassword.isBlank()) {
             return@withContext false to "New password is required"
         }
-        val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd("/") ?: ""
+        val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd('/') ?: ""
         if (vercelBaseUrl.isBlank()) {
             return@withContext false to "Server URL not configured"
         }
@@ -373,9 +373,9 @@ object SupabaseAuthClient {
         if (code in 200..299) {
             // Parse the server response using the existing Json parser
             val element = json.parseToJsonElement(raw)
-            val ok = element.jsonObject["ok"]?.toBoolean() ?: false
+            val ok = element.jsonObject["ok"]?.content?.toBoolean() ?: false
             val message = element.jsonObject["message"]?.toString() ?: "Password changed successfully"
-            return@withContext true to Pair(ok, message)
+            ok to message
         }
         return@withContext false to parseErrorMessage(raw, code)
     }
@@ -396,9 +396,9 @@ object SupabaseAuthClient {
         if (code in 200..299) {
             // Parse the server response using the existing Json parser
             val element = json.parseToJsonElement(raw)
-            val ok = element.jsonObject["ok"]?.toBoolean() ?: false
+            val ok = element.jsonObject["ok"]?.content?.toBoolean() ?: false
             val message = element.jsonObject["message"]?.toString() ?: "Signed out from all devices"
-            return@withContext true to Pair(ok, message)
+            ok to message
         }
         return@withContext false to parseErrorMessage(raw, code)
     }

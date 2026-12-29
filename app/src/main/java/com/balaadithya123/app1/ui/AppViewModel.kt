@@ -400,7 +400,7 @@ class AppViewModel(
         viewModelScope.launch {
             val res = SupabaseAuthClient.deleteAccount("password", "")
             _transient.update { it.copy(
-                statusMessage = res.second.ifBlank { "Delete account flow started" } else { res.second }
+                statusMessage = res.second.ifBlank { "Delete account flow started" }
             ) }
         }
     }
@@ -413,7 +413,7 @@ class AppViewModel(
         viewModelScope.launch {
             val res = SupabaseAuthClient.changePassword("")
             _transient.update { it.copy(
-                statusMessage = res.second.ifBlank { "Password change flow started" } else { res.second }
+                statusMessage = res.second.ifBlank { "Password change flow started" }
             ) }
         }
     }
@@ -426,7 +426,7 @@ class AppViewModel(
         viewModelScope.launch {
             val res = SupabaseAuthClient.signOutAllDevices()
             _transient.update { it.copy(
-                statusMessage = res.second.ifBlank { "Signed out from all devices" } else { res.second }
+                statusMessage = res.second.ifBlank { "Signed out from all devices" }
             ) }
         }
     }
