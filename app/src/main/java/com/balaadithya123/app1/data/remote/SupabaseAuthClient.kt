@@ -322,7 +322,7 @@ object SupabaseAuthClient {
             if (code in 200..299) {
                 // Parse the server response using the existing Json parser
                 val element = json.parseToJsonElement(raw)
-                val ok = (element.jsonObject["ok"] as? JsonPrimitive)?.toBoolean() ?: false
+                val ok = element.jsonObject["ok"]?.jsonPrimitive?.booleanOrNull ?: false
                 val message = element.jsonObject["message"]?.toString() ?: "Account marked for deletion"
                 ok to message
             }
@@ -344,7 +344,7 @@ object SupabaseAuthClient {
             if (code in 200..299) {
                 // Parse the server response using the existing Json parser
                 val element = json.parseToJsonElement(raw)
-                val ok = (element.jsonObject["ok"] as? JsonPrimitive)?.toBoolean() ?: false
+                val ok = element.jsonObject["ok"]?.jsonPrimitive?.booleanOrNull ?: false
                 val message = element.jsonObject["message"]?.toString() ?: "Account marked for deletion"
                 ok to message
             }
@@ -373,7 +373,7 @@ object SupabaseAuthClient {
         if (code in 200..299) {
             // Parse the server response using the existing Json parser
             val element = json.parseToJsonElement(raw)
-            val ok = (element.jsonObject["ok"] as? JsonPrimitive)?.toBoolean() ?: false
+            val ok = element.jsonObject["ok"]?.jsonPrimitive?.booleanOrNull ?: false
             val message = element.jsonObject["message"]?.toString() ?: "Password changed successfully"
             ok to message
         }
@@ -396,7 +396,7 @@ object SupabaseAuthClient {
         if (code in 200..299) {
             // Parse the server response using the existing Json parser
             val element = json.parseToJsonElement(raw)
-            val ok = (element.jsonObject["ok"] as? JsonPrimitive)?.toBoolean() ?: false
+            val ok = element.jsonObject["ok"]?.jsonPrimitive?.booleanOrNull ?: false
             val message = element.jsonObject["message"]?.toString() ?: "Signed out from all devices"
             ok to message
         }
