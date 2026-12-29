@@ -310,7 +310,7 @@ object SupabaseAuthClient {
                 return@withContext false to "Password is required for password verification"
             }
             // Call the server API to verify password and mark account for deletion
-            val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd("/") ?: ""
+            val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd('/') ?: ""
             if (vercelBaseUrl.isBlank()) {
                 return@withContext false to "Server URL not configured"
             }
@@ -320,10 +320,10 @@ object SupabaseAuthClient {
             }.toString()
             val (code, raw) = postAuthToVercel("$vercelBaseUrl/api/delete-account/verify", apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY, body = body)
             if (code in 200..299) {
-                // Parse the server response
-                val json = kotlinx.serialization.json.json(raw)
-                val ok = json["ok"]?.toBoolean() ?: false
-                val message = json["message"]?.toString() ?: "Account marked for deletion"
+                // Parse the server response using the existing Json parser
+                val element = json.parseToJsonElement(raw)
+                val ok = element.jsonObject["ok"]?.toBoolean() ?: false
+                val message = element.jsonObject["message"]?.toString() ?: "Account marked for deletion"
                 return@withContext true to Pair(ok, message)
             }
             return@withContext false to parseErrorMessage(raw, code)
@@ -332,7 +332,7 @@ object SupabaseAuthClient {
                 return@withContext false to "Google ID token is required for Google verification"
             }
             // Google verification flow - call server API
-            val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd("/") ?: ""
+            val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd('/') ?: ""
             if (vercelBaseUrl.isBlank()) {
                 return@withContext false to "Server URL not configured"
             }
@@ -342,9 +342,10 @@ object SupabaseAuthClient {
             }.toString()
             val (code, raw) = postAuthToVercel("$vercelBaseUrl/api/delete-account/verify", apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY, body = body)
             if (code in 200..299) {
-                val json = kotlinx.serialization.json.json(raw)
-                val ok = json["ok"]?.toBoolean() ?: false
-                val message = json["message"]?.toString() ?: "Account marked for deletion"
+                // Parse the server response using the existing Json parser
+                val element = json.parseToJsonElement(raw)
+                val ok = element.jsonObject["ok"]?.toBoolean() ?: false
+                val message = element.jsonObject["message"]?.toString() ?: "Account marked for deletion"
                 return@withContext true to Pair(ok, message)
             }
             return@withContext false to parseErrorMessage(raw, code)
@@ -370,9 +371,10 @@ object SupabaseAuthClient {
         }.toString()
         val (code, raw) = postAuthToVercel("$vercelBaseUrl/api/password-change", apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY, body = body)
         if (code in 200..299) {
-            val json = kotlinx.serialization.json.json(raw)
-            val ok = json["ok"]?.toBoolean() ?: false
-            val message = json["message"]?.toString() ?: "Password changed successfully"
+            // Parse the server response using the existing Json parser
+            val element = json.parseToJsonElement(raw)
+            val ok = element.jsonObject["ok"]?.toBoolean() ?: false
+            val message = element.jsonObject["message"]?.toString() ?: "Password changed successfully"
             return@withContext true to Pair(ok, message)
         }
         return@withContext false to parseErrorMessage(raw, code)
@@ -384,7 +386,7 @@ object SupabaseAuthClient {
      *  Calls the Vercel Express API sign-out-all endpoint.
      */
     suspend fun signOutAllDevices(): Pair<Boolean, String> = withContext(Dispatchers.IO) {
-        val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd("/") ?: ""
+        val vercelBaseUrl = BuildConfig.VERCEL_BASE_URL?.trimEnd('/') ?: ""
         if (vercelBaseUrl.isBlank()) {
             return@withContext false to "Server URL not configured"
         }
@@ -392,9 +394,10 @@ object SupabaseAuthClient {
         .toString()
         val (code, raw) = postAuthToVercel("$vercelBaseUrl/api/sign-out-all", apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY, body = body)
         if (code in 200..299) {
-            val json = kotlinx.serialization.json.json(raw)
-            val ok = json["ok"]?.toBoolean() ?: false
-            val message = json["message"]?.toString() ?: "Signed out from all devices"
+            // Parse the server response using the existing Json parser
+            val element = json.parseToJsonElement(raw)
+            val ok = element.jsonObject["ok"]?.toBoolean() ?: false
+            val message = element.jsonObject["message"]?.toString() ?: "Signed out from all devices"
             return@withContext true to Pair(ok, message)
         }
         return@withContext false to parseErrorMessage(raw, code)
@@ -416,7 +419,7 @@ object SupabaseAuthClient {
         httpClient.newCall(request).execute().use { resp ->
             resp.code to resp.body?.string().orEmpty()
         }
-    }.getOrElse { -1 to (it.message ?: "") }
+    }
 
     suspend fun updateWorkerProfileRow(
         accessToken: String,
