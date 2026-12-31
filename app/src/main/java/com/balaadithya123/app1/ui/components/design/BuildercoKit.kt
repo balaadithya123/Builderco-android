@@ -638,7 +638,7 @@ fun BcProCard(
                 ) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = PassbookLogic.formatRupees(worker.dailyRate),
+                            text = "${PassbookLogic.formatRupees(worker.dailyRate)}/${PassbookLogic.formatRateUnit(worker.rateUnit)}",
                             fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 28.sp,
@@ -883,7 +883,7 @@ fun BcMiniProCard(
             area = worker.locality,
             rating = worker.rating,
             verified = worker.verified,
-            rateLine = "${PassbookLogic.formatRupees(worker.dailyRate)}/day",
+            rateLine = "${PassbookLogic.formatRupees(worker.dailyRate)}/${PassbookLogic.formatRateUnit(worker.rateUnit)}",
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

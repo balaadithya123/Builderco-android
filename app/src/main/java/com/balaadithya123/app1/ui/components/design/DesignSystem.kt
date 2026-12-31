@@ -613,7 +613,7 @@ fun BcProfileCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     BcPrice(
-                        amount = PassbookLogic.formatRupees(worker.dailyRate),
+                        amount = PassbookLogic.formatRupees(worker.dailyRate).replace("₹", ""),
                         unit = "/day",
                         numberSize = 30
                     )
@@ -734,7 +734,7 @@ fun BcProfileHero(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     BcPrice(
-                        amount = PassbookLogic.formatRupees(worker.dailyRate),
+                        amount = PassbookLogic.formatRupees(worker.dailyRate).replace("₹", ""),
                         unit = "/day",
                         numberSize = 30
                     )
@@ -981,7 +981,7 @@ fun BcSupplierCard(
             ) {
                 if (cheapest?.indicativePrice != null) {
                     BcPrice(
-                        amount = "From ${PassbookLogic.formatRupees(cheapest.indicativePrice)}",
+                        amount = "From ${PassbookLogic.formatRupees(cheapest.indicativePrice).replace("₹", "")}",
                         unit = "/${cheapest.unit}",
                         numberSize = 18
                     )

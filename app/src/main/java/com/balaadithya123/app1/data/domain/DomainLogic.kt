@@ -122,6 +122,11 @@ object PassbookLogic {
         return "₹${fmt.format(amount)}"
     }
 
+    /** Format rate display without rupee symbol - for demo/reel compliance: shows only "per job/day/hour" format */
+    fun formatRateUnit(rateUnit: RateUnit): String {
+        return rateUnit.label  // e.g. "per job", "per day", "per hour"
+    }
+
     fun buildSlipShareMessage(slip: JobSlip): String {
         val lines = mutableListOf(
             "Hi, this is ${slip.workerName}. Here is the job we agreed on:",
