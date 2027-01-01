@@ -612,10 +612,14 @@ fun BcProfileCard(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    BcPrice(
-                        amount = PassbookLogic.formatRupees(worker.dailyRate).replace("₹", ""),
-                        unit = "/day",
-                        numberSize = 30
+                    Text(
+                        text = PassbookLogic.formatRateUnit(worker.rateUnit),
+                        fontFamily = DisplayFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        lineHeight = 34.sp,
+                        letterSpacing = (-0.6).sp,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     if (!rateRange.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
@@ -733,10 +737,14 @@ fun BcProfileHero(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    BcPrice(
-                        amount = PassbookLogic.formatRupees(worker.dailyRate).replace("₹", ""),
-                        unit = "/day",
-                        numberSize = 30
+                    Text(
+                        text = PassbookLogic.formatRateUnit(worker.rateUnit),
+                        fontFamily = DisplayFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        lineHeight = 34.sp,
+                        letterSpacing = (-0.6).sp,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     BcPill(
                         text = if (rateRange.isNullOrBlank()) "Ask for a quote" else "In range",
